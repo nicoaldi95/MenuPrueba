@@ -151,8 +151,23 @@ async function alCambiarComentario(e) {
   let cambio = false;
   if (tipo === "nuevo" && estaActiva("comentario-pendiente")) {
     cambio = agregar({ clave, tipo: "Comentario", papel: c.papel === "General" ? "" : c.papel, para: [c.para.id], descripcion: c.de.nombre + " le dejó un comentario" + (c.papel === "General" ? "" : " en " + c.papel) + ": «" + c.texto + "»" });
+  } else if (tipo === "respuesta") {
+    /* La conversación sigue: se atiende la alerta de quien acaba de responder y nace otra para quien debe contestar ahora. */
+    const previas = datos.alertas.filter((x) => (x.clave === clave || x.clave.indexOf(clave + ":") === 0) && x.estado === "Abierta");
+    previas.forEach((a) => {
+      a.estado = "Atendida";
+      a.respuesta = "Atendida";
+      a.comentarios = "Se cerró sola: " + c.mensajes[c.mensajes.length - 1].de.nombre + " respondió el comentario.";
+      a.fechaRespuesta = new Date().toISOString();
+      a.respondidaPor = { id: "sistema", nombre: "AuditX", cargo: "" };
+    });
+    cambio = previas.length > 0;
+    if (estaActiva("comentario-pendiente")) {
+      const m = c.mensajes[c.mensajes.length - 1];
+      cambio = agregar({ clave: clave + ":" + c.mensajes.length, tipo: "Comentario", papel: c.papel === "General" ? "" : c.papel, para: [m.para.id], descripcion: m.de.nombre + " respondió su comentario" + (c.papel === "General" ? "" : " en " + c.papel) + ": «" + m.texto.slice(0, 120) + "»" }) || cambio;
+    }
   } else if (tipo === "cerrado") {
-    const a = datos.alertas.find((x) => x.clave === clave && x.estado === "Abierta");
+    const a = datos.alertas.find((x) => (x.clave === clave || x.clave.indexOf(clave + ":") === 0) && x.estado === "Abierta");
     if (a) {
       a.estado = "Atendida";
       a.respuesta = "Atendida";
