@@ -190,3 +190,98 @@ export function pdfDelLibro() {
     });
   });
 }
+
+
+/* ===================================================================== PDF de la hoja activa
+ * Como el «Generar PDF» del original (exportaba la hoja abierta). Office.js solo exporta el libro, así que se ocultan un momento
+ * las demás hojas visibles, se exporta y se vuelven a mostrar. Las ocultadas se anotan en el almacenamiento local para poder
+ * restaurarlas si Excel se cierra a la mitad. */
+
+const CLAVE_OCULTAS = "auditx.pdf.hojas-ocultas";
+const sinExcelPdf = () => typeof Excel === "undefined" || !Excel.run;
+const leerOcultas = () => {
+  try {
+    const t = window.localStorage.getItem(CLAVE_OCULTAS);
+    return t ? JSON.parse(t) : [];
+  } catch (e) {
+    return [];
+  }
+};
+const guardarOcultas = (l) => {
+  try {
+    if (l.length) window.localStorage.setItem(CLAVE_OCULTAS, JSON.stringify(l));
+    else window.localStorage.removeItem(CLAVE_OCULTAS);
+  } catch (e) {
+    /* sin almacenamiento local no hay copia de rescate, pero el flujo normal restaura igual */
+  }
+};
+export const hojasPendientesDeRestaurar = () => leerOcultas();
+
+/* Vuelve a mostrar las hojas que el complemento ocultó para exportar. */
+export async function restaurarHojas() {
+  const nombres = leerOcultas();
+  if (!nombres.length) return { ok: true, restauradas: 0 };
+  if (sinExcelPdf()) return { ok: false, motivo: "fuera-de-excel" };
+  try {
+    let n = 0;
+    await Excel.run(async (ctx) => {
+      const hs = nombres.map((x) => ctx.workbook.worksheets.getItemOrNullObject(x));
+      await ctx.sync();
+      hs.forEach((h) => {
+        if (!h.isNullObject) {
+          h.visibility = "Visible";
+          n++;
+        }
+      });
+      await ctx.sync();
+    });
+    guardarOcultas([]);
+    return { ok: true, restauradas: n };
+  } catch (e) {
+    return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+export function nombreSugeridoPdf(hoja, ahora = new Date()) {
+  const p = (n) => String(n).padStart(2, "0");
+  const base = String(hoja).replace(/ /g, "").replace(/\./g, "_").replace(/[\\/:*?"<>|]/g, "_");
+  return base + "_" + ahora.getFullYear() + p(ahora.getMonth() + 1) + p(ahora.getDate()) + "_" + p(ahora.getHours()) + p(ahora.getMinutes()) + ".pdf";
+}
+
+export async function pdfDeLaHojaActiva() {
+  if (sinExcelPdf()) return { ok: false, motivo: "fuera-de-excel" };
+  if (leerOcultas().length) return { ok: false, motivo: "pendientes", error: "Quedaron hojas ocultas de una exportación anterior. Restáurelas primero." };
+  let activa = "";
+  let ocultas = [];
+  try {
+    await Excel.run(async (ctx) => {
+      ctx.workbook.protection.load("protected");
+      const act = ctx.workbook.worksheets.getActiveWorksheet();
+      act.load("name");
+      const todas = ctx.workbook.worksheets;
+      todas.load("items/name,items/visibility");
+      await ctx.sync();
+      if (ctx.workbook.protection.protected) throw new Error("estructura-protegida");
+      activa = act.name;
+      const aOcultar = todas.items.filter((h) => h.name !== activa && h.visibility === "Visible");
+      ocultas = aOcultar.map((h) => h.name);
+      guardarOcultas(ocultas); // antes de ocultar: así queda la copia de rescate
+      aOcultar.forEach((h) => (h.visibility = "Hidden"));
+      await ctx.sync();
+    });
+  } catch (e) {
+    const rest = await restaurarHojas();
+    const msg = String(e && e.message ? e.message : e);
+    return { ok: false, motivo: msg === "estructura-protegida" ? "protegido" : "error", error: msg === "estructura-protegida" ? "El libro tiene la estructura protegida: Excel no permite ocultar hojas." : msg, restauro: rest.ok };
+  }
+  let bytes = null;
+  let fallo = null;
+  try {
+    bytes = await pdfDelLibro();
+  } catch (e) {
+    fallo = e;
+  }
+  const rest = await restaurarHojas(); // siempre, haya salido bien o mal
+  if (fallo) return { ok: false, motivo: "error", error: String(fallo.message || fallo), restauro: rest.ok, hoja: activa };
+  return { ok: true, bytes, hoja: activa, nombre: nombreSugeridoPdf(activa), ocultadas: ocultas.length, restauro: rest.ok };
+}
