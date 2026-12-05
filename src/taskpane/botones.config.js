@@ -107,7 +107,7 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "menu57", etiqueta: "Adjuntar Archivos y Crear PDF",
         hijos: [
-          { tipo: "boton", id: "adjuntar", etiqueta: "Adjuntar archivo / Registrar comunicación", accion: "pendiente", codigo: "M2-11 (propuesto)" },
+          { tipo: "boton", id: "adjuntar", etiqueta: "Adjuntar archivo / Registrar comunicación", accion: "flujo", codigo: "M2-11 (propuesto)" },
           { tipo: "boton", id: "pdf", etiqueta: "Generar PDF", accion: "flujo", codigo: "M2-11 (propuesto)", previsto: "Mar 17 nov" },
         ],
       },
