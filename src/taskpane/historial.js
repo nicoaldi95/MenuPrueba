@@ -86,28 +86,48 @@ export function pdfDeFichas(ids) {
   return crearPdf({ ...encabezadoPdf("Ficha de firmas de los papeles de trabajo", ids.length + (ids.length === 1 ? " papel" : " papeles")), bloques });
 }
 
-/* Escribe el historial en una hoja del libro (la crea o la reemplaza). */
+/* Escribe el historial en una hoja del libro (la crea con su plantilla o la reemplaza): título, datos del encargo, quién lo generó y la tabla desde la fila 14. */
 export async function enviarAHoja(lista) {
   if (typeof Excel === "undefined" || !Excel.run) return { ok: false, motivo: "fuera-de-excel" };
-  const filas = [["Fecha", "Papel", "Nombre del papel", "Persona", "Cargo", "Rol", "Acción", "Estado anterior", "Estado nuevo", "Comentario"]].concat(
-    lista.map((e) => [fechaHora(e.fecha), e.papel, e.etiquetaPapel, e.por.nombre, e.por.cargo, e.rol ? flujo.nombreRol(e.rol) : "", e.etiqueta, e.de, e.a, e.nota])
-  );
+  const cab = ["Fecha", "Papel", "Nombre del papel", "Persona", "Cargo", "Rol", "Acción", "Estado anterior", "Estado nuevo", "Comentario"];
+  const filas = lista.map((e) => [fechaHora(e.fecha), e.papel, e.etiquetaPapel, e.por.nombre, e.por.cargo, e.rol ? flujo.nombreRol(e.rol) : "", e.etiqueta, e.de, e.a, e.nota]);
+  const py = proyecto.proyecto();
+  const yo = flujo.usuarioActual();
   try {
     await Excel.run(async (ctx) => {
       let hoja = ctx.workbook.worksheets.getItemOrNullObject(HOJA_HISTORIAL);
       await ctx.sync();
       if (hoja.isNullObject) hoja = ctx.workbook.worksheets.add(HOJA_HISTORIAL);
-      else hoja.getRange().clear();
-      const rango = hoja.getRangeByIndexes(0, 0, filas.length, filas[0].length);
-      rango.numberFormat = filas.map((f) => f.map(() => "@")); // todo como texto: sin conversiones de fecha
-      rango.values = filas;
-      hoja.getRangeByIndexes(0, 0, 1, filas[0].length).format.font.bold = true;
-      hoja.freezePanes.freezeRows(1);
-      rango.format.autofitColumns();
+      else hoja.getRange("A1:Z" + (filas.length + 40)).clear();
+      hoja.getRange("A1").values = [["HISTORIAL DE FIRMAS Y MOVIMIENTOS DE LOS PAPELES DE TRABAJO"]];
+      hoja.getRange("A1").format.font.bold = true;
+      hoja.getRange("A1").format.font.size = 16;
+      hoja.getRange("A5:A7").values = [["Entidad (o cliente):"], ["Generado por:"], ["Fecha de generación:"]];
+      hoja.getRange("B5:D5").values = [[py.entidad || "", py.nit ? "ID. " + py.nit : "", py.desde && py.hasta ? "Período de auditoría: " + py.desde + " a " + py.hasta : ""]];
+      hoja.getRange("B6:B7").values = [[yo ? yo.nombre : ""], [fechaHora(new Date().toISOString())]];
+      hoja.getRange("F5:F6").values = [["Referencia"], ["HF"]];
+      const t = hoja.getRangeByIndexes(13, 0, 1, cab.length);
+      t.values = [cab];
+      t.format.fill.color = "#0F1A2C";
+      t.format.font.color = "#FFFFFF";
+      t.format.font.bold = true;
+      if (filas.length) {
+        const rango = hoja.getRangeByIndexes(14, 0, filas.length, cab.length);
+        rango.numberFormat = filas.map((f) => f.map(() => "@")); // todo como texto: sin conversiones de fecha
+        rango.values = filas;
+        try {
+          hoja.autoFilter.apply(hoja.getRangeByIndexes(13, 0, filas.length + 1, cab.length));
+        } catch (e) {
+          /* el filtro es opcional */
+        }
+      }
+      hoja.freezePanes.freezeRows(14);
+      hoja.getRange("A:J").format.autofitColumns();
+      hoja.getRange("J:J").format.columnWidth = 320;
       hoja.activate();
       await ctx.sync();
     });
-    return { ok: true, filas: filas.length - 1 };
+    return { ok: true, filas: filas.length };
   } catch (e) {
     console.error("AuditX: no se pudo escribir el historial en la hoja", e);
     return { ok: false, motivo: "error" };
