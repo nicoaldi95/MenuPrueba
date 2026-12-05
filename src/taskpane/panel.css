@@ -893,3 +893,12 @@ html[data-tema="oscuro"] .eq-persona { border-bottom: 1px dashed #3a3a37; }
 .es-doc { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border-bottom: 1px solid #eeece4; }
 .es-doc input[type=text] { font-size: 12px; padding: 4px 6px; border: 1px solid #c9c6ba; border-radius: 4px; }
 .if-hoja { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---- Sumarias ---- */
+.su-cuenta { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid #eeece4; }
+.su-cuenta-t { font-size: 12px; line-height: 1.3; word-break: break-word; }
+.su-cuenta-t span { color: #6b6a64; }
+.su-res { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; border-bottom: 1px solid #eeece4; font-size: 12px; }
+html[data-tema="oscuro"] .su-cuenta, html[data-tema="oscuro"] .su-res { border-bottom-color: #3a3a37; }
+html[data-tema="oscuro"] .su-cuenta-t span { color: #a9a8a0; }
+.su-masivo { display: flex; flex-direction: column; gap: 6px; }

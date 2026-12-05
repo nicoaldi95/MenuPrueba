@@ -100,8 +100,8 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "menu5", etiqueta: "Sumarias",
         hijos: [
-          { tipo: "boton", id: "sumarias-agregar", etiqueta: "Agregar Sumarias", accion: "hoja", hoja: "Balance para Sumarias", codigo: "M5-01" },
-          { tipo: "boton", id: "sumarias-config", etiqueta: "Configuración de Sumarias", accion: "pendiente", codigo: "M5-02" },
+          { tipo: "boton", id: "sumarias-agregar", etiqueta: "Agregar Sumarias", accion: "flujo", codigo: "M5-01" },
+          { tipo: "boton", id: "sumarias-config", etiqueta: "Configuración de Sumarias", accion: "flujo", codigo: "M5-02" },
         ],
       },
       {

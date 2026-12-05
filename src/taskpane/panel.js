@@ -29,6 +29,7 @@ import logo from "./logo.js";
 import tareas from "./tareas.js";
 import comunicaciones from "./comunicaciones.js";
 import docsCliente from "./docs-cliente.js";
+import sumarias from "./sumarias.js";
 import informes from "./informes.js";
 import firmasHoja from "./firmas-hoja.js";
 import actualizarPT from "./actualizar-pt.js";
@@ -487,6 +488,7 @@ export async function iniciarPanel() {
   window.AuditX.tareas = tareas;
   window.AuditX.comunicaciones = comunicaciones;
   window.AuditX.docsCliente = docsCliente;
+  window.AuditX.sumarias = sumarias;
   window.AuditX.informes = informes;
   window.AuditX.firmasHoja = firmasHoja;
   window.AuditX.actualizarPT = actualizarPT;
@@ -505,6 +507,7 @@ export async function iniciarPanel() {
     await tareas.iniciar();
     await comunicaciones.iniciar();
     await docsCliente.iniciar();
+    await sumarias.iniciar();
     firmasHoja.iniciar();
     refrescarMenu();
     await empresas.iniciar();

@@ -34,6 +34,7 @@ import { montarKanban } from "./vista-tareas-kanban.js";
 import { montarComunicaciones } from "./vista-comunicaciones.js";
 import { montarDashboardTareas } from "./vista-tareas-dashboard.js";
 import { montarActualizarPT } from "./vista-actualizar-pt.js";
+import { montarSumariasAgregar, montarSumariasConfig } from "./vista-sumarias.js";
 
 /* global document, window */
 
@@ -477,6 +478,8 @@ export const VISTAS = {
   historial: montarHistorial,
   pdf: montarPdf,
   "comentarios-pt": montarComentariosPT,
+  "sumarias-agregar": montarSumariasAgregar,
+  "sumarias-config": montarSumariasConfig,
   "AA-08": montarEquipo,
   "ti-tiempo": montarTI,
   "AA-01": montarAA01,
