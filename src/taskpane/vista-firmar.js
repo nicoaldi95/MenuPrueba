@@ -6,7 +6,8 @@
  */
 
 import flujo from "./flujo.js";
-import { el, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { el, mensaje, selectorUsuario, enCambios, campo } from "./ui.js";
+import firmasHoja from "./firmas-hoja.js";
 
 /* global window, document */
 
@@ -24,12 +25,94 @@ function pendientes(yo) {
     .filter(Boolean);
 }
 
+let fechaFirma = ""; // fecha elegida para la firma (vacía = hoy)
+let claveHoja = ""; // contraseña opcional con la que se protege la hoja al aprobar
+
+const textoHoja = (r) => (r && r.ok === false ? " " + r.error : r && r.protegida ? " La hoja quedó protegida." : "");
+
+async function conHoja(id, texto) {
+  await firmasHoja.esperar();
+  const r = firmasHoja.resultado(id);
+  return { texto: texto + textoHoja(r), tipo: r && r.ok === false ? "aviso" : "ok" };
+}
+
+/* Fecha de la firma (como en el original: puede ser anterior, nunca posterior a hoy) y contraseña opcional de la hoja. */
+function opcionesDeFirma(final) {
+  const caja = el("div", "fm-form");
+  const hoy = flujo.hoyISO();
+  const f = campo({ id: "firma-fecha", etiqueta: "Fecha de la firma", tipo: "date", valor: fechaFirma || hoy });
+  f.ctrl.max = hoy;
+  f.ctrl.addEventListener("input", () => (fechaFirma = f.valor()));
+  caja.append(f.nodo);
+  if (final) {
+    const k = campo({ id: "firma-clave", etiqueta: "Contraseña para proteger la hoja (opcional)", tipo: "password", valor: claveHoja, ayuda: "Al aprobar, la hoja del papel se protege. Si escribe una contraseña, anótela: no se puede recuperar." });
+    k.ctrl.addEventListener("input", () => (claveHoja = k.valor()));
+    caja.append(k.nodo);
+  }
+  return caja;
+}
+
+/* Imagen de la firma de cada persona (PNG o JPG, máximo 200 KB). Se inserta en la hoja del papel al firmar. */
+function seccionFirmaDigital(yo, repintar) {
+  const s = el("details", "es-docs-det");
+  s.dataset.seccion = "firma-digital";
+  s.append(el("summary", null, "Mi firma digital" + (flujo.persona(yo.id).firmaImagen ? " (cargada)" : " (sin cargar)")));
+  const p = flujo.persona(yo.id);
+  const msg = el("p", "fl-msg");
+  msg.hidden = true;
+  const dec = (t, tipo) => {
+    msg.hidden = false;
+    msg.dataset.tipo = tipo;
+    msg.textContent = t;
+  };
+  if (p.firmaImagen) {
+    const img = el("img");
+    img.src = p.firmaImagen;
+    img.alt = "Mi firma";
+    img.style.maxWidth = "140px";
+    img.style.maxHeight = "40px";
+    s.append(img);
+  }
+  const f = el("input");
+  f.type = "file";
+  f.accept = "image/png,image/jpeg";
+  f.dataset.campo = "firma-archivo";
+  f.addEventListener("change", () => {
+    const a = f.files && f.files[0];
+    if (!a) return;
+    const lector = new FileReader();
+    lector.onload = async () => {
+      const r = await flujo.guardarFirmaImagen(yo.id, String(lector.result), { por: yo.id });
+      if (r.ok) repintar();
+      else dec(r.error, "error");
+    };
+    lector.readAsDataURL(a);
+  });
+  s.append(el("p", "fm-ayuda", "Cargue una imagen PNG o JPG de su firma (máximo 200 KB)."), f);
+  if (p.firmaImagen) {
+    const q = el("button", "fl-btn fl-btn-sec", "Quitar mi firma");
+    q.type = "button";
+    q.dataset.accion = "quitar-firma";
+    q.addEventListener("click", async () => {
+      const r = await flujo.guardarFirmaImagen(yo.id, "", { por: yo.id });
+      if (r.ok) repintar();
+      else dec(r.error, "error");
+    });
+    s.append(q);
+  }
+  s.append(msg);
+  return s;
+}
+
 export function montarFirmar(c) {
   let aviso = null;
   let confirmando = null; // id del papel, o "lote"
   let devolviendo = null; // id del papel
   let borradorNota = "";
   const marcados = new Set();
+  let todoRoles = null; // id del papel con «firmar todos los roles» en confirmación
+  fechaFirma = "";
+  claveHoja = "";
 
   const pintar = () => {
     c.textContent = "";
@@ -40,6 +123,7 @@ export function montarFirmar(c) {
     const yo = flujo.usuarioActual();
     c.append(el("p", "fm-ayuda", "Su firma queda en el historial del papel con su nombre, cargo, fecha y hora."));
     if (aviso) c.append(mensaje(aviso.t, aviso.k));
+    if (flujo.puede(yo.id, "firma-digital")) c.append(seccionFirmaDigital(yo, pintar));
 
     const lista = pendientes(yo);
     [...marcados].forEach((id) => !lista.some((x) => x.f.id === id) && marcados.delete(id));
@@ -78,6 +162,7 @@ export function montarFirmar(c) {
       if (confirmando === "lote") {
         const q = el("div", "fm-form");
         q.append(el("p", "fl-msg", "Confirmo mi firma, " + yo.nombre + " (" + yo.cargo + "), en " + marcados.size + (marcados.size === 1 ? " papel." : " papeles.")));
+        q.append(opcionesDeFirma(false));
         const acc = el("div", "fm-acciones");
         const ok = el("button", "fl-btn", "Confirmar firma");
         ok.type = "button";
@@ -86,11 +171,13 @@ export function montarFirmar(c) {
           let hechos = 0;
           const fallos = [];
           for (const x of lista.filter((y) => marcados.has(y.f.id))) {
-            const r = await flujo.ejecutar(x.f.id, x.firma.accion, { por: yo.id });
+            const r = await flujo.ejecutar(x.f.id, x.firma.accion, { por: yo.id, fecha: fechaFirma || undefined });
             if (r.ok) hechos++;
             else fallos.push(x.f.id + ": " + r.error);
           }
+          await firmasHoja.esperar();
           marcados.clear();
+          fechaFirma = "";
           confirmando = null;
           aviso = fallos.length ? { t: "Se firmaron " + hechos + ". No se pudo firmar: " + fallos.join(" · "), k: "error" } : { t: "Se firmaron " + hechos + (hechos === 1 ? " papel." : " papeles."), k: "ok" };
           pintar();
@@ -139,20 +226,55 @@ export function montarFirmar(c) {
 
       if (confirmando === f.id) {
         t.append(el("p", "fl-msg", "Confirmo mi firma como " + flujo.nombreRol(x.firma.rol) + ": " + yo.nombre + " (" + yo.cargo + ")."));
+        t.append(opcionesDeFirma(x.firma.accion === "firmar"));
         const acc = el("div", "fm-acciones");
         const ok = el("button", "fl-btn", "Confirmar firma");
         ok.type = "button";
         ok.dataset.accion = "confirmar";
         ok.addEventListener("click", async () => {
-          const r = await flujo.ejecutar(f.id, x.firma.accion, { por: yo.id });
-          confirmando = null;
-          aviso = r.ok ? { t: f.id + ": firmado como " + flujo.nombreRol(x.firma.rol) + ".", k: "ok" } : { t: r.error, k: "error" };
+          if (x.firma.accion === "firmar") firmasHoja.poner(f.id, claveHoja);
+          const r = await flujo.ejecutar(f.id, x.firma.accion, { por: yo.id, fecha: fechaFirma || undefined });
+          if (r.ok) {
+            confirmando = null;
+            fechaFirma = "";
+            claveHoja = "";
+            const h = await conHoja(f.id, f.id + ": firmado como " + flujo.nombreRol(x.firma.rol) + ".");
+            aviso = { t: h.texto, k: h.tipo };
+          } else aviso = { t: r.error, k: "error" };
           pintar();
         });
         const no = el("button", "fl-btn fl-btn-sec", "Cancelar");
         no.type = "button";
         no.addEventListener("click", () => {
           confirmando = null;
+          pintar();
+        });
+        acc.append(ok, no);
+        t.append(acc);
+      } else if (todoRoles === f.id) {
+        t.append(el("p", "fl-msg", "Como Auditor Independiente / Revisor Fiscal firmo todos los roles de este papel: " + yo.nombre + " (" + yo.cargo + ")."));
+        t.append(opcionesDeFirma(true));
+        const acc = el("div", "fm-acciones");
+        const ok = el("button", "fl-btn", "Confirmar firma de todos los roles");
+        ok.type = "button";
+        ok.dataset.accion = "confirmar-todo";
+        ok.addEventListener("click", async () => {
+          firmasHoja.poner(f.id, claveHoja);
+          const r = await flujo.firmarTodo(f.id, { por: yo.id, fecha: fechaFirma || undefined });
+          if (r.ok) {
+            await firmasHoja.esperar();
+            todoRoles = null;
+            fechaFirma = "";
+            claveHoja = "";
+            const h = await conHoja(f.id, f.id + ": firmado en todos los roles.");
+            aviso = { t: h.texto, k: h.tipo };
+          } else aviso = { t: r.error, k: "error" };
+          pintar();
+        });
+        const no = el("button", "fl-btn fl-btn-sec", "Cancelar");
+        no.type = "button";
+        no.addEventListener("click", () => {
+          todoRoles = null;
           pintar();
         });
         acc.append(ok, no);
@@ -174,7 +296,8 @@ export function montarFirmar(c) {
           if (r.ok) {
             devolviendo = null;
             borradorNota = "";
-            aviso = { t: f.id + ": devuelto con comentario.", k: "ok" };
+            const h = await conHoja(f.id, f.id + ": devuelto con comentario.");
+            aviso = { t: h.texto.replace(" La hoja quedó protegida.", ""), k: h.tipo };
           } else aviso = { t: r.error, k: "error" };
           pintar();
         });
@@ -210,6 +333,18 @@ export function montarFirmar(c) {
             pintar();
           });
           acc.append(d);
+        }
+        if (yo.perfil === "independiente") {
+          const tt = el("button", "fl-btn fl-btn-sec", "Firmar todos los roles");
+          tt.type = "button";
+          tt.dataset.accion = "firmar-todo";
+          tt.addEventListener("click", () => {
+            todoRoles = f.id;
+            confirmando = null;
+            devolviendo = null;
+            pintar();
+          });
+          acc.append(tt);
         }
         const v = el("button", "fl-link", "Ver ficha");
         v.type = "button";

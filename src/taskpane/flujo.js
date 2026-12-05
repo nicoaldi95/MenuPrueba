@@ -166,12 +166,12 @@ function quienEs(pid) {
 }
 
 /* Acciones que una persona puede hacer ahora sobre un papel, y por qué no puede las demás. */
-function acciones(id, pid) {
+function acciones(id, pid, { sinSeparar } = {}) {
   const p = papel(id);
   const usuario = persona(pid);
   const res = [];
   const prepara = p.asignados.prepara;
-  const separar = datos.config.separarFunciones;
+  const separar = datos.config.separarFunciones && !sinSeparar;
   const puedeRol = (rol) => !!usuario && usuario.roles.includes(rol);
   const bloqueoSeparacion = (rol) =>
     separar && rol !== "prepara" && prepara === pid ? "Quien elaboró el papel no puede " + (rol === "aprueba" ? "firmarlo." : "revisarlo.") : null;
@@ -263,13 +263,29 @@ const ETIQUETA_ACCION = {
   fechas: "Cambió las fechas",
 };
 
-async function ejecutar(id, accion, { por, nota } = {}) {
+/* Fecha de firma elegida por quien firma (como en el original): no puede ser futura ni anterior al último movimiento del papel. */
+function fechaDeFirma(p, fecha) {
+  if (!fecha) return { ok: true, iso: ahora() };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) return { ok: false, error: "La fecha de la firma no es válida." };
+  const [y, m, d] = String(fecha).split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return { ok: false, error: "La fecha de la firma no es válida." };
+  if (fecha > hoyISO()) return { ok: false, error: "No puede firmar con una fecha posterior a la fecha actual." };
+  const ult = p.historial.length ? hoyISO(new Date(p.historial[p.historial.length - 1].fecha)) : "";
+  if (ult && fecha < ult) return { ok: false, error: "La fecha de la firma no puede ser anterior al último movimiento del papel (" + ult + ")." };
+  const t = new Date();
+  return { ok: true, iso: new Date(y, m - 1, d, t.getHours(), t.getMinutes(), t.getSeconds()).toISOString() };
+}
+
+async function ejecutar(id, accion, { por, nota, fecha, sinSeparar } = {}) {
   const p = papel(id);
-  const def = acciones(id, por).find((a) => a.accion === accion);
+  const def = acciones(id, por, { sinSeparar }).find((a) => a.accion === accion);
   if (!def) return { ok: false, error: "Esa acción no corresponde al estado actual (" + p.estado + ")." };
   if (!def.disponible) return { ok: false, error: def.motivo };
   if (def.requiereNota && !(nota && String(nota).trim())) return { ok: false, error: "Escriba el motivo antes de continuar." };
 
+  const fd = fechaDeFirma(p, fecha);
+  if (!fd.ok) return { ok: false, error: fd.error };
   const de = p.estado;
   const rol = def.rol;
   if (!p.asignados[rol]) p.asignados[rol] = por; // quien actúa sin estar asignado queda como responsable
@@ -312,6 +328,7 @@ async function ejecutar(id, accion, { por, nota } = {}) {
       break;
   }
   anotar(id, por, accion, de, p.estado, nota, rol);
+  p.historial[p.historial.length - 1].fecha = fd.iso;
   await persistir();
   avisarCambio(id, accion, de, p.estado, por);
   return { ok: true, papel: ficha(id) };
@@ -440,7 +457,7 @@ async function guardarPersona(x, { por } = {}) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return { ok: false, error: "El correo no es válido." };
   if ((datos.personas || []).some((y) => y.id !== x.id && String(y.correo || "").toLowerCase() === correo)) return { ok: false, error: "Ese correo ya pertenece a otro usuario." };
   if ((datos.personas || []).some((y) => y.id !== x.id && y.nombre.toLowerCase() === nombre.toLowerCase())) return { ok: false, error: "Ya existe un usuario con ese nombre." };
-  const limpio = { id: x.id || "p-" + Date.now().toString(36), nombre, cargo: String(x.cargo || "").trim(), correo, roles: x.roles.slice(), perfil: x.perfil || (persona(x.id) || {}).perfil || perfilDesdeRoles(x.roles), activo: x.activo !== false };
+  const limpio = { id: x.id || "p-" + Date.now().toString(36), nombre, cargo: String(x.cargo || "").trim(), correo, roles: x.roles.slice(), perfil: x.perfil || (persona(x.id) || {}).perfil || perfilDesdeRoles(x.roles), activo: x.activo !== false, ...((persona(x.id) || {}).firmaImagen ? { firmaImagen: persona(x.id).firmaImagen } : {}) };
   const i = datos.personas.findIndex((y) => y.id === limpio.id);
   if (i >= 0) {
     // quitar un rol a quien ya lo ejerce en un papel abierto dejaría el papel trabado
@@ -455,6 +472,45 @@ async function guardarPersona(x, { por } = {}) {
   await persistir();
   document.dispatchEvent(new CustomEvent("auditx:flujo-config"));
   return { ok: true, persona: copia(limpio) };
+}
+
+/* ------------------------------------------------------------------ firma digital (imagen) */
+
+export const MAX_FIRMA_BYTES = 200 * 1024;
+
+async function guardarFirmaImagen(pid, dataUrl, { por } = {}) {
+  if (!puede(por, "firma-digital")) return { ok: false, error: sinPermiso("firma-digital") };
+  if (pid !== por && !puedeAdministrar(por)) return { ok: false, error: "Solo puede cargar su propia firma." };
+  const x = persona(pid);
+  if (!x) return { ok: false, error: "No existe ese usuario." };
+  if (dataUrl) {
+    const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl));
+    if (!m) return { ok: false, error: "La firma debe ser una imagen PNG o JPG." };
+    if (Math.floor((m[2].length * 3) / 4) > MAX_FIRMA_BYTES) return { ok: false, error: "La imagen de la firma pesa más de 200 KB. Use una más pequeña." };
+    x.firmaImagen = dataUrl;
+  } else delete x.firmaImagen;
+  await persistir();
+  document.dispatchEvent(new CustomEvent("auditx:flujo-config"));
+  return { ok: true };
+}
+
+/* Auditor Independiente / Revisor Fiscal: firma todos los roles de una vez (como en el original). */
+async function firmarTodo(id, { por, fecha } = {}) {
+  const x = persona(por);
+  if (!x || x.perfil !== "independiente") return { ok: false, error: "Solo el Auditor Independiente / Revisor Fiscal puede firmar todos los roles a la vez." };
+  const p = papel(id);
+  if (p.estado === ESTADO.FIRMADO) return { ok: false, error: "El papel ya está firmado." };
+  let guardia = 0;
+  while (p.estado !== ESTADO.FIRMADO && guardia++ < 12) {
+    const a = acciones(id, por, { sinSeparar: true }).find((y) => y.disponible && ["iniciar", "enviar", "visto-bueno", "firmar"].includes(y.accion));
+    if (!a) {
+      const motivo = acciones(id, por, { sinSeparar: true }).find((y) => ["iniciar", "enviar", "visto-bueno", "firmar"].includes(y.accion));
+      return { ok: false, error: (motivo && motivo.motivo) || "No se pudo completar la firma.", parcial: true };
+    }
+    const r = await ejecutar(id, a.accion, { por, fecha, sinSeparar: true });
+    if (!r.ok) return { ...r, parcial: true };
+  }
+  return { ok: true, papel: ficha(id) };
 }
 
 async function activarPersona(pid, activo, { por } = {}) {
@@ -606,6 +662,8 @@ const api = {
   acciones,
   registrarBloqueo,
   ejecutar,
+  firmarTodo,
+  guardarFirmaImagen,
   registrarCambio,
   asignar,
   fijarFechas,
