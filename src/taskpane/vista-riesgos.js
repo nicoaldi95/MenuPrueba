@@ -7,6 +7,7 @@
 import flujo from "./flujo.js";
 import riesgos, { ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO, HOJA_RN, HOJA_TS, MAX_NEGOCIO } from "./riesgos.js";
 import biblioteca, { INDUSTRIAS } from "./biblioteca.js";
+import hallazgos from "./hallazgos.js";
 import { CATALOGO } from "./catalogo.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 
@@ -380,6 +381,18 @@ export function montarRiesgos(c) {
     f.tocoEval = false;
   };
 
+  /* Lo que se lleva al formulario de hallazgos desde un riesgo significativo. */
+  const datosHallazgo = (r) => {
+    const x = r.riesgo || r.transaccion || {};
+    const nombre = r.riesgo ? x.riesgo || "" : x.cuenta + " " + (x.cuentaNombre || "");
+    return {
+      descripcion: (nombre ? nombre + ": " : "") + (x.descripcion || ""),
+      area: x.sumaria || "",
+      nivel: x.resultado || "",
+      refPT: x.refPT || "",
+    };
+  };
+
   /* ---- guardar ---- */
   const guardar = async () => {
     if (ocupado) return;
@@ -396,7 +409,7 @@ export function montarRiesgos(c) {
     aviso = {
       texto: (f.pestana === "negocio" ? "Riesgo " + (f.editando ? "actualizado" : "agregado") + " con éxito." : "Transacción " + (r.nueva ? "agregada" : "actualizada") + " con éxito.") + (sig ? " Se asignó como significativo: considere documentar un hallazgo." : ""),
       tipo: "ok",
-      hallazgo: sig,
+      hallazgo: sig ? datosHallazgo(r) : null,
     };
     limpiar();
     pintar();
@@ -431,7 +444,10 @@ export function montarRiesgos(c) {
         const b = el("button", "fl-btn fl-btn-sec", "Ir a «Agregar un nuevo hallazgo»");
         b.type = "button";
         b.dataset.accion = "ir-hallazgo";
-        b.addEventListener("click", () => window.AuditX && window.AuditX.panel && window.AuditX.panel.irA("hallazgo"));
+        b.addEventListener("click", () => {
+          hallazgos.prepararDesde(aviso.hallazgo);
+          window.AuditX && window.AuditX.panel && window.AuditX.panel.irA("hallazgo");
+        });
         c.append(b);
       }
     }

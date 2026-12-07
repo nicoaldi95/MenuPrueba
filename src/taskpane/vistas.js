@@ -36,6 +36,8 @@ import { montarDashboardTareas } from "./vista-tareas-dashboard.js";
 import { montarActualizarPT } from "./vista-actualizar-pt.js";
 import { montarBiblioteca } from "./vista-biblioteca.js";
 import { montarRiesgos } from "./vista-riesgos.js";
+import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
+import { montarMarcas } from "./vista-marcas.js";
 import { montarAdjuntar } from "./vista-adjuntos.js";
 import { montarSumariasAgregar, montarSumariasConfig } from "./vista-sumarias.js";
 
@@ -484,6 +486,9 @@ export const VISTAS = {
   adjuntar: montarAdjuntar,
   "riesgo-biblioteca": montarBiblioteca,
   "riesgo-nuevo": montarRiesgos,
+  hallazgo: montarHallazgo,
+  marcas: montarMarcas,
+  planes: montarPlanes,
   "sumarias-agregar": montarSumariasAgregar,
   "sumarias-config": montarSumariasConfig,
   "AA-08": montarEquipo,

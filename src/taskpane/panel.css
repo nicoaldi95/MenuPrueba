@@ -913,3 +913,11 @@ html[data-tema="oscuro"] .su-cuenta-t span { color: #a9a8a0; }
 .rs-pill[data-eval="Significativo"] { background: #fbe9e7; color: #8a2a1c; }
 html[data-tema="oscuro"] .rs-pill { background: #22344a; color: #8ec5f5; }
 html[data-tema="oscuro"] .rs-pill[data-eval="Significativo"] { background: #44211d; color: #f0a79c; }
+
+/* Marcas de auditoría (M1-02) */
+.mk-cab { display: flex; align-items: center; gap: 10px; }
+.mk-simbolo { min-width: 44px; height: 44px; font-size: 22px; font-weight: 700; color: #d00; background: #fff; border: 1px solid #c9ccd3; border-radius: 8px; cursor: pointer; }
+.mk-simbolo:hover { background: #fdf0f0; }
+.mk-info { display: flex; flex-direction: column; min-width: 0; }
+.mk-ubic summary { cursor: pointer; font-size: 12px; margin-top: 4px; }
+html[data-tema="oscuro"] .mk-simbolo { background: #1c2533; border-color: #3a4658; color: #ff6b6b; }

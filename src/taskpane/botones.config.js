@@ -121,11 +121,11 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "menu7", etiqueta: "Hallazgos y Planes de acción",
         hijos: [
-          { tipo: "boton", id: "hallazgo", etiqueta: "Agregar un nuevo hallazgo", accion: "pendiente", codigo: "M7-01" },
-          { tipo: "boton", id: "planes", etiqueta: "Planes de acción", accion: "pendiente", codigo: "M7-03" },
+          { tipo: "boton", id: "hallazgo", etiqueta: "Agregar un nuevo hallazgo", accion: "flujo", codigo: "M7-01" },
+          { tipo: "boton", id: "planes", etiqueta: "Planes de acción", accion: "flujo", codigo: "M7-03" },
         ],
       },
-      { tipo: "boton", id: "marcas", etiqueta: "Marcas de Auditoría", accion: "pendiente", hoja: "Resumen Marcas Auditoría", codigo: "M1-02" },
+      { tipo: "boton", id: "marcas", etiqueta: "Marcas de Auditoría", accion: "flujo", codigo: "M1-02" },
     ],
   },
 
