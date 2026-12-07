@@ -8,6 +8,7 @@
  *   · el contenido cambia después de revisado o firmado    → tipo «Cambio relevante»
  *   · se acerca una visita, hito o fecha clave (7 días)    → tipo «Cronograma»
  *   · alguien deja un comentario dirigido al usuario       → tipo «Comentario» (se cierra sola al cerrar el comentario)
+ *   · un riesgo o una transacción se evalúa como «Significativo» → tipo «Riesgos» (si «¿Hay riesgos significativos?» está activa)
  * Quien la recibe (o un supervisor / socio) la documenta: «Atendida», «Justificada» o «No procede».
  * Si el papel se firma, sus alertas de vencimiento se cierran solas.
  */
@@ -21,7 +22,7 @@ import tareas from "./tareas.js";
 
 export const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/alertas/v1", claveLocal: "auditx.alertas.v1", raiz: "alertas" });
 
-export const TIPOS = ["Vencimiento", "Devuelto", "Cambio relevante", "Cronograma", "Comentario", "Tareas"];
+export const TIPOS = ["Vencimiento", "Devuelto", "Cambio relevante", "Cronograma", "Comentario", "Tareas", "Riesgos"];
 
 /*
  * Las 7 alertas que se podían encender o apagar en «Listado de Alertas» del VBA (celdas K334–K340 de «Hoja Control»).
@@ -32,7 +33,7 @@ export const TIPOS = ["Vencimiento", "Devuelto", "Cambio relevante", "Cronograma
 export const ALERTAS_CONFIGURABLES = [
   { id: "atipicos", celda: "K334", etiqueta: "¿Valores atípicos en la revisión analítica?", conexion: "pendiente", modulo: "Revisión analítica", predeterminada: false },
   { id: "materialidad", celda: "K335", etiqueta: "¿Se cambió la base sobre la cual se calcula la materialidad?", conexion: "pendiente", modulo: "Materialidad", predeterminada: false },
-  { id: "riesgos", celda: "K336", etiqueta: "¿Hay riesgos significativos?", conexion: "pendiente", modulo: "Evaluación de riesgos", predeterminada: false },
+  { id: "riesgos", celda: "K336", etiqueta: "¿Hay riesgos significativos?", conexion: "activa", predeterminada: true },
   { id: "comentarios-abiertos", celda: "K337", etiqueta: "¿Comentarios del PT sin cerrarse?", conexion: "cubierta", predeterminada: true },
   { id: "ajustes", celda: "K338", etiqueta: "¿Los ajustes y/o reclasificaciones son materiales?", conexion: "pendiente", modulo: "Ajustes y reclasificaciones", predeterminada: false },
   { id: "comentario-pendiente", celda: "K339", etiqueta: "Comentario pendiente por responder", conexion: "activa", predeterminada: true },
@@ -222,6 +223,19 @@ async function responder(id, { respuesta, comentarios }, { por } = {}) {
 
 const COLA_MAX = 50;
 /* Enciende o apaga alertas. «cambios»: { idAlerta: true|false }. Solo quien aprueba (administra) puede hacerlo. */
+/* Un riesgo de negocio o una transacción quedó como «Significativo» (M4-05): avisa a quienes asignan (supervisión y aprobación). */
+async function alCambiarRiesgo(e) {
+  const d = (e && e.detail) || {};
+  if (!d.nuevoSignificativo || !estaActiva("riesgos") || !datos) return;
+  const para = flujo.personas(true).filter((p) => flujo.puedeAsignar(p.id)).map((p) => p.id);
+  const que = d.tipo === "transaccion" ? "La transacción significativa de la cuenta " + d.descripcion : "El riesgo de negocio " + (d.numero ? "n.º " + d.numero + " " : "") + "«" + String(d.descripcion || "").slice(0, 120) + "»";
+  const quien = flujo.persona(d.por);
+  if (agregar({ clave: "riesgo:" + d.id + ":" + d.marca, tipo: "Riesgos", para, descripcion: que + " se evaluó como significativo" + (quien ? " (" + quien.nombre + ")" : "") + ". Considere documentar un hallazgo." })) {
+    await persistir();
+    pintarPanel();
+  }
+}
+
 async function guardarConfig(cambios, { por } = {}) {
   if (!flujo.puedeAdministrar(por)) return { ok: false, error: "Solo quien aprueba puede activar o desactivar las alertas." };
   const antes = configActual();
@@ -246,6 +260,7 @@ async function iniciar() {
   document.addEventListener("auditx:flujo-cambio", alCambiarFlujo);
   document.addEventListener("auditx:comentarios-cambio", alCambiarComentario);
   document.addEventListener("auditx:tareas-cambio", () => estaActiva("tareas-completadas") && revisar());
+  document.addEventListener("auditx:riesgos-cambio", alCambiarRiesgo);
   document.addEventListener("auditx:proyecto-cambio", (e) => e.detail && e.detail.seccion === "cronograma" && revisar());
   await revisar();
   return api;

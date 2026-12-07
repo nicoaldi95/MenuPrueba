@@ -902,3 +902,14 @@ html[data-tema="oscuro"] .eq-persona { border-bottom: 1px dashed #3a3a37; }
 html[data-tema="oscuro"] .su-cuenta, html[data-tema="oscuro"] .su-res { border-bottom-color: #3a3a37; }
 html[data-tema="oscuro"] .su-cuenta-t span { color: #a9a8a0; }
 .su-masivo { display: flex; flex-direction: column; gap: 6px; }
+
+/* Riesgos y transacciones significativas (M4-05) */
+.rs-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.rs-marcas { display: flex; flex-direction: column; gap: 2px; }
+.rs-pestanas { display: flex; gap: 6px; margin-top: 8px; }
+.rs-pestanas .fl-btn { flex: 1; padding: 7px 6px; font-size: 12px; }
+.rs-resultado { font-size: 13px; }
+.rs-pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef2f7; color: #0c447c; white-space: nowrap; }
+.rs-pill[data-eval="Significativo"] { background: #fbe9e7; color: #8a2a1c; }
+html[data-tema="oscuro"] .rs-pill { background: #22344a; color: #8ec5f5; }
+html[data-tema="oscuro"] .rs-pill[data-eval="Significativo"] { background: #44211d; color: #f0a79c; }

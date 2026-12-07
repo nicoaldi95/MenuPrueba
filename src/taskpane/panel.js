@@ -31,6 +31,8 @@ import comunicaciones from "./comunicaciones.js";
 import docsCliente from "./docs-cliente.js";
 import sumarias from "./sumarias.js";
 import adjuntos from "./adjuntos.js";
+import biblioteca from "./biblioteca.js";
+import riesgos from "./riesgos.js";
 import informes from "./informes.js";
 import firmasHoja from "./firmas-hoja.js";
 import actualizarPT from "./actualizar-pt.js";
@@ -491,6 +493,8 @@ export async function iniciarPanel() {
   window.AuditX.docsCliente = docsCliente;
   window.AuditX.sumarias = sumarias;
   window.AuditX.adjuntos = adjuntos;
+  window.AuditX.biblioteca = biblioteca;
+  window.AuditX.riesgos = riesgos;
   window.AuditX.informes = informes;
   window.AuditX.firmasHoja = firmasHoja;
   window.AuditX.actualizarPT = actualizarPT;
@@ -511,6 +515,8 @@ export async function iniciarPanel() {
     await docsCliente.iniciar();
     await sumarias.iniciar();
     await adjuntos.iniciar();
+    await biblioteca.iniciar();
+    await riesgos.iniciar();
     firmasHoja.iniciar();
     refrescarMenu();
     await empresas.iniciar();

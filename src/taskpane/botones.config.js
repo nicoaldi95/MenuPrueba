@@ -114,8 +114,8 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "menu6", etiqueta: "Riesgos",
         hijos: [
-          { tipo: "boton", id: "riesgo-nuevo", etiqueta: "Asignar Nuevo Riesgo o Transacción Significativa", accion: "pendiente", codigo: "M4-05" },
-          { tipo: "boton", id: "riesgo-biblioteca", etiqueta: "Biblioteca de Riesgos", accion: "pendiente", hoja: "Biblioteca de Riesgos", codigo: "M1-03" },
+          { tipo: "boton", id: "riesgo-nuevo", etiqueta: "Asignar Nuevo Riesgo o Transacción Significativa", accion: "flujo", codigo: "M4-05" },
+          { tipo: "boton", id: "riesgo-biblioteca", etiqueta: "Biblioteca de Riesgos", accion: "flujo", codigo: "M1-03" },
         ],
       },
       {

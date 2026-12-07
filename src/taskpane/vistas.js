@@ -34,6 +34,8 @@ import { montarKanban } from "./vista-tareas-kanban.js";
 import { montarComunicaciones } from "./vista-comunicaciones.js";
 import { montarDashboardTareas } from "./vista-tareas-dashboard.js";
 import { montarActualizarPT } from "./vista-actualizar-pt.js";
+import { montarBiblioteca } from "./vista-biblioteca.js";
+import { montarRiesgos } from "./vista-riesgos.js";
 import { montarAdjuntar } from "./vista-adjuntos.js";
 import { montarSumariasAgregar, montarSumariasConfig } from "./vista-sumarias.js";
 
@@ -480,6 +482,8 @@ export const VISTAS = {
   pdf: montarPdf,
   "comentarios-pt": montarComentariosPT,
   adjuntar: montarAdjuntar,
+  "riesgo-biblioteca": montarBiblioteca,
+  "riesgo-nuevo": montarRiesgos,
   "sumarias-agregar": montarSumariasAgregar,
   "sumarias-config": montarSumariasConfig,
   "AA-08": montarEquipo,
