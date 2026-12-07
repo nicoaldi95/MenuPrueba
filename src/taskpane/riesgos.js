@@ -12,7 +12,7 @@
 
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
-import sumarias from "./sumarias.js";
+import sumarias, { SUMARIAS } from "./sumarias.js";
 import proyecto from "./proyecto.js";
 
 /* global document, Excel */
@@ -22,7 +22,38 @@ export const HOJA_TS = "MR-TS M.Transac. Significativas";
 export const MAX_NEGOCIO = 80; // filas 14–93 de la hoja original
 export const FILA_RN_1 = 14;
 export const FILA_TS_1 = 16;
-export const FILA_TS_N = 2000;
+export const FILA_TS_N = 1261; // última fila con cuentas de la hoja original
+/* «MR-TS» tiene un bloque de filas por clase de cuenta (igual que el original): total = fila con el nombre y la suma del bloque. */
+export const SECCIONES_TS = [
+  { clase: 1, nombre: "Activos", total: 15, ini: 16, fin: 282 },
+  { clase: 2, nombre: "Pasivos", total: 283, ini: 284, fin: 544 },
+  { clase: 3, nombre: "Patrimonio", total: 545, ini: 546, fin: 585 },
+  { clase: 4, nombre: "Ingresos", total: 587, ini: 588, fin: 687 },
+  { clase: 5, nombre: "Gastos", total: 688, ini: 689, fin: 1168 },
+  { clase: 6, nombre: "Costos", total: 1169, ini: 1170, fin: 1261 },
+];
+const FILA_RESULTADOS = 586;
+const COLUMNA_CORTE = { apertura: "G", c1: "F", c2: "E", c3: "D" }; // igual que el original (bb = 7, 6, 5, 4)
+
+/* Dónde va una cuenta en «MR-TS». vistas = lo que hay en A16:A1261 (texto, "" si está libre). Si la cuenta ya está se queda en su fila;
+ * si no, va a la primera fila libre del bloque de su clase. Devuelve { fila, nueva } o { sinSitio: true }. Puro. */
+export function ubicarEnMatriz(vistas, clase, cuenta) {
+  const i = vistas.indexOf(cuenta);
+  if (i >= 0) return { fila: FILA_TS_1 + i, nueva: false };
+  const sec = SECCIONES_TS.find((x) => x.clase === clase);
+  if (!sec) return { sinSitio: true };
+  for (let f = sec.ini; f <= sec.fin; f++) {
+    if (!vistas[f - FILA_TS_1]) return { fila: f, nueva: true };
+  }
+  return { sinSitio: true };
+}
+/* Clase de una cuenta de «transacción significativa»: la de su sumaria; si no, el primer dígito del plan de cuentas. */
+export function claseDeCuenta(cuenta, nombreSumaria) {
+  const s = SUMARIAS.find((x) => x.nombre === nombreSumaria);
+  if (s) return s.clase;
+  const d = Number(String(cuenta || "").charAt(0));
+  return d >= 1 && d <= 6 ? d : 0;
+}
 
 export const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/riesgos/v1", claveLocal: "auditx.riesgos.v1", raiz: "riesgos" });
 
@@ -434,7 +465,24 @@ function plantillaTS(h) {
   const u = new Array(42).fill("");
   ASEVERACIONES_TS.forEach((a, i) => (u[7 + i] = a));
   FACTORES.forEach((f, i) => (u[32 + i] = f));
+  const anio = (sumarias.fecha("apertura") || "").slice(0, 4);
+  ["Cierre (Valores en miles de pesos)", "Pre-Cierre (Valores en miles de pesos)", "Planificación (Valores en miles de pesos)", "31 de diciembre " + (anio || "20XX")].forEach((x, i) => (u[3 + i] = x));
   cabecera(h, "A13:AP13", [u], "#1F3A5F");
+  // Materialidad (la escribe la opción de materialidad) y totales por clase de cuenta
+  h.getRange("C14").values = [["Materialidad General"]];
+  h.getRange("C14").format.font.bold = true;
+  SECCIONES_TS.forEach((x) => {
+    h.getRange("C" + x.total).values = [[x.nombre]];
+    h.getRange("D" + x.total + ":G" + x.total).formulas = [["D", "E", "F", "G"].map((c) => "=SUM(" + c + x.ini + ":" + c + x.fin + ")")];
+    const g = h.getRange("A" + x.total + ":G" + x.total);
+    g.format.font.bold = true;
+    g.format.fill.color = "#D9E1F2";
+  });
+  h.getRange("C" + FILA_RESULTADOS).values = [["Resultados"]];
+  h.getRange("D" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).formulas = [["D", "E", "F", "G"].map((c) => "=" + c + "587+" + c + "688+" + c + "1169")];
+  h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.font.bold = true;
+  h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.fill.color = "#D9E1F2";
+  h.getRange("D14:G" + FILA_TS_N).numberFormat = [["#,##0.00;-#,##0.00"]];
   h.getRange("A:A").format.columnWidth = 90;
   h.getRange("B:C").format.columnWidth = 190;
   h.getRange("D:G").format.columnWidth = 110;
@@ -500,6 +548,7 @@ export async function llevarATransacciones() {
     let creada = false;
     let nuevas = 0;
     let actualizadas = 0;
+    const sinSitio = [];
     await Excel.run(async (ctx) => {
       let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
       await ctx.sync();
@@ -513,21 +562,19 @@ export async function llevarATransacciones() {
       col.load("values");
       await ctx.sync();
       const vistas = col.values.map((f) => String(f[0] == null ? "" : f[0]).trim());
-      let ultima = -1;
-      vistas.forEach((v, i) => v && (ultima = i));
-      let libre = ultima + 1;
       for (const r of lista) {
-        let i = vistas.indexOf(r.cuenta);
-        if (i < 0) {
-          if (libre >= vistas.length) continue;
-          i = libre++;
-          vistas[i] = r.cuenta;
+        const u = ubicarEnMatriz(vistas, claseDeCuenta(r.cuenta, r.sumaria), r.cuenta);
+        if (u.sinSitio) {
+          sinSitio.push(r.cuenta);
+          continue;
+        }
+        const fila = u.fila;
+        if (u.nueva) {
+          vistas[fila - FILA_TS_1] = r.cuenta;
           nuevas++;
-          const fila = FILA_TS_1 + i;
           h.getRange("A" + fila + ":C" + fila).numberFormat = [["@", "@", "@"]];
           h.getRange("A" + fila + ":C" + fila).values = [[r.cuenta, r.sumaria, r.cuentaNombre]];
         } else actualizadas++;
-        const fila = FILA_TS_1 + i;
         const f = filaTransaccion(r);
         const a = h.getRange("H" + fila + ":AN" + fila);
         a.values = [f];
@@ -537,9 +584,94 @@ export async function llevarATransacciones() {
       h.activate();
       await ctx.sync();
     });
-    return { ok: true, creada, filas: lista.length, nuevas, actualizadas };
+    return { ok: true, creada, filas: lista.length, nuevas, actualizadas, sinSitio };
   } catch (e) {
     console.error("AuditX: no se pudo escribir la matriz de transacciones significativas", e);
+    return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/* Sube a «MR-TS» las cuentas que ya tienen sumaria, con los saldos de los cortes marcados en «Configuración de Sumarias»
+ * (año anterior → G, 1.ª fecha → F, 2.ª → E, cierre → D). Es lo que hacía «procadiciona1» del original: cada cuenta va al bloque de
+ * su clase (Activos, Pasivos…); si ya estaba, solo se actualiza el saldo del corte. No toca lo que el auditor escribió en las demás columnas. */
+export async function subirBalanceAMatriz() {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  const d = sumarias.paraMatriz();
+  if (!d.cortes.length) return { ok: false, motivo: "sin-datos", sinSumaria: d.sinSumaria };
+  if (!d.filas.length) return { ok: false, motivo: "sin-sumarias", sinSumaria: d.sinSumaria };
+  const r = { ok: true, creada: false, cuentas: d.filas.length, nuevas: 0, actualizadas: 0, sinSitio: [], sinSumaria: d.sinSumaria, cortes: d.cortes };
+  try {
+    await Excel.run(async (ctx) => {
+      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
+      await ctx.sync();
+      if (h.isNullObject) {
+        h = ctx.workbook.worksheets.add(HOJA_TS);
+        plantillaTS(h);
+        r.creada = true;
+      }
+      h.visibility = "Visible";
+      // se leen las fórmulas para no convertir en valores los totales de cada bloque
+      const bloque = h.getRange("A" + FILA_TS_1 + ":G" + FILA_TS_N);
+      bloque.load("formulas");
+      await ctx.sync();
+      const f = bloque.formulas.map((x) => x.slice());
+      const vistas = f.map((x) => String(x[0] == null ? "" : x[0]).trim());
+      for (const c of d.filas) {
+        const u = ubicarEnMatriz(vistas, c.clase, c.cuenta);
+        if (u.sinSitio) {
+          r.sinSitio.push(c.cuenta);
+          continue;
+        }
+        const i = u.fila - FILA_TS_1;
+        if (u.nueva) {
+          vistas[i] = c.cuenta;
+          f[i][0] = c.cuenta;
+          f[i][1] = c.sumaria;
+          f[i][2] = c.descripcion;
+          r.nuevas++;
+        } else {
+          f[i][1] = c.sumaria;
+          if (c.descripcion && !f[i][2]) f[i][2] = c.descripcion;
+          r.actualizadas++;
+        }
+        d.cortes.forEach((k) => {
+          if (k in c.saldos) f[i][COLUMNA_CORTE[k].charCodeAt(0) - 65] = c.saldos[k];
+        });
+      }
+      h.getRange("A" + FILA_TS_1 + ":A" + FILA_TS_N).numberFormat = [["@"]];
+      h.getRange("D" + FILA_TS_1 + ":G" + FILA_TS_N).numberFormat = [["#,##0.00;-#,##0.00"]];
+      bloque.formulas = f;
+      // fechas de los cortes en la etiqueta de la columna G (31 de diciembre del año anterior)
+      const anio = (sumarias.fecha("apertura") || "").slice(0, 4);
+      if (anio && d.cortes.includes("apertura")) h.getRange("G13").values = [["31 de diciembre " + anio]];
+      h.activate();
+      await ctx.sync();
+    });
+    return r;
+  } catch (e) {
+    console.error("AuditX: no se pudo subir el balance a la matriz de transacciones significativas", e);
+    return { ...r, ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/* Al borrar un corte en Sumarias: se vacía su columna en «MR-TS» (solo las filas de cuentas; los totales no se tocan). */
+export async function limpiarCorteMatriz(corteId) {
+  const col = COLUMNA_CORTE[corteId];
+  if (!col) return { ok: true, limpio: false };
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  try {
+    let limpio = false;
+    await Excel.run(async (ctx) => {
+      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
+      await ctx.sync();
+      if (h.isNullObject) return;
+      SECCIONES_TS.forEach((x) => h.getRange(col + x.ini + ":" + col + x.fin).clear("Contents"));
+      await ctx.sync();
+      limpio = true;
+    });
+    return { ok: true, limpio };
+  } catch (e) {
+    console.error("AuditX: no se pudo vaciar la columna de la matriz de transacciones significativas", e);
     return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
   }
 }
@@ -551,5 +683,5 @@ export function _reiniciar() {
 export default {
   HOJA_RN, HOJA_TS, ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO,
   iniciar, evaluar, sugerirEvaluacion, indiceEscala, negocio, obtenerNegocio, transacciones, obtenerTransaccion, numeroLibre, resumen, puedeQuitar, hayCuentas, buscarCuenta,
-  sugerirCuentas, guardarNegocio, quitarNegocio, guardarTransaccion, quitarTransaccion, filaNegocio, filaTransaccion, llevarANegocio, llevarATransacciones,
+  sugerirCuentas, guardarNegocio, quitarNegocio, guardarTransaccion, quitarTransaccion, filaNegocio, filaTransaccion, llevarANegocio, llevarATransacciones, subirBalanceAMatriz, limpiarCorteMatriz, ubicarEnMatriz, claseDeCuenta, SECCIONES_TS,
 };

@@ -9,6 +9,7 @@
 import flujo from "./flujo.js";
 import sumarias, { SUMARIAS, CORTES, NIVELES, MAX_FILAS_BALANCE, MAX_FILAS_SUMARIA, filasDeTexto } from "./sumarias.js";
 import hojas, { HOJA_BALANCE } from "./sumarias-hojas.js";
+import riesgos from "./riesgos.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 
 /* global document */
@@ -203,7 +204,8 @@ export function montarSumariasConfig(c) {
         b.append(l);
       });
       if (e.cuentas) b.append(el("p", "fm-ayuda", e.sinSumaria ? e.sinSumaria + " de " + e.cuentas + " cuentas todavía sin sumaria." : "Todas las cuentas tienen sumaria."));
-      if (e.aMatriz) b.append(el("p", "fm-ayuda", "El balance quedó marcado para subir a la matriz de transacciones significativas (se completa cuando se desarrolle ese módulo)."));
+      if (e.aMatriz) b.append(el("p", "fm-ayuda", "Cortes marcados para la matriz de transacciones significativas (hoja «MR-TS»): " + CORTES.filter((k) => e.matrizCortes[k.id]).map((k) => k.corta).join(", ") + "."));
+      if (e.eeff.anterior || e.eeff.auditado) b.append(el("p", "fm-ayuda", "Paquete de estados financieros (hoja «EEFF»): " + (e.eeff.anterior ? "año anterior (" + e.eeff.anterior + " cuentas)" : "falta el año anterior") + " · " + (e.eeff.auditado ? "balance auditado (" + e.eeff.auditado + " cuentas)" : "falta el balance del cierre (3.ª fecha)") + "."));
       z.append(b);
     };
     pintarEstado();
@@ -466,23 +468,32 @@ export function montarSumariasConfig(c) {
 
     /* ---------- llevar a las hojas ---------- */
     const bh = bloque("4. Llevar a las hojas «Sum»", "hojas");
-    bh.append(el("p", "fm-ayuda", "Crea la hoja de cada sumaria que tenga cuentas (con su plantilla) o la actualiza. No borra lo que usted escribió en Ref. ni en Ajustes."));
+    bh.append(el("p", "fm-ayuda", "Crea la hoja de cada sumaria que tenga cuentas (con su plantilla) o la actualiza. No borra lo que usted escribió en Ref. ni en Ajustes. También lleva el balance al papel «EEFF- Paquete de Estados Fros» (año anterior y cierre) y, en los cortes marcados, a la matriz «MR-TS»."));
     const avisoH = el("div");
-    const bEscribir = boton("Escribir en las hojas de las sumarias", "escribir-hojas", false);
+    const bEscribir = boton("Escribir en las hojas (sumarias, EEFF y matriz)", "escribir-hojas", false);
     bEscribir.addEventListener("click", async () => {
-      if (!sumarias.estado().cuentas || !sumarias.resumen().some((x) => x.cuentas)) return ponerAviso(avisoH, "No hay cuentas asignadas a ninguna sumaria.", "aviso");
+      if (!sumarias.estado().cuentas) return ponerAviso(avisoH, "Primero cargue un balance.", "aviso");
       bEscribir.disabled = true;
-      const r = await hojas.escribirEnHojas();
+      const hayAsignadas = sumarias.resumen().some((x) => x.cuentas);
+      const r = hayAsignadas ? await hojas.escribirEnHojas() : { ok: true, hojas: [] };
       bEscribir.disabled = false;
       pintarLista();
       if (!r.ok) return ponerAviso(avisoH, r.motivo === "fuera-de-excel" ? "Fuera de Excel no se pueden escribir las hojas." : "No se pudieron escribir las hojas.", r.motivo === "fuera-de-excel" ? "aviso" : "error");
       const buenas = r.hojas.filter((x) => !x.error);
       const malas = r.hojas.filter((x) => x.error);
       const sin = r.hojas.filter((x) => x.sinSitio.length);
-      const partes = [buenas.length + " hojas listas (" + buenas.filter((x) => x.creada).length + " creadas, " + buenas.filter((x) => !x.creada).length + " actualizadas)."];
+      const partes = [hayAsignadas ? buenas.length + " hojas listas (" + buenas.filter((x) => x.creada).length + " creadas, " + buenas.filter((x) => !x.creada).length + " actualizadas)." : "Ninguna cuenta tiene sumaria todavía: no se escribieron hojas «Sum»."];
       if (sin.length) partes.push("En " + sin.map((x) => "Sum " + x.id).join(", ") + " no cupieron " + sin.reduce((a, x) => a + x.sinSitio.length, 0) + " cuentas (máximo " + MAX_FILAS_SUMARIA + " por hoja).");
       if (malas.length) partes.push("Con error: " + malas.map((x) => "Sum " + x.id + " (" + x.error + ")").join("; ") + ".");
-      ponerAviso(avisoH, partes.join(" "), malas.length || sin.length ? "aviso" : "ok");
+      // Como el original: lo cargado también va al paquete de estados financieros y, si se marcó, a la matriz de transacciones significativas
+      const ee = await hojas.escribirEEFF();
+      if (ee.ok) partes.push("Papel «EEFF»: " + (ee.anterior ? "año anterior (" + ee.anterior + " cuentas)" : "falta el año anterior") + " · " + (ee.auditado ? "balance auditado (" + ee.auditado + " cuentas)" : "falta el balance del cierre") + (ee.creada ? " — se creó con su plantilla" : "") + ".");
+      else if (ee.motivo === "error") partes.push("No se pudo escribir el papel EEFF.");
+      const mx = await riesgos.subirBalanceAMatriz();
+      if (mx.ok) partes.push("Matriz «MR-TS»: " + mx.cuentas + " cuentas (" + mx.nuevas + " nuevas)" + (mx.creada ? " — se creó con su plantilla" : "") + (mx.sinSitio.length ? "; no cupieron " + mx.sinSitio.length : "") + (mx.sinSumaria ? "; " + mx.sinSumaria + " cuentas sin sumaria no se subieron" : "") + ".");
+      else if (mx.motivo === "sin-sumarias") partes.push("Matriz «MR-TS»: ninguna cuenta tiene sumaria todavía.");
+      else if (mx.motivo === "error") partes.push("No se pudo escribir la matriz MR-TS.");
+      ponerAviso(avisoH, partes.join(" "), malas.length || sin.length || (mx.sinSitio && mx.sinSitio.length) || ee.motivo === "error" || mx.motivo === "error" ? "aviso" : "ok");
     });
     bh.append(bEscribir, avisoH);
     c.append(bh);
@@ -525,6 +536,8 @@ export function montarSumariasConfig(c) {
           let extra = "";
           if (r.ok) {
             const h = await hojas.limpiarCorteEnHojas(f.borrar);
+            await hojas.limpiarCorteEEFF(f.borrar);
+            await riesgos.limpiarCorteMatriz(f.borrar);
             extra = h.ok ? " Se vació la columna en " + h.hojas + " hojas." : h.motivo === "fuera-de-excel" ? " Fuera de Excel no se vaciaron las hojas." : " No se pudo vaciar la columna en algunas hojas (" + (h.fallas || []).join(", ") + ").";
             f.fecha = "";
           }

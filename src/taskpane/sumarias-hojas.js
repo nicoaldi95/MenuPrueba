@@ -3,6 +3,7 @@
  *
  *   «Balance para Sumarias»   hoja donde se pega el balance de prueba (Cuenta | Descripción | Saldo)
  *   «Sum A… Sum Z»            una hoja por sumaria, con la plantilla del original: encabezado, fechas en la fila 11 y las cuentas desde la fila 13
+ *   «EEFF- Paquete de Estados Fros»  balance del año anterior (A17:C) y balance auditado del cierre (E17:G), como lo copiaba «Configuración de Sumarias»
  *
  * Las hojas «Sum» se crean si no existen y, si ya existen, solo se tocan las cuentas y los saldos de los cortes cargados:
  * lo que el auditor escribió en Ref. y en Ajustes/Reclasificaciones no se borra. Una cuenta que ya está se actualiza en su fila;
@@ -15,6 +16,8 @@ import proyecto from "./proyecto.js";
 /* global Excel */
 
 export const HOJA_BALANCE = "Balance para Sumarias";
+export const HOJA_EEFF = "EEFF- Paquete de Estados Fros";
+const ULTIMA_EEFF = 5000; // el original copiaba hasta la fila 4000 del balance (fila 17 + 4000)
 const PRIMERA = 13;
 const ULTIMA = PRIMERA + MAX_FILAS_SUMARIA - 1; // 200
 const COLOR = "#0F1A2C";
@@ -278,6 +281,192 @@ export async function abrirHoja(id) {
   }
 }
 
+/* ===================================================================== «EEFF- Paquete de Estados Fros» */
+
+const TEXTOS_EEFF = [
+  ["M3", "El propósito de este papel de trabajo es documentar  los balances que ha agregado el auditor durante el encargo, para disponer de ellos cuando lo considere necesario."],
+  ["M11", '1. En el primer cuadro denominado "Balance Año anterior", se agregará automáticamente el balance del año anterior que usted configure desde el botón "Agregar Sumarias" '],
+  ["M15", '2. En el segundo cuadro denominado "Balance Auditado", se agregará automáticamente el balance del corte de cierre del año auditado.'],
+  ["M20", '3. En el tercer cuadro denominado "Balance Final EEFF" el auditor debe subir el balance final ajustado del encargo de auditoría realizado.'],
+  ["M25", "Nota: Al ingresar a este papel de trabajo, la herramienta abrirá una ventana emergente donde usted debe indicar la fecha prevista de firma de los Estados Financieros; También cuenta con la opción de adjuntar como archivo el balance auditado final que se ubicará en el tercer cuadro (este cuadro debe ser diligenciado por el auditor, no se cargará automáticamente) - Ver paso 3 de estas instrucciones."],
+];
+const BLOQUES_EEFF = [
+  { id: "apertura", cols: "A17:C", ini: "A", fin: "C" },
+  { id: "c3", cols: "E17:G", ini: "E", fin: "G" },
+];
+
+function plantillaEEFF(h) {
+  const unir = (r) => h.getRange(r).merge(false);
+  h.getRange("B2").values = [["PAQUETE DE ESTADOS FINANCIEROS"]];
+  unir("B2:G3");
+  const t = h.getRange("B2:G3");
+  t.format.fill.color = COLOR;
+  t.format.font.color = "#FFFFFF";
+  t.format.font.bold = true;
+  t.format.font.size = 14;
+  t.format.horizontalAlignment = "Center";
+  t.format.verticalAlignment = "Center";
+  h.getRange("A5:A7").values = [["Entidad (o cliente):"], ["Preparado por:"], ["Supervisado por:"]];
+  h.getRange("D6:D7").values = [["Revisado por:"], ["Aprobado por:"]];
+  h.getRange("G5").values = [["Referencia"]];
+  h.getRange("G6").values = [["GEEFF"]];
+  unir("G6:G7");
+  h.getRange("A9").values = [["Fecha de generado Balance Auditado"]];
+  unir("A9:B9");
+  h.getRange("A10").values = [["Fecha prevista de firma de los EEFF"]];
+  unir("A10:B10");
+  h.getRange("A11").values = [["Fecha de generado Balance Final EEFF"]];
+  unir("A11:B11");
+  h.getRange("F9").values = [["Archivos cargados"]];
+  unir("F9:G9");
+  h.getRange("A9:B11").format.font.bold = true;
+  h.getRange("F9:G9").format.font.bold = true;
+  h.getRange("C9:C11").numberFormat = [["dd/mm/yyyy"], ["dd/mm/yyyy"], ["dd/mm/yyyy"]];
+  [["A15", "A15:C15", "Balance Año Anterior"], ["E15", "E15:G15", "Balance Auditado"], ["I15", "I15:K15", "Balance Final EEFF"]].forEach(([c, r, x]) => {
+    h.getRange(c).values = [[x]];
+    unir(r);
+    const g = h.getRange(r);
+    g.format.font.bold = true;
+    g.format.horizontalAlignment = "Center";
+    g.format.fill.color = "#D9E1F2";
+  });
+  const enc = h.getRange("A16:K16");
+  enc.values = [["Código", "Cuenta", "Saldo", "", "Código", "Cuenta", "Saldo", "", "Código", "Cuenta", "Saldo"]];
+  ["A16:C16", "E16:G16", "I16:K16"].forEach((r) => {
+    const g = h.getRange(r);
+    g.format.fill.color = COLOR;
+    g.format.font.color = "#FFFFFF";
+    g.format.font.bold = true;
+  });
+  // Instrucciones (columna M), con los mismos textos del original
+  h.getRange("M2").values = [["DESCRIPCIÓN"]];
+  h.getRange("M9").values = [["INSTRUCCIONES DE USO"]];
+  unir("M9:M10");
+  ["M2", "M9"].forEach((c) => {
+    const g = h.getRange(c);
+    g.format.fill.color = COLOR;
+    g.format.font.color = "#FFFFFF";
+    g.format.font.bold = true;
+    g.format.font.size = 14;
+  });
+  [["M3", "M3:M8"], ["M11", "M11:M14"], ["M15", "M15:M19"], ["M20", "M20:M24"], ["M25", "M25:M35"]].forEach(([c, r]) => {
+    h.getRange(c).values = [[TEXTOS_EEFF.find((x) => x[0] === c)[1]]];
+    unir(r);
+    const g = h.getRange(r);
+    g.format.wrapText = true;
+    g.format.verticalAlignment = "Top";
+  });
+  h.getRange("A:A").format.columnWidth = 105;
+  h.getRange("B:B").format.columnWidth = 250;
+  h.getRange("C:C").format.columnWidth = 110;
+  h.getRange("D:D").format.columnWidth = 24;
+  h.getRange("E:E").format.columnWidth = 105;
+  h.getRange("F:F").format.columnWidth = 250;
+  h.getRange("G:G").format.columnWidth = 110;
+  h.getRange("H:H").format.columnWidth = 24;
+  h.getRange("I:I").format.columnWidth = 105;
+  h.getRange("J:J").format.columnWidth = 250;
+  h.getRange("K:K").format.columnWidth = 110;
+  h.getRange("L:L").format.columnWidth = 24;
+  h.getRange("M:M").format.columnWidth = 360;
+  h.freezePanes.freezeRows(16);
+}
+
+/* Crea el papel EEFF si no existe y escribe los dos balances: año anterior (A17:C) y auditado (E17:G, con la fecha de generado en C9).
+ * Solo toca los cuadros de los que hay balance cargado; el «Balance Final EEFF» (I:K) lo diligencia el auditor y no se toca. */
+export async function escribirEEFF({ activar = false } = {}) {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  const d = sumarias.paraEEFF();
+  const r = { ok: true, creada: false, anterior: d.anterior.length, auditado: d.auditado.length, faltaAnterior: !d.anterior.length, faltaAuditado: !d.auditado.length };
+  if (!d.anterior.length && !d.auditado.length) return { ...r, ok: false, motivo: "sin-datos" };
+  try {
+    await Excel.run(async (ctx) => {
+      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      await ctx.sync();
+      if (h.isNullObject) {
+        h = ctx.workbook.worksheets.add(HOJA_EEFF);
+        r.creada = true;
+        plantillaEEFF(h);
+        encabezadoEntidad(h);
+      } else {
+        const b5 = h.getRange("B5");
+        b5.load("values");
+        await ctx.sync();
+        if (String(b5.values[0][0] || "").trim() === "") encabezadoEntidad(h);
+      }
+      h.visibility = "Visible";
+      const poner = (bloque, filas) => {
+        const rango = h.getRange(bloque.cols + ULTIMA_EEFF);
+        rango.clear("Contents");
+        const n = filas.length;
+        if (!n) return;
+        const destino = h.getRange(bloque.ini + "17:" + bloque.fin + (16 + n));
+        destino.numberFormat = filas.map(() => ["@", "@", "#,##0.00;-#,##0.00"]);
+        destino.values = filas.map((f) => [f.cuenta, f.descripcion || "", f.saldo]);
+      };
+      if (d.anterior.length) poner(BLOQUES_EEFF[0], d.anterior);
+      if (d.auditado.length) {
+        poner(BLOQUES_EEFF[1], d.auditado);
+        const f = serialExcel(d.fecha);
+        if (f !== "") {
+          h.getRange("C9").values = [[f]];
+          h.getRange("C9").numberFormat = [["dd/mm/yyyy"]];
+        }
+      }
+      if (activar) h.activate();
+      await ctx.sync();
+    });
+    return r;
+  } catch (e) {
+    console.error("AuditX: no se pudo escribir el papel «" + HOJA_EEFF + "»", e);
+    return { ...r, ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/* Al borrar un corte: si era el del año anterior o el del cierre, se vacía su cuadro en el papel EEFF (si el papel existe). */
+export async function limpiarCorteEEFF(corteId) {
+  const b = BLOQUES_EEFF.find((x) => x.id === corteId);
+  if (!b) return { ok: true, limpio: false };
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  try {
+    let limpio = false;
+    await Excel.run(async (ctx) => {
+      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      await ctx.sync();
+      if (h.isNullObject) return;
+      h.getRange(b.cols + ULTIMA_EEFF).clear("Contents");
+      if (corteId === "c3") h.getRange("C9").clear("Contents");
+      await ctx.sync();
+      limpio = true;
+    });
+    return { ok: true, limpio };
+  } catch (e) {
+    console.error("AuditX: no se pudo vaciar el papel EEFF", e);
+    return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
+export async function abrirEEFF() {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  try {
+    let hallada = true;
+    await Excel.run(async (ctx) => {
+      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      await ctx.sync();
+      if (h.isNullObject) {
+        hallada = false;
+        return;
+      }
+      h.visibility = "Visible";
+      h.activate();
+      await ctx.sync();
+    });
+    return hallada ? { ok: true } : { ok: false, motivo: "no-existe" };
+  } catch (e) {
+    return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+  }
+}
+
 /* Como el botón «eliminar sumarias» del original: vacía la columna del corte en las hojas que existan. */
 export async function limpiarCorteEnHojas(corteId) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
@@ -303,4 +492,4 @@ export async function limpiarCorteEnHojas(corteId) {
   return { ok: fallas.length === 0, hojas: n, fallas };
 }
 
-export default { HOJA_BALANCE, abrirHojaBalance, leerHojaBalance, escribirEnHojas, limpiarCorteEnHojas, serialExcel, hojasExistentes, crearHojas, abrirHoja };
+export default { HOJA_BALANCE, HOJA_EEFF, escribirEEFF, limpiarCorteEEFF, abrirEEFF, abrirHojaBalance, leerHojaBalance, escribirEnHojas, limpiarCorteEnHojas, serialExcel, hojasExistentes, crearHojas, abrirHoja };

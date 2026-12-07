@@ -9,8 +9,8 @@
  *   · Borrar: limpiaba la columna de un corte en las 25 sumarias.
  *
  * Aquí los datos viven en el complemento (se guardan dentro del libro) y las hojas «Sum» se crean/actualizan desde sumarias-hojas.js.
- * La asignación cuenta → sumaria se hace en este mismo módulo, porque la matriz de transacciones significativas es otro módulo.
- * Cuando exista, leerá lo asignado con paraMatriz().
+ * La asignación cuenta → sumaria se hace en este mismo módulo. La matriz de transacciones significativas (hoja «MR-TS») y la hoja
+ * «EEFF- Paquete de Estados Fros» leen lo cargado aquí con paraMatriz() y paraEEFF().
  *
  * Todo lo de este archivo es puro (no toca Excel) para poder probarlo solo.
  * Evento: «auditx:sumarias-cambio»
@@ -75,7 +75,10 @@ const vacio = () => ({
   saldos: { apertura: {}, c1: {}, c2: {}, c3: {} }, // corte -> cuenta -> saldo
   fechas: { apertura: "", c1: "", c2: "", c3: "" }, // fechas escritas aquí (si no, salen del cronograma)
   asignaciones: {}, // cuenta -> id de sumaria
-  aMatriz: false, // «subir también a la matriz de transacciones significativas»
+  aMatriz: false, // «subir también a la matriz de transacciones significativas» (true si algún corte quedó marcado)
+  matrizCortes: { apertura: false, c1: false, c2: false, c3: false }, // qué cortes suben a la matriz (el original solo recordaba el último clic)
+  eeff: { apertura: [], c3: [] }, // balance completo (todos los niveles) para el papel «EEFF- Paquete de Estados Fros»
+  eeffFecha: "", // fecha en que se generó el balance auditado (C9 del papel EEFF)
   historial: [],
   actualizado: "",
 });
@@ -112,6 +115,14 @@ export async function iniciar() {
       if (g.fechas && typeof g.fechas[c.id] === "string") datos.fechas[c.id] = g.fechas[c.id];
     });
     datos.aMatriz = !!g.aMatriz;
+    CORTES.forEach((c) => {
+      if (g.matrizCortes && typeof g.matrizCortes === "object") datos.matrizCortes[c.id] = !!g.matrizCortes[c.id];
+      else datos.matrizCortes[c.id] = !!g.aMatriz && Object.keys(datos.saldos[c.id]).length > 0; // libros guardados con la versión anterior
+    });
+    ["apertura", "c3"].forEach((k) => {
+      if (g.eeff && Array.isArray(g.eeff[k])) datos.eeff[k] = g.eeff[k].filter((f) => f && typeof f.cuenta === "string");
+    });
+    datos.eeffFecha = typeof g.eeffFecha === "string" ? g.eeffFecha : "";
     datos.historial = Array.isArray(g.historial) ? g.historial : [];
     datos.actualizado = g.actualizado || "";
   }
@@ -243,7 +254,9 @@ export function estado() {
     cortes,
     cuentas: cuentas.length,
     sinSumaria: cuentas.filter((c) => !datos.asignaciones[c]).length,
-    aMatriz: datos.aMatriz,
+    aMatriz: CORTES.some((k) => datos.matrizCortes[k.id] && Object.keys(datos.saldos[k.id]).length > 0),
+    matrizCortes: { ...datos.matrizCortes },
+    eeff: { anterior: datos.eeff.apertura.length, auditado: datos.eeff.c3.length },
     actualizado: datos.actualizado,
   };
 }
@@ -278,10 +291,16 @@ export async function cargarBalance({ filas, corte, nivel, fecha: fechaCorte = "
   });
   if (fch && corte !== "apertura") datos.fechas[corte] = fch;
   if (corte === "apertura") {
-    datos.aMatriz = true; // igual que el original: el balance del año anterior siempre sube a la matriz
+    datos.matrizCortes.apertura = true; // igual que el original: el balance del año anterior siempre sube a la matriz
     if (fch) datos.fechas.apertura = fch;
   } else {
-    datos.aMatriz = !!aMatriz;
+    datos.matrizCortes[corte] = !!aMatriz;
+  }
+  datos.aMatriz = CORTES.some((k) => datos.matrizCortes[k.id]);
+  // Papel «EEFF- Paquete de Estados Fros»: el original copiaba el balance completo (todos los niveles) del año anterior y del cierre
+  if (corte === "apertura" || corte === "c3") {
+    datos.eeff[corte] = analizarBalance(filas, 0).validas;
+    if (corte === "c3") datos.eeffFecha = new Date().toISOString().slice(0, 10);
   }
   const faltantes = Object.keys(datos.cuentas).filter((c) => !(c in datos.saldos[corte])).length;
   const sinSumaria = a.validas.filter((f) => !datos.asignaciones[f.cuenta]).length;
@@ -371,15 +390,33 @@ export function filasDeSumaria(id) {
     .map((c) => ({ cuenta: c, descripcion: datos.cuentas[c], saldos: Object.fromEntries(CORTES.filter((k) => c in datos.saldos[k.id]).map((k) => [k.id, datos.saldos[k.id][c]])) }));
 }
 
-/* Para el módulo de la matriz de transacciones significativas (todavía no desarrollado). */
+/* Para la hoja «MR-TS» (matriz de transacciones significativas): las cuentas que ya tienen sumaria, con los saldos de los cortes que
+ * se marcaron para subir a la matriz. Como en el original, una cuenta sin sumaria no sube («Quedó vacío»). */
 export function paraMatriz() {
-  if (!datos.aMatriz) return [];
-  return Object.keys(datos.cuentas)
+  const cortes = CORTES.filter((k) => datos.matrizCortes[k.id] && Object.keys(datos.saldos[k.id]).length > 0);
+  if (!cortes.length) return { cortes: [], filas: [], sinSumaria: 0 };
+  let sinSumaria = 0;
+  const filas = [];
+  Object.keys(datos.cuentas)
     .sort()
-    .map((c) => {
+    .forEach((c) => {
+      const saldos = Object.fromEntries(cortes.filter((k) => c in datos.saldos[k.id]).map((k) => [k.id, datos.saldos[k.id][c]]));
+      if (!Object.keys(saldos).length) return;
       const s = sumariaPorId(datos.asignaciones[c]);
-      return { cuenta: c, descripcion: datos.cuentas[c], sumaria: s ? s.nombre : "", clase: s ? s.clase : 0, saldos: Object.fromEntries(CORTES.filter((k) => c in datos.saldos[k.id]).map((k) => [k.id, datos.saldos[k.id][c]])) };
+      if (!s) {
+        sinSumaria++;
+        return;
+      }
+      filas.push({ cuenta: c, descripcion: datos.cuentas[c], sumaria: s.nombre, sumariaId: s.id, clase: s.clase, saldos });
     });
+  return { cortes: cortes.map((k) => k.id), filas, sinSumaria };
+}
+
+/* Para la hoja «EEFF- Paquete de Estados Fros»: balance del año anterior y balance auditado (cierre), con todas sus cuentas. */
+export function paraEEFF() {
+  // libros guardados con la versión anterior no tienen el balance completo: se usan las cuentas del nivel cargado
+  const de = (k) => (datos.eeff[k].length ? copia(datos.eeff[k]) : Object.keys(datos.saldos[k]).sort().map((c) => ({ cuenta: c, descripcion: datos.cuentas[c] || "", saldo: datos.saldos[k][c] })));
+  return { anterior: de("apertura"), auditado: de("c3"), fecha: datos.eeffFecha, fechaAnterior: fecha("apertura") };
 }
 
 /* Dónde colocar las cuentas en una hoja «Sum» que ya tiene filas: las que ya están se actualizan en su fila; las nuevas van en la
@@ -417,6 +454,10 @@ export async function borrarCorte(corte, { por } = {}) {
   const n = Object.keys(datos.saldos[corte]).length;
   datos.saldos[corte] = {};
   datos.fechas[corte] = "";
+  datos.matrizCortes[corte] = false;
+  datos.aMatriz = CORTES.some((k) => datos.matrizCortes[k.id]);
+  if (corte in datos.eeff) datos.eeff[corte] = [];
+  if (corte === "c3") datos.eeffFecha = "";
   // las cuentas que ya no tienen saldo en ningún corte se quitan de la lista
   Object.keys(datos.cuentas).forEach((c) => {
     if (!CORTES.some((k) => c in datos.saldos[k.id])) {
@@ -428,6 +469,7 @@ export async function borrarCorte(corte, { por } = {}) {
   if (!quedan) {
     datos.nivel = 0; // sin balances vuelve a poderse cambiar el nivel
     datos.aMatriz = false;
+    datos.matrizCortes = { apertura: false, c1: false, c2: false, c3: false };
     datos.asignaciones = {};
   }
   anotar("borrar", def.corta + ": se quitaron " + n + " cuentas", por);
@@ -444,5 +486,5 @@ export function _reiniciar() {
 
 export default {
   SUMARIAS, CORTES, NIVELES, iniciar, leerSaldo, filasDeTexto, analizarBalance, fijarPegado, hayPegado, limpiarPegado, analisisPegado, filasPegadas, fecha, estado,
-  cargarBalance, cuentas, asignar, sugerencia, sugerirTodas, resumen, filasDeSumaria, paraMatriz, planificarFilas, borrarCorte, historial, sumariaPorId, corteDe,
+  cargarBalance, cuentas, asignar, sugerencia, sugerirTodas, resumen, filasDeSumaria, paraMatriz, paraEEFF, planificarFilas, borrarCorte, historial, sumariaPorId, corteDe,
 };

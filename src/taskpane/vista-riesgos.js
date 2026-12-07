@@ -419,7 +419,7 @@ export function montarRiesgos(c) {
   const llevar = async () => {
     const x = f.pestana === "negocio" ? await riesgos.llevarANegocio() : await riesgos.llevarATransacciones();
     const hoja = f.pestana === "negocio" ? HOJA_RN : HOJA_TS;
-    if (x.ok) avisoHoja = { texto: (x.creada ? "Se creó la hoja «" + hoja + "» con su plantilla. " : "") + "Se llevaron " + x.filas + " fila(s) a la hoja «" + hoja + "»" + (x.nuevas ? " (" + x.nuevas + " nueva(s))" : "") + ".", tipo: "ok" };
+    if (x.ok) avisoHoja = { texto: (x.creada ? "Se creó la hoja «" + hoja + "» con su plantilla. " : "") + "Se llevaron " + x.filas + " fila(s) a la hoja «" + hoja + "»" + (x.nuevas ? " (" + x.nuevas + " nueva(s))" : "") + "." + (x.sinSitio && x.sinSitio.length ? " No cupieron " + x.sinSitio.length + " cuenta(s) en su bloque de la hoja: " + x.sinSitio.slice(0, 5).join(", ") + "." : ""), tipo: x.sinSitio && x.sinSitio.length ? "aviso" : "ok" };
     else avisoHoja = { texto: x.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir en la hoja: " + (x.error || ""), tipo: "error" };
     pintar();
   };
