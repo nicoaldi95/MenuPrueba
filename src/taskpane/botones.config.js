@@ -125,6 +125,7 @@ export const PAQUETES = [
           { tipo: "boton", id: "planes", etiqueta: "Planes de acción", accion: "flujo", codigo: "M7-03" },
         ],
       },
+      { tipo: "boton", id: "demo", etiqueta: "Cargar proyecto de demostración", accion: "flujo", codigo: "M1-04 (propuesto)", nuevo: true, permiso: "crear-usuario", ayuda: "Carga un encargo ficticio completo para mostrar el complemento. Solo el Socio." },
       { tipo: "boton", id: "marcas", etiqueta: "Marcas de Auditoría", accion: "flujo", codigo: "M1-02" },
     ],
   },

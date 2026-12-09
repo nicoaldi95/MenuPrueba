@@ -33,6 +33,7 @@ import { montarKanban } from "./vista-tareas-kanban.js";
 import { montarComunicaciones } from "./vista-comunicaciones.js";
 import { montarDashboardTareas } from "./vista-tareas-dashboard.js";
 import { montarActualizarPT } from "./vista-actualizar-pt.js";
+import { montarDemo } from "./vista-demo.js";
 import { montarBiblioteca } from "./vista-biblioteca.js";
 import { montarRiesgos } from "./vista-riesgos.js";
 import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
@@ -469,6 +470,7 @@ export const VISTAS = {
   comunicaciones: montarComunicaciones,
   "tareas-dashboard": montarDashboardTareas,
   "actualizar-pt": montarActualizarPT,
+  demo: montarDemo,
   empresa: montarEmpresa,
   onedrive: montarOneDrive,
   "estatus-firmas": montarEstatus,

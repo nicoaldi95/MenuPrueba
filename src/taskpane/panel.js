@@ -42,6 +42,7 @@ import { activarHojaAA03 } from "./aa03-hoja.js";
 import informes from "./informes.js";
 import firmasHoja from "./firmas-hoja.js";
 import actualizarPT from "./actualizar-pt.js";
+import demo from "./demo.js";
 import empresas from "./empresas.js";
 import alertas from "./alertas.js";
 import { VISTAS } from "./vistas.js";
@@ -508,6 +509,7 @@ export async function iniciarPanel() {
   window.AuditX.informes = informes;
   window.AuditX.firmasHoja = firmasHoja;
   window.AuditX.actualizarPT = actualizarPT;
+  window.AuditX.demo = demo;
   window.AuditX.empresas = empresas;
   window.AuditX.alertas = alertas;
   window.AuditX.comentarios = comentarios;
@@ -520,6 +522,7 @@ export async function iniciarPanel() {
     await nombres.iniciar();
     await logo.iniciar();
     await actualizarPT.iniciar();
+    await demo.iniciar();
     await tareas.iniciar();
     await comunicaciones.iniciar();
     await docsCliente.iniciar();

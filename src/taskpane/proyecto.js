@@ -205,7 +205,7 @@ async function guardarFechasClave(lista, { por } = {}) {
 async function guardarEvento(ev, { por } = {}) {
   const sin = sinPermisoCronograma(por);
   if (sin) return { ok: false, error: sin };
-  const e = { id: ev.id || "ev-" + Date.now().toString(36), titulo: String(ev.titulo || "").trim(), tipo: ev.tipo || TIPOS_EVENTO[0], fecha: ev.fecha || "", fechaFin: ev.fechaFin || "", responsable: ev.responsable || "", notas: String(ev.notas || "").trim() };
+  const e = { id: ev.id || "ev-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), titulo: String(ev.titulo || "").trim(), tipo: ev.tipo || TIPOS_EVENTO[0], fecha: ev.fecha || "", fechaFin: ev.fechaFin || "", responsable: ev.responsable || "", notas: String(ev.notas || "").trim() };
   if (!e.titulo) return { ok: false, error: "Escriba el título del evento." };
   if (!e.fecha) return { ok: false, error: "Elija la fecha del evento." };
   if (e.fechaFin && e.fechaFin < e.fecha) return { ok: false, error: "La fecha final no puede ser anterior a la inicial." };

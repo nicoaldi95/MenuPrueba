@@ -67,3 +67,21 @@ export function crearAlmacen({ namespace, claveLocal, raiz }) {
     },
   };
 }
+
+/* Quita del libro (o del navegador, fuera de Excel) lo que guarda un almacén. Lo usa «Quitar la demostración». */
+export async function borrarAlmacen({ namespace, claveLocal }) {
+  if (dentroDeExcel()) {
+    await Excel.run(async (ctx) => {
+      const partes = ctx.workbook.customXmlParts.getByNamespace(namespace);
+      partes.load("items");
+      await ctx.sync();
+      partes.items.forEach((x) => x.delete());
+      await ctx.sync();
+    });
+  }
+  try {
+    window.localStorage.removeItem(claveLocal);
+  } catch (e) {
+    /* sin almacenamiento local: no hay nada que quitar */
+  }
+}
