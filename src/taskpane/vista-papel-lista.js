@@ -7,7 +7,7 @@
 import flujo, { ESTADO } from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { montarFicha } from "./flujo-ficha.js";
-import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, RESPUESTAS, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
+import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, escalaDe, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 
 /* global document */
@@ -64,7 +64,7 @@ export const montarLista = (id) => (c) => {
     relleno.style.width = pct + "%";
     barra.append(relleno);
     const linea = el("p", "fm-ayuda");
-    if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · SI " + r.por.SI + " · NO " + r.por.NO + " · N/A " + r.por["N/A"];
+    if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · " + escalaDe(def).map((x) => x.replace("Cumplimiento ", "") + " " + r.por[x]).join(" · ");
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
     const ev = papel.evaluar();
@@ -99,8 +99,8 @@ export const montarLista = (id) => (c) => {
     const s = sec("Objetivo y alcance", "guia");
     s.append(detalle("Objetivo", def.objetivo), detalle("Alcance", def.alcance), detalle("Descripción del papel", def.descripcion), detalle("Instrucciones de uso", def.instrucciones.join("\n\n")));
     const l = el("div", "pl-enlaces");
-    l.append(el("span", "fm-ayuda", "Modelos:"));
-    def.enlaces.forEach((x) => {
+    if ((def.enlaces || []).length) l.append(el("span", "fm-ayuda", "Modelos:"));
+    (def.enlaces || []).forEach((x) => {
       const a = el("a", "fm-enlace", x.texto);
       a.href = x.url;
       a.target = "_blank";
@@ -126,12 +126,18 @@ export const montarLista = (id) => (c) => {
   const requerimientosBloque = () => {
     const s = sec("Requerimientos", "requerimientos");
     const d = papel.obtener();
+    let ultimaSeccion = "";
     def.requerimientos.forEach((r) => {
       const fila = d.filas.find((x) => x.n === r.n);
+      if (r.seccion && r.seccion !== ultimaSeccion) {
+        ultimaSeccion = r.seccion;
+        s.append(el("h4", "pl-req-sec", r.seccion));
+      }
+      if (r.contexto) s.append(el("p", "fm-ayuda pl-req-ctx", r.contexto));
       const t = el("div", "pl-req");
       t.dataset.req = r.n;
       t.dataset.respuesta = fila.respuesta || "";
-      t.append(el("p", "pl-req-t", r.n + ". " + r.texto));
+      t.append(el("p", "pl-req-t", r.n + ". " + r.texto.replace(/^•\s*/, "")));
       const guardar = async (campos) => {
         const x = await papel.responder(r.n, campos, { por: por() });
         if (!x.ok) {
@@ -143,7 +149,7 @@ export const montarLista = (id) => (c) => {
         f.aviso = null;
         repintarResumen();
       };
-      const resp = campo({ id: "pl-resp-" + r.n, etiqueta: "Respuesta", tipo: "select", opciones: ["", ...RESPUESTAS], valor: fila.respuesta });
+      const resp = campo({ id: "pl-resp-" + r.n, etiqueta: "Respuesta", tipo: "select", opciones: ["", ...escalaDe(def)], valor: fila.respuesta });
       const rie = campo({ id: "pl-riesgo-" + r.n, etiqueta: "Riesgo", tipo: "select", opciones: NIVELES, valor: fila.riesgo });
       const ref = campo({ id: "pl-ref-" + r.n, etiqueta: "Ref. de P/T", valor: fila.refPT });
       const com = campo({ id: "pl-com-" + r.n, etiqueta: "Comentarios", tipo: "textarea", valor: fila.comentario });
@@ -155,6 +161,7 @@ export const montarLista = (id) => (c) => {
       const pie = el("p", "fm-ayuda", fila.hechoPor ? "Hecho por " + fila.hechoPor + " · " + fmt(fila.fecha) : "");
       t.append(resp.nodo, rie.nodo, ref.nodo, com.nodo, pie);
       s.append(t);
+      if (r.nota) s.append(el("p", "fm-ayuda pl-req-ctx", r.nota));
     });
     s.append(el("p", "fm-ayuda", def.notaFinal));
     return s;
@@ -332,3 +339,4 @@ export const montarLista = (id) => (c) => {
 
 export const montarAA04 = montarLista("AA-04");
 export const montarAA09 = montarLista("AA-09");
+export const montarAA051 = montarLista("AA-05-1");

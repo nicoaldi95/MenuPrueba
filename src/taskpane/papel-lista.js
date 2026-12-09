@@ -21,6 +21,8 @@ export const NIVELES = ["MÍNIMO", "BAJO", "MEDIO", "ALTO", "CRÍTICO"]; // la e
 export const TIPOS_RIESGO = ["Negocio", "Fraude", "Procesos"];
 export const FRECUENCIAS = ["Anual", "Mensual", "Trimestral", "Diario", "Por evento"];
 export const RESPUESTAS = ["SI", "NO", "N/A"];
+/* La escala de respuestas es la del papel original: SI/NO/N/A en la mayoría; «Cumplimiento Total / Parcial / Nulo / N/A» en AA-05-1. */
+export const escalaDe = (def) => def.respuestas || RESPUESTAS;
 export const MAX_RIESGOS = 12; // filas 40–51 (AA-04) y 22–33 (AA-09) de la hoja original
 export const LARGOS = { texto: 300, comentario: 1000, final: 2000, riesgo: 500 };
 
@@ -51,10 +53,12 @@ export function evaluar(def, d) {
   if (def.requerimientos) {
     const sin = d.filas.filter((f) => !f.respuesta);
     if (sin.length) bloqueos.push({ grupo: "Requerimientos", texto: "Falta responder " + (sin.length === 1 ? "el requerimiento " + sin[0].n : sin.length + " requerimientos (" + sin.slice(0, 6).map((f) => f.n).join(", ") + (sin.length > 6 ? "…" : "") + ")") + ".", destino: { n: sin[0].n } });
-    const noSin = d.filas.filter((f) => (f.respuesta === "NO" || f.respuesta === "N/A") && !f.comentario.trim());
-    if (noSin.length) avisos.push(noSin.length + " respuestas «NO» o «N/A» no tienen comentario que las justifique (requerimiento " + noSin.slice(0, 6).map((f) => f.n).join(", ") + ").");
-    const nos = d.filas.filter((f) => f.respuesta === "NO");
-    if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta «NO»: el socio debe evaluarlos antes de aceptar o continuar el encargo.");
+    const justificar = def.justificar || ["NO", "N/A"];
+    const noSin = d.filas.filter((f) => justificar.includes(f.respuesta) && !f.comentario.trim());
+    if (noSin.length) avisos.push(noSin.length + " respuestas " + justificar.map((x) => "«" + x + "»").join(" o ") + " no tienen comentario que las justifique (requerimiento " + noSin.slice(0, 6).map((f) => f.n).join(", ") + ").");
+    const negativas = def.negativas || ["NO"];
+    const nos = d.filas.filter((f) => negativas.includes(f.respuesta));
+    if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
   }
   if (def.maxDocs) {
     if (!d.docs.length && !d.riesgos.length && !d.sinOtros) bloqueos.push({ grupo: "Documentos", texto: "Registre al menos un documento o un riesgo, o marque que no hay otros requerimientos.", destino: {} });
@@ -68,7 +72,7 @@ export function evaluar(def, d) {
 
 export function resumen(def, d) {
   if (def.requerimientos) {
-    const por = { SI: 0, NO: 0, "N/A": 0, pendiente: 0 };
+    const por = Object.fromEntries([...escalaDe(def), "pendiente"].map((x) => [x, 0]));
     d.filas.forEach((f) => (por[f.respuesta || "pendiente"]++));
     return { total: d.filas.length, hechas: d.filas.length - por.pendiente, por };
   }
@@ -149,7 +153,7 @@ function crearPapel(def) {
     if (!f) return { ok: false, error: "Ese requerimiento no existe." };
     const c = campos || {};
     if ("respuesta" in c) {
-      if (c.respuesta !== "" && !RESPUESTAS.includes(c.respuesta)) return { ok: false, error: "La respuesta debe ser SI, NO o N/A." };
+      if (c.respuesta !== "" && !escalaDe(def).includes(c.respuesta)) return { ok: false, error: "La respuesta debe ser " + escalaDe(def).join(", ").replace(/, ([^,]*)$/, " o $1") + "." };
       f.respuesta = c.respuesta;
     }
     if ("riesgo" in c) {

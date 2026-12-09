@@ -941,3 +941,6 @@ html[data-tema="oscuro"] .mk-simbolo { background: #1c2533; border-color: #3a465
 .pl-req-t { font-size: 12px; font-weight: 600; margin: 0 0 4px; white-space: pre-line; }
 .pl-doc { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .pl-form { border-top: 1px dashed #d1d5db; margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+
+.pl-req-sec { font-size: 12px; margin: 12px 0 4px; color: var(--auditx-azul, #0F1A2C); }
+.pl-req-ctx { white-space: pre-line; margin: 6px 0 2px; font-style: italic; }
