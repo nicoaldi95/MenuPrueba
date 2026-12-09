@@ -946,3 +946,12 @@ html[data-tema="oscuro"] .mk-simbolo { background: #1c2533; border-color: #3a465
 .pl-req-ctx { white-space: pre-line; margin: 6px 0 2px; font-style: italic; }
 .pl-decl { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; margin: 8px 0; }
 .pl-decl input { margin-top: 2px; }
+
+/* AA-08: plan de capacitación */
+.eq-plan { margin-top: 12px; }
+.eq-tabla { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+.eq-tabla th, .eq-tabla td { border: 1px solid #c9d1de; padding: 3px 5px; text-align: center; }
+.eq-tabla th { background: #0f1a2c; color: #fff; }
+.eq-tabla td:first-child { text-align: left; }
+.eq-tabla .eq-fuerte td { background: #d9e1f2; font-weight: 600; }
+.pc-aplica { display: flex; align-items: center; gap: 6px; }

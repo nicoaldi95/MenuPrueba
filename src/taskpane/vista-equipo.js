@@ -3,15 +3,17 @@
  *
  * Une lo que dice la hoja AA-08 (roles y responsabilidades por cargo) con lo que ya sabe el flujo:
  * quién es cada persona, qué papeles le tocan ahora y qué comentarios tiene abiertos.
- * El plan de capacitación de la hoja AA-08 no se migra en este paquete.
+ * El plan de capacitación (4 planes de 32 temas) está en vista-capacitacion.js y se muestra debajo del equipo.
  */
 
 import flujo, { ESTADO } from "./flujo.js";
 import comentarios from "./comentarios.js";
 import { montarFicha } from "./flujo-ficha.js";
+import { DEFS } from "./papeles-lista-defs.js";
+import { montarPlanCapacitacion } from "./vista-capacitacion.js";
 import { el, enCambios } from "./ui.js";
 
-export const CARGOS = [{"cargo": "Socio de Auditoría", "resp": ["Responsable final del encargo de auditoría.", "Asegurar el cumplimiento de la NIA 220 y estándares de calidad.", "Firma del informe de auditoría."], "sup": ["Supervisa el trabajo del gerente y revisa los hallazgos clave.", "Evalúa riesgos críticos y toma decisiones estratégicas."], "dec": ["Aprobación de la estrategia de auditoría.", "Resolución de asuntos complejos.", "Validación de ajustes significativos en los estados financieros."]}, {"cargo": "Gerente de Auditoría", "resp": ["Coordina la ejecución del plan de auditoría.", "Gestiona la comunicación con el cliente.", "Revisa la documentación de auditoría y su calidad."], "sup": ["Supervisa el trabajo de auditores senior.", "Revisa procedimientos aplicados y ajustes.", "Reporta avances al socio."], "dec": ["Identificación de riesgos significativos.", "Aprobación de ajustes menores antes de la revisión del socio."]}, {"cargo": "Auditor Senior/Supervisor", "resp": ["Dirige al equipo junior en la ejecución de pruebas.", "Asegura el cumplimiento de procedimientos clave.", "Analiza riesgos y hallazgos relevantes."], "sup": ["Revisa los papeles de trabajo elaborados por auditores junior.", "Brinda soporte técnico y orientación al equipo."], "dec": ["Escalamiento de hallazgos importantes al gerente.", "Decisiones operativas sobre ejecución de pruebas."]}, {"cargo": "Auditor Junior/Asistente", "resp": ["Realiza pruebas de auditoría conforme al programa establecido.", "Documenta hallazgos y evidencia de auditoría.", "Ejecuta pruebas de detalle y controles."], "sup": ["Reporta dudas o inconsistencias al auditor senior.", "Sigue instrucciones y aplica procedimientos bajo supervisión."], "dec": ["Identificación de inconsistencias en la información revisada."]}];
+export const CARGOS = DEFS["AA-08"].cargos;
 
 function cargoDe(p) {
   const c = (p.cargo || "").toLowerCase();
@@ -75,9 +77,11 @@ export function montarEquipoBloque(cont) {
 export function montarEquipo(c) {
   const arriba = el("div");
   const abajo = el("div", "eq");
+  const plan = el("div", "eq-plan");
   c.textContent = "";
-  c.append(arriba, abajo);
+  c.append(arriba, abajo, plan);
   const f = montarFicha(arriba, "AA-08");
   const e = montarEquipoBloque(abajo);
-  return { destruir: () => (f.destruir && f.destruir(), e.destruir()) };
+  const p = montarPlanCapacitacion(plan);
+  return { destruir: () => (f.destruir && f.destruir(), e.destruir(), p && p.destruir && p.destruir()) };
 }

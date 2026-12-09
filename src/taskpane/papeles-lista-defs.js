@@ -1,6 +1,6 @@
 /*
  * AuditX — Definiciones de los papeles tipo «lista de verificación» (textos tomados de las hojas originales)
- * AA-04, AA-05-1, AA-05-2, AA-06, AA-07 y AA-09. Los demás papeles de lista se agregan aquí con el mismo formato.
+ * AA-04, AA-05-1, AA-05-2, AA-06, AA-07, AA-08 (plan de capacitación) y AA-09. Los demás papeles de lista se agregan aquí con el mismo formato.
  */
 
 export const DEFS = {
@@ -2581,5 +2581,358 @@ export const DEFS = {
    }
   ],
   "riesgoPorDefecto": "MEDIO"
+ },
+ "AA-08": {
+  "id": "AA-08",
+  "hoja": "AA-08 Est. Equipo",
+  "codigo": "M3-05",
+  "titulo": "AA-08 Estructura del equipo y asignación de responsabilidades",
+  "tituloHoja": "ESTRUCTURA DEL EQUIPO DE AUDITORÍA Y ASIGNACIÓN DE RESPONSABILIDADES",
+  "descripcion": "Este documento recopila y organiza los elementos esenciales para la ejecución de auditorías externas de estados financieros, conforme a las disposiciones de la Norma Internacional de Auditoría (NIA) 220 (Revisada), la NIA 230 y la NIGC 1 (ISQM 1).\n\nAbarca la definición de funciones dentro del equipo de auditoría, los criterios de supervisión, revisión y toma de decisiones, así como los procedimientos aplicables para garantizar que la auditoría se ejecute con calidad, competencia y en cumplimiento de los requisitos normativos y éticos.",
+  "instrucciones": [
+   "1. Antes de iniciar el encargo, el socio del encargo, junto con el gerente de auditoría, debe revisar esta matriz y asignar formalmente a cada miembro del equipo las funciones que le correspondan según su rol.",
+   "2. Desde la fila 47, encontrará una tabla que le permitirá documentar y hacer seguimiento al cumplimiento del plan de formación de cada miembro del equipo de auditoría, en dos áreas: habilidades blandas y capacitación técnica.",
+   "Esta tabla cuenta con la siguiente estructura:",
+   "• No. Número secuencial de la capacitación listada. \n• CAPACITACIÓN: Nombre o tema específico de la formación. Incluye competencias personales (comunicación, liderazgo) y técnicas (normas, procedimientos, fraude, muestreo, etc.).\n• CARGO: Indica si la capacitación es obligatoria para el rol específico del equipo, se debe marca con una “X” para determinar que  dicha formación es esencial para ese cargo.\n• PROGRAMADA: Fecha establecida para que la capacitación sea impartida, según el plan de desarrollo anual de la firma.\n• ESTADO: Muestra el avance de la ejecución del programa. Los estados posibles incluyen: Realizado, Aplazado o Sin realizar.\n• EJECUTADA: Fecha efectiva en que se realizó la capacitación, si aplica. \n• CERTIFICADO: En estas tres columnas podrá registrar  el nombre de la entidad interna o externa responsable de impartir la capacitación, la fecha de culminación de la capacitación, y podrá seleccionar si el certificado fue recibido con un \"Si\" o \"No\".\n• RIESGO DE INCUMPLIMIENTO: Nivel de exposición asociado a la no ejecución de la capacitación, podrá clasificarlo como crítico, alto, medio, bajo o insignificante. Este criterio puede ser ajustado según políticas internas.",
+   "Desde la fila 207, visualizará una tabla que consolida el estado de cumplimiento del plan de capacitación y desarrollo profesional, permitiendo monitorear el avance por tipo de competencia y por perfil del equipo de auditoría. \n\nEl cuadro se actualiza solo cada vez que el papel se lleva a la hoja desde el complemento."
+  ],
+  "preguntas": [
+   {
+    "q": "¿Qué implicaciones tiene asignar tareas de auditoría a personal que no cuenta con la capacitación documentada o actualizada?",
+    "a": "Asignar funciones a personal no capacitado incumple la NIA 220 y puede afectar la calidad del encargo, generando errores en la ejecución, documentación deficiente o conclusiones inválidas. Además, eleva el riesgo de deficiencias significativas en revisiones internas o inspecciones externas."
+   },
+   {
+    "q": "¿Qué efectos puede tener la falta de definición clara de responsabilidades dentro del equipo de auditoría?",
+    "a": "Puede generar duplicidad de funciones, ejecución ineficaz, errores no detectados y fallas en la supervisión. La NIA 220 establece que los roles y responsabilidades deben asignarse claramente para garantizar una dirección y revisión apropiadas."
+   },
+   {
+    "q": "¿Qué criterios debe considerar el socio del encargo al asignar responsabilidades?",
+    "a": "Debe asegurarse de que cada miembro tenga la competencia, capacidad y grado de autoridad necesario para ejecutar las tareas asignadas, como indica la NIA 220."
+   },
+   {
+    "q": "¿Por qué se requiere documentar la asignación de responsabilidades?",
+    "a": "Para demostrar que el trabajo fue realizado por personal competente, que fue revisado adecuadamente y que se siguió una estructura organizativa trazable."
+   },
+   {
+    "q": "¿Se puede adaptar este documento a clientes de distintos sectores o tamaños?",
+    "a": "Sí. El documento está diseñado con flexibilidad para ser adaptado por materialidad, complejidad o riesgos específicos del cliente. Si bien debe completarse en todas las auditorías, algunos requerimientos pueden marcarse como “No aplica” siempre que exista una justificación técnica clara."
+   },
+   {
+    "q": "¿Puedo modificar el contenido del documento?",
+    "a": "Si, puede realizar cualquier tipo de modificación en el documento según usted lo desee teniendo en cuenta NO modificar el encabezado"
+   }
+  ],
+  "cargos": [
+   {
+    "cargo": "Socio de Auditoría",
+    "resp": [
+     "Responsable final del encargo de auditoría.",
+     "Asegurar el cumplimiento de la NIA 220 y estándares de calidad.",
+     "Firma del informe de auditoría."
+    ],
+    "sup": [
+     "Supervisa el trabajo del gerente y revisa los hallazgos clave.",
+     "Evalúa riesgos críticos y toma decisiones estratégicas."
+    ],
+    "dec": [
+     "Aprobación de la estrategia de auditoría.",
+     "Resolución de asuntos complejos.",
+     "Validación de ajustes significativos en los estados financieros."
+    ]
+   },
+   {
+    "cargo": "Gerente de Auditoría",
+    "resp": [
+     "Coordina la ejecución del plan de auditoría.",
+     "Gestiona la comunicación con el cliente.",
+     "Revisa la documentación de auditoría y su calidad."
+    ],
+    "sup": [
+     "Supervisa el trabajo de auditores senior.",
+     "Revisa procedimientos aplicados y ajustes.",
+     "Reporta avances al socio."
+    ],
+    "dec": [
+     "Identificación de riesgos significativos.",
+     "Aprobación de ajustes menores antes de la revisión del socio."
+    ]
+   },
+   {
+    "cargo": "Auditor Senior/Supervisor",
+    "resp": [
+     "Dirige al equipo junior en la ejecución de pruebas.",
+     "Asegura el cumplimiento de procedimientos clave.",
+     "Analiza riesgos y hallazgos relevantes."
+    ],
+    "sup": [
+     "Revisa los papeles de trabajo elaborados por auditores junior.",
+     "Brinda soporte técnico y orientación al equipo."
+    ],
+    "dec": [
+     "Escalamiento de hallazgos importantes al gerente.",
+     "Decisiones operativas sobre ejecución de pruebas."
+    ]
+   },
+   {
+    "cargo": "Auditor Junior/Asistente",
+    "resp": [
+     "Realiza pruebas de auditoría conforme al programa establecido.",
+     "Documenta hallazgos y evidencia de auditoría.",
+     "Ejecuta pruebas de detalle y controles."
+    ],
+    "sup": [
+     "Reporta dudas o inconsistencias al auditor senior.",
+     "Sigue instrucciones y aplica procedimientos bajo supervisión."
+    ],
+    "dec": [
+     "Identificación de inconsistencias en la información revisada."
+    ]
+   }
+  ],
+  "textos": {
+   "objetivo": "Este documento tiene como finalidad establecer la estructura del equipo de auditoría y la asignación de responsabilidades de cada miembro, en cumplimiento con la Norma Internacional de Auditoría (NIA) 220. Su propósito es garantizar que la auditoría se lleve a cabo de manera eficiente, con una adecuada supervisión, revisión del trabajo y desarrollo profesional del equipo.",
+   "tituloEstructura": "ESTRUCTURA DEL EQUIPO DE AUDITORÍA",
+   "estructura": "El equipo de auditoría está compuesto por profesionales con distintos niveles de experiencia y responsabilidad, quienes trabajan en conjunto para cumplir con los objetivos de la auditoría de estados financieros.",
+   "rolesTitulo": "Roles y responsabilidades del Equipo de Auditoría",
+   "revisionTitulo": "REVISIÓN DE PAPELES DE TRABAJO Y EVIDENCIAS",
+   "revisionIntro": "El proceso de revisión de papeles de trabajo es crucial para asegurar que la auditoría se haya ejecutado de manera efectiva y conforme a los procedimientos establecidos.",
+   "clavesTitulo": "Elementos clave en la revisión de papeles de trabajo:",
+   "claves": [
+    "✅ Verificar que la documentación sea clara, completa y sin omisiones.",
+    "✅ Asegurar que la evidencia de auditoría respalde las conclusiones.",
+    "✅ Confirmar que se han aplicado procedimientos adecuados y en conformidad con la NIA 230 (Documentación de Auditoría).",
+    "✅ Identificar cualquier área que requiera pruebas adicionales o ajustes."
+   ],
+   "tiposTitulo": "Tipos de revisiones:",
+   "tipos": [
+    "1. Revisión en tiempo real: Durante la ejecución de la auditoría, el auditor senior revisa el trabajo de los junior para corregir errores de inmediato.",
+    "2. Revisión final: Antes de la emisión del informe, el gerente y el socio revisan los hallazgos y conclusiones para garantizar su validez."
+   ],
+   "planTitulo": "PLAN DE CAPACITACIÓN Y DESARROLLO PROFESIONAL"
+  },
+  "plan": {
+   "hojaBases": [
+    48,
+    87,
+    126,
+    165
+   ],
+   "grupos": [
+    {
+     "nombre": "Habilidades blandas",
+     "temas": [
+      "Comunicación efectiva",
+      "Escucha activa",
+      "Pensamiento crítico",
+      "Resolución de problemas",
+      "Trabajo en equipo",
+      "Gestión del tiempo",
+      "Adaptabilidad",
+      "Atención al detalle",
+      "Habilidades de negociación",
+      "Ética profesional",
+      "Gestión de conflictos",
+      "Liderazgo",
+      "Pensamiento estratégico",
+      "Habilidades de presentación",
+      "Capacidad de aprendizaje continuo",
+      "Confidencialidad y discreción"
+     ]
+    },
+    {
+     "nombre": "Capacitación técnica",
+     "temas": [
+      "Normas Internacionales de Auditoría (NIA)",
+      "Normas Internacionales de Información Financiera (NIIF/IFRS)",
+      "Marco de Control Interno (COSO)",
+      "Técnicas de auditoría basadas en riesgos",
+      "Muestreo de auditoría",
+      "Evaluación de fraude y prevención de riesgos",
+      "Procedimientos sustantivos y de control",
+      "Normas de contabilidad específicas por industria",
+      "Cálculo de impuestos y cumplimiento fiscal",
+      "Herramientas de automatización de auditoría",
+      "Cumplimiento con regulaciones locales e internacionales",
+      "Simulación de auditoría y estudios de casos",
+      "Uso avanzado de Excel en auditoría",
+      "Investigación de fraude y auditoría forense",
+      "Técnicas de entrevista para auditoría",
+      "Gestión de calidad en auditoría"
+     ]
+    }
+   ],
+   "aplica": [
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "cargos": [
+    "Socio de Auditoría",
+    "Gerente de Auditoría",
+    "Auditor Senior/Supervisor",
+    "Auditor Junior/Asistente"
+   ],
+   "meses": [
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre"
+   ],
+   "estados": [
+    "Realizado",
+    "Aplazado",
+    "Sin realizar"
+   ],
+   "niveles": [
+    "Crítico",
+    "Alto",
+    "Medio",
+    "Bajo",
+    "Insignificante"
+   ],
+   "estadoPorDefecto": "Sin realizar",
+   "nivelPorDefecto": "Medio"
+  }
  }
 };

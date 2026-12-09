@@ -14,6 +14,7 @@ import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { DEFS } from "./papeles-lista-defs.js";
 import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
+import { ANIOS, temasDelPlan, filaPlan, planInicial, resumenPlan } from "./plan-capacitacion.js";
 
 /* global document, window */
 
@@ -70,11 +71,31 @@ export function evaluar(def, d) {
   (def.declaraciones || []).forEach((t, i) => {
     if (!(d.decl || [])[i]) bloqueos.push({ grupo: "Conclusión", texto: "Falta confirmar la declaración " + (i + 1) + " del socio.", destino: { campo: "decl" + i } });
   });
+  if (def.plan) {
+    const temas = temasDelPlan(def);
+    const sinFecha = [];
+    const sinProgramar = [];
+    d.plan.forEach((filas, c) =>
+      filas.forEach((f, t) => {
+        const que = def.plan.cargos[c] + ": " + temas[t].nombre;
+        if (f.estado === "Realizado" && (!f.ejMes || !f.ejAnio)) sinFecha.push(que);
+        if (f.aplica && (!f.mes || !f.anio)) sinProgramar.push(que);
+      })
+    );
+    if (sinFecha.length) avisos.push(sinFecha.length + " capacitaciones están «Realizado» pero sin mes y año de ejecución.");
+    if (sinProgramar.length) avisos.push(sinProgramar.length + " capacitaciones marcadas como obligatorias para su cargo no tienen mes y año programados.");
+  }
   if (d.riesgos.some((r) => !r.nivel)) avisos.push("Hay riesgos identificados sin nivel de riesgo.");
   return { bloqueos, avisos };
 }
 
 export function resumen(def, d) {
+  if (def.plan) {
+    const todas = d.plan.flat();
+    const obligatorias = todas.filter((f) => f.aplica);
+    const por = Object.fromEntries(def.plan.estados.map((e) => [e, todas.filter((f) => f.estado === e).length]));
+    return { total: obligatorias.length, hechas: obligatorias.filter((f) => f.estado === "Realizado").length, por };
+  }
   if (def.requerimientos) {
     const por = Object.fromEntries([...escalaDe(def), "pendiente"].map((x) => [x, 0]));
     d.filas.forEach((f) => (por[f.respuesta || "pendiente"]++));
@@ -92,6 +113,9 @@ function crearPapel(def) {
     docs: [],
     sinOtros: false,
     riesgos: [],
+    plan: def.plan ? planInicial(def) : null,
+    refOrganigrama: "",
+    planTocado: false,
     final: "",
     clasificacion: "",
     decl: (def.declaraciones || []).map(() => false),
@@ -116,7 +140,7 @@ function crearPapel(def) {
   };
 
   /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
-  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl });
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
   async function hash(t) {
     const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
     if (c && typeof TextEncoder !== "undefined") {
@@ -132,6 +156,7 @@ function crearPapel(def) {
   }
   function estadoPapel() {
     if (datos.firma) return datos.firma.invalida ? "invalida" : "firmado";
+    if (def.plan) return datos.planTocado ? "completo" : "sin-iniciar"; // el original no exige nada para firmar: basta con haberlo trabajado
     const ev = evaluar(def, datos);
     if (!ev.bloqueos.length) return "completo";
     const r = resumen(def, datos);
@@ -276,6 +301,58 @@ function crearPapel(def) {
     return { ok: true };
   }
 
+  /* ---------------------------------------------------------------- plan de capacitación (AA-08) */
+  const ANIO = /^\d{4}$/;
+  async function guardarPlan(cargo, tema, campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    if (!def.plan) return { ok: false, error: "Este papel no lleva plan de capacitación." };
+    const f = datos.plan[cargo] && datos.plan[cargo][tema];
+    if (!f) return { ok: false, error: "Esa capacitación no existe." };
+    const c = campos || {};
+    const meses = def.plan.meses;
+    const nuevo = { ...f };
+    if ("aplica" in c) nuevo.aplica = !!c.aplica;
+    for (const k of ["mes", "ejMes"]) if (k in c) {
+      if (c[k] !== "" && !meses.includes(c[k])) return { ok: false, error: "Elija un mes de la lista." };
+      nuevo[k] = c[k];
+    }
+    for (const k of ["anio", "ejAnio"]) if (k in c) {
+      const v = String(c[k] == null ? "" : c[k]).trim();
+      if (v !== "" && (!ANIO.test(v) || +v < ANIOS.min || +v > ANIOS.max)) return { ok: false, error: "El año debe tener 4 cifras (por ejemplo 2026)." };
+      nuevo[k] = v;
+    }
+    if ("estado" in c) {
+      if (!def.plan.estados.includes(c.estado)) return { ok: false, error: "El estado debe ser " + def.plan.estados.join(", ").replace(/, ([^,]*)$/, " o $1") + "." };
+      nuevo.estado = c.estado;
+    }
+    if ("institucion" in c) nuevo.institucion = txt(c.institucion, 200);
+    if ("fechaFin" in c) {
+      if (c.fechaFin !== "" && !fechaValida(c.fechaFin)) return { ok: false, error: "La fecha de culminación no es válida." };
+      nuevo.fechaFin = c.fechaFin;
+    }
+    if ("certificado" in c) {
+      if (!["", "SI", "NO"].includes(c.certificado)) return { ok: false, error: "El certificado debe ser SI o NO." };
+      nuevo.certificado = c.certificado;
+    }
+    if ("riesgo" in c) {
+      if (!def.plan.niveles.includes(c.riesgo)) return { ok: false, error: "Elija un nivel de riesgo de la lista." };
+      nuevo.riesgo = c.riesgo;
+    }
+    datos.plan[cargo][tema] = nuevo;
+    datos.planTocado = true;
+    await cambio(por, "Se editó el plan de capacitación.");
+    return { ok: true, fila: copia(nuevo) };
+  }
+  async function guardarOrganigrama(ref, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    datos.refOrganigrama = txt(ref, 120);
+    datos.planTocado = true;
+    await cambio(por, "Se editó la referencia del organigrama.");
+    return { ok: true };
+  }
+
   /* ---------------------------------------------------------------- hoja de Excel */
   const llevarAHoja = (opciones) => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones });
   function responsables() {
@@ -315,6 +392,12 @@ function crearPapel(def) {
       if (Array.isArray(g.filas)) datos.filas.forEach((f) => Object.assign(f, g.filas.find((x) => x && x.n === f.n) || {}));
       ["docs", "riesgos", "historial"].forEach((k) => Array.isArray(g[k]) && (datos[k] = g[k]));
       datos.sinOtros = !!g.sinOtros;
+      if (def.plan) {
+        const campos = Object.keys(filaPlan(def, 0, 0));
+        datos.plan.forEach((filas, c) => filas.forEach((f, t) => Object.assign(f, Object.fromEntries(campos.filter((k) => g.plan && g.plan[c] && g.plan[c][t] && k in g.plan[c][t]).map((k) => [k, g.plan[c][t][k]])))));
+        datos.refOrganigrama = typeof g.refOrganigrama === "string" ? g.refOrganigrama : "";
+        datos.planTocado = !!g.planTocado;
+      }
       datos.final = typeof g.final === "string" ? g.final : "";
       if (def.clasificacion && def.clasificacion.opciones.includes(g.clasificacion)) datos.clasificacion = g.clasificacion;
       if (Array.isArray(g.decl) && g.decl.length === datos.decl.length) datos.decl = g.decl.map(Boolean);
@@ -347,6 +430,9 @@ function crearPapel(def) {
     quitarRiesgo,
     guardarFinal,
     guardarConclusion,
+    guardarPlan,
+    guardarOrganigrama,
+    resumenPlan: (filtro) => resumenPlan(def, datos, filtro),
     llevarAHoja,
     abrirHoja: () => abrirHoja(def),
     _reiniciar() {

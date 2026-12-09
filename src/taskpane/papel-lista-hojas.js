@@ -6,6 +6,8 @@
  * No se tocan el encabezado de firmas (lo escribe la firma) ni la tabla de comentarios (BA:BE).
  */
 
+import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
+
 /* global Excel */
 
 const COLOR = "#0F1A2C";
@@ -372,6 +374,196 @@ function plantillaAA07(h, def) {
   h.getRange(dz.resp).format.verticalAlignment = "Top";
 }
 
+/* ---------------------------------------------------------------- AA-08 (estructura del equipo y plan de capacitación) */
+/* Roles y responsabilidades, revisión de papeles de trabajo y, por cada cargo, el plan de capacitación (32 temas) con un cuadro resumen al final.
+   El cuadro de roles sale del propio papel (def.cargos); el plan, de los datos del formulario. */
+
+const AA08 = { roles: 19, resumen: 206, ref: "C14" };
+const filasPlan = (def) => {
+  // Cada bloque de cargo mide 39 filas: título, 3 de encabezado, título del primer grupo, 16 temas, título del segundo grupo y 16 temas.
+  return def.plan.hojaBases.map((b) => {
+    let f = b + 5;
+    const filas = [];
+    def.plan.grupos.forEach((g) => {
+      g.temas.forEach(() => filas.push(f++));
+      f++; // título del grupo siguiente
+    });
+    return { base: b, tituloGrupos: def.plan.grupos.map((_, gi) => b + 4 + gi * 17), filas };
+  });
+};
+
+function plantillaAA08(h, def) {
+  const x = def.textos;
+  [["A", 165], ["B", 215], ["C", 170], ["D", 140], ["E", 125], ["F", 70], ["G", 100], ["H", 110], ["I", 70], ["J", 130], ["K", 130], ["L", 130], ["M", 140], ["N", 20], ["O", 385], ["P", 115], ["Q", 95]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
+  encabezadoPapel(h, def.id, def.tituloHoja, "A1:G4");
+  const t = h.getRange("A1:G4");
+  t.format.fill.color = COLOR;
+  t.format.font.color = "#FFFFFF";
+  banda(h, "A9:H9", "OBJETIVO");
+  texto(h, "A10:H10", x.objetivo, { alto: 70 });
+  banda(h, "A11:H11", x.tituloEstructura);
+  texto(h, "A12:H12", x.estructura, { alto: 36 });
+  h.getRange("A14:B14").values = [["Organigrama:", "Ref. PT"]];
+  h.getRange("A14:B14").format.font.bold = true;
+  h.getRange("A16").values = [[x.rolesTitulo]];
+  h.getRange("A16").format.font.bold = true;
+  // Roles y responsabilidades
+  h.getRange("A18").values = [["Rol"]];
+  h.getRange("B18").values = [["Responsabilidades principales"]];
+  h.getRange("D18").values = [["Supervisión y revisión del trabajo"]];
+  h.getRange("F18").values = [["Toma de decisiones clave"]];
+  ["B18:C18", "D18:E18", "F18:G18"].forEach((r) => unir(h, r));
+  const cab = h.getRange("A18:G18");
+  cab.format.fill.color = COLOR;
+  cab.format.font.color = "#FFFFFF";
+  cab.format.font.bold = true;
+  cab.format.horizontalAlignment = "Center";
+  def.cargos.forEach((c, i) => {
+    const f = AA08.roles + 3 * i;
+    h.getRange("A" + f).values = [[c.cargo]];
+    unir(h, "A" + f + ":A" + (f + 2));
+    [["B", "C", c.resp], ["D", "E", c.sup], ["F", "G", c.dec]].forEach(([a, b, lista_]) => {
+      for (let k = 0; k < 3; k++) {
+        unir(h, a + (f + k) + ":" + b + (f + k));
+        if (lista_[k]) h.getRange(a + (f + k)).values = [["- " + lista_[k]]];
+      }
+    });
+  });
+  const roles = h.getRange("A18:G30");
+  roles.format.wrapText = true;
+  roles.format.verticalAlignment = "Center";
+  h.getRange("A19:A30").format.font.bold = true;
+  h.getRange("A19:A30").format.rowHeight = 34;
+  bordes(h, "A18:G30");
+  // Revisión de papeles de trabajo
+  banda(h, "A32:H32", x.revisionTitulo);
+  texto(h, "A33:H33", x.revisionIntro, { alto: 30 });
+  texto(h, "A35", x.clavesTitulo, { negrita: true });
+  x.claves.forEach((c, i) => texto(h, "A" + (36 + i) + ":H" + (36 + i), c));
+  texto(h, "A41", x.tiposTitulo, { negrita: true });
+  x.tipos.forEach((c, i) => texto(h, "A" + (43 + i) + ":H" + (43 + i), c, { alto: 30 }));
+  banda(h, "A46:H46", x.planTitulo);
+  // Un plan por cargo
+  const P = def.plan;
+  filasPlan(def).forEach((bl, ci) => {
+    const b = bl.base;
+    h.getRange("A" + b).formulas = [['=CONCATENATE("PLAN DE CAPACITACIÓN PARA EL ",UPPER($A$' + (AA08.roles + 3 * ci) + "))"]];
+    unir(h, "A" + b + ":L" + b);
+    h.getRange("M" + b).values = [["Riesgo de incumplimiento"]];
+    unir(h, "M" + b + ":M" + (b + 3));
+    h.getRange("A" + (b + 1)).values = [["No."]];
+    h.getRange("B" + (b + 1)).values = [["CAPACITACIÓN"]];
+    h.getRange("D" + (b + 1)).values = [["CARGO DENTRO DEL EQUIPO DE AUDITORÍA"]];
+    h.getRange("E" + (b + 1)).values = [["PROGRAMADA"]];
+    h.getRange("G" + (b + 1)).values = [["ESTADO"]];
+    h.getRange("H" + (b + 1)).values = [["EJECUTADA"]];
+    h.getRange("J" + (b + 1)).values = [["CERTIFICADO"]];
+    h.getRange("D" + (b + 2)).formulas = [["=+A" + (AA08.roles + 3 * ci)]];
+    h.getRange("E" + (b + 2) + ":F" + (b + 2)).values = [["Mes", "Año"]];
+    h.getRange("H" + (b + 2) + ":I" + (b + 2)).values = [["Mes", "Año"]];
+    h.getRange("J" + (b + 2) + ":L" + (b + 2)).values = [["INSTITUCIÓN EDUCATIVA", "FECHA DE CULMINACIÓN", "CERTIFICADO ORIGINAL ENTREGADO"]];
+    ["A", "B:C", "G", "D", "J", "K", "L"].forEach((c) => {
+      const [c1, c2 = c1] = c.split(":");
+      const ini = c1 === "D" || c1 === "J" || c1 === "K" || c1 === "L" ? b + 2 : b + 1;
+      unir(h, c1 + ini + ":" + c2 + (b + 3));
+    });
+    ["E" + (b + 1) + ":F" + (b + 1), "H" + (b + 1) + ":I" + (b + 1), "J" + (b + 1) + ":L" + (b + 1)].forEach((r) => r.includes(":") && unir(h, r));
+    ["E" + (b + 2), "F" + (b + 2), "H" + (b + 2), "I" + (b + 2)].forEach((r) => unir(h, r + ":" + r.slice(0, 1) + (b + 3)));
+    const g = h.getRange("A" + b + ":M" + (b + 3));
+    g.format.fill.color = COLOR;
+    g.format.font.color = "#FFFFFF";
+    g.format.font.bold = true;
+    g.format.horizontalAlignment = "Center";
+    g.format.verticalAlignment = "Center";
+    g.format.wrapText = true;
+    P.grupos.forEach((gr, gi) => {
+      const ft = bl.tituloGrupos[gi];
+      h.getRange("A" + ft).values = [[gr.nombre.trim()]];
+      unir(h, "A" + ft + ":M" + ft);
+      const gg = h.getRange("A" + ft + ":M" + ft);
+      gg.format.fill.color = "#D9E1F2";
+      gg.format.font.bold = true;
+    });
+    bl.filas.forEach((f, t) => {
+      h.getRange("A" + f).values = [[t + 1]];
+      h.getRange("B" + f).values = [[temasDelPlan(def)[t].nombre]];
+      unir(h, "B" + f + ":C" + f);
+    });
+    const ini = bl.filas[0];
+    const fin = bl.filas[bl.filas.length - 1];
+    const cuerpo = h.getRange("A" + ini + ":M" + fin);
+    cuerpo.format.wrapText = true;
+    cuerpo.format.verticalAlignment = "Center";
+    h.getRange("D" + ini + ":M" + fin).format.horizontalAlignment = "Center";
+    h.getRange("A" + ini + ":A" + fin).format.horizontalAlignment = "Center";
+    bl.filas.forEach((f) => {
+      lista(h, "E" + f, P.meses.join(","));
+      lista(h, "H" + f, P.meses.join(","));
+      lista(h, "G" + f, P.estados.join(","));
+      lista(h, "L" + f, "SI,NO");
+      lista(h, "M" + f, P.niveles.join(","));
+    });
+    bordes(h, "A" + b + ":M" + fin);
+  });
+  // Cuadro resumen (la tabla dinámica del original, ya calculada)
+  const r0 = AA08.resumen;
+  h.getRange("A" + r0 + ":B" + r0).values = [["Cuenta de Estado", "Riesgo de incumplimiento"]];
+  h.getRange("A" + r0 + ":B" + r0).format.font.bold = true;
+  h.getRange("A" + (r0 + 2)).values = [["Categoría / estado"]];
+  def.plan.cargos.forEach((c, i) => (h.getRange("BCDE"[i] + (r0 + 2)).values = [[c]]));
+  const rc = h.getRange("A" + (r0 + 2) + ":E" + (r0 + 2));
+  rc.format.fill.color = COLOR;
+  rc.format.font.color = "#FFFFFF";
+  rc.format.font.bold = true;
+  rc.format.wrapText = true;
+  rc.format.horizontalAlignment = "Center";
+  // Panel de la derecha
+  banda(h, "O2", "DESCRIPCIÓN");
+  texto(h, "O3:O10", def.descripcion);
+  banda(h, "O11", "INSTRUCCIONES DE USO");
+  ["O12:O14", "O15:O19", "O20", "O21:O32", "O33:O41"].forEach((rg, i) => texto(h, rg, def.instrucciones[i]));
+  h.getRange("O42").values = [["PREGUNTAS"]];
+  unir(h, "O42:O43");
+  h.getRange("O42").format.fill.color = "#D9E1F2";
+  h.getRange("O42").format.font.bold = true;
+  const nq = def.preguntas.length + 1;
+  lista(h, "O42", "=$P$1:$P$" + nq);
+  h.getRange("P1:Q1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
+  def.preguntas.forEach((p, i) => (h.getRange("P" + (2 + i) + ":Q" + (2 + i)).values = [[p.q, p.a]]));
+  h.getRange("O44").formulas = [["=+VLOOKUP(O42,$P$1:$Q$" + nq + ",2,FALSE)"]];
+  unir(h, "O44:O47");
+  h.getRange("O44:O47").format.wrapText = true;
+  h.getRange("O44:O47").format.verticalAlignment = "Top";
+}
+
+function llenarAA08(h, d, def) {
+  h.getRange(AA08.ref).values = [[d.refOrganigrama || ""]];
+  filasPlan(def).forEach((bl, ci) => {
+    const ini = bl.filas[0];
+    const fin = bl.filas[bl.filas.length - 1];
+    h.getRange("D" + ini + ":M" + fin).clear("Contents");
+    bl.filas.forEach((f, t) => {
+      const x = d.plan[ci][t];
+      h.getRange("D" + f + ":M" + f).values = [[x.aplica ? "X" : "", x.mes, x.anio === "" ? "" : Number(x.anio), x.estado, x.ejMes, x.ejAnio === "" ? "" : Number(x.ejAnio), x.institucion, fmt(x.fechaFin), x.certificado, x.riesgo]];
+    });
+  });
+  // Cuadro resumen: todas las capacitaciones, sin filtro de riesgo
+  const r = resumenPlan(def, d);
+  const r0 = AA08.resumen;
+  h.getRange("B" + (r0 + 1)).values = [["(Todos)"]];
+  const filas = [];
+  r.categorias.forEach((c) => {
+    filas.push([c.nombre.trim(), ...c.total]);
+    c.estados.forEach((e) => filas.push([e.estado, ...e.valores]));
+  });
+  filas.push(["Total general", ...r.totales]);
+  const ini = r0 + 3;
+  h.getRange("A" + ini + ":E" + (ini + filas.length - 1)).values = filas;
+  bordes(h, "A" + (r0 + 2) + ":E" + (ini + filas.length - 1));
+  h.getRange("A" + (ini + filas.length - 1) + ":E" + (ini + filas.length - 1)).format.font.bold = true;
+  r.categorias.forEach((_, i) => (h.getRange("A" + (ini + i * 4) + ":E" + (ini + i * 4)).format.font.bold = true));
+}
+
 /* ---------------------------------------------------------------- AA-06 (consulta en bases de datos) */
 
 const AA06 = { riesgos: { cab: 49, ini: 50, n: 12 }, band: 47, finalBand: 63, final: "A64:H68", nota: 36, clasif: { texto: 38, valor: "A39:B39" }, decl: 42, span: { 3: 3, 4: 2 } };
@@ -536,7 +728,7 @@ function llenarAA09(h, d) {
   llenarRiesgos(h, d.riesgos, AA09.riesgos);
 }
 
-const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-07": { plantilla: plantillaAA07, llenar: llenarCumplimiento }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
+const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-07": { plantilla: plantillaAA07, llenar: llenarCumplimiento }, "AA-08": { plantilla: plantillaAA08, llenar: llenarAA08 }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
 
 /* ---------------------------------------------------------------- API */
 
