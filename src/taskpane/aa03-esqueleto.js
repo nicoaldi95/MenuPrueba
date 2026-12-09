@@ -123,6 +123,7 @@ export default `<!--
             </div>
             <div class="aa-stack" id="a3-listaEquipo" aria-live="polite"></div>
             <button type="button" class="aa-btn aa-btn-ghost" id="a3-btnAgregarMiembro">+ Agregar miembro del equipo</button>
+            <button type="button" class="aa-btn aa-btn-ghost" id="a3-btnTraerEquipo" title="Agrega a la lista a los usuarios activos del encargo (nombre y cargo) que todavía no estén">Traer el equipo de usuarios del encargo</button>
             <p class="aa-hint" id="a3-notaMax"></p>
 
             <!-- Riesgos identificados -->

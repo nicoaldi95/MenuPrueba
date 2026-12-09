@@ -319,6 +319,23 @@ var ID_FLUJO = "AA-03";
     opciones.forEach(function (t) { var op = document.createElement("option"); op.value = t; op.textContent = t; sel.appendChild(op); });
   }
 
+  /* Agrega al equipo a los usuarios activos del encargo (nombre y cargo) que todavía no estén en la lista. Devuelve cuántos agregó. */
+  function traerEquipoDelEncargo() {
+    var nuevos = [], ya = {};
+    estado.equipo.forEach(function (m) { if (String(m.nombre || "").trim()) ya[String(m.nombre).trim().toLowerCase()] = true; });
+    flujo.personas(true).forEach(function (p) {
+      var k = String(p.nombre || "").trim().toLowerCase();
+      if (!k || ya[k]) return;
+      ya[k] = true; nuevos.push({ cargo: p.cargo || "", nombre: p.nombre });
+    });
+    if (!nuevos.length) return 0;
+    if (estado.equipo.length === 1 && miembroVacio(estado.equipo[0])) estado.equipo = [];
+    var cupo = CONFIG.MAX_MIEMBROS - estado.equipo.length, n = 0;
+    nuevos.slice(0, Math.max(cupo, 0)).forEach(function (x) { var m = nuevoMiembro(); m.cargo = x.cargo; m.nombre = x.nombre; estado.equipo.push(m); n++; });
+    if (!estado.equipo.length) estado.equipo = [nuevoMiembro()];
+    return n;
+  }
+
   function dibujarEquipo() {
     var cont = $("#a3-listaEquipo", raiz); cont.innerHTML = "";
     estado.equipo.forEach(function (m, i) {
@@ -339,6 +356,7 @@ var ID_FLUJO = "AA-03";
       pintarMiembro(f, m);
     });
     $("#a3-btnAgregarMiembro", raiz).hidden = estado.equipo.length >= CONFIG.MAX_MIEMBROS;
+    $("#a3-btnTraerEquipo", raiz).hidden = estado.equipo.length >= CONFIG.MAX_MIEMBROS;
     $("#a3-notaMax", raiz).textContent = estado.equipo.length >= CONFIG.MAX_MIEMBROS ? "Llegó al máximo de " + CONFIG.MAX_MIEMBROS + " miembros, como en el papel original." : "";
     var q = $$("[data-quitar-miembro]", raiz); q.forEach(function (b) { b.hidden = estado.equipo.length <= 1; });
   }
@@ -443,7 +461,7 @@ var ID_FLUJO = "AA-03";
   }
 
   function aplicarBloqueo(bloqueado) {
-    $$("input, select, textarea, .aa-icon-btn, #a3-btnAgregarMiembro, #a3-btnAgregarRegistro", raiz).forEach(function (el) {
+    $$("input, select, textarea, .aa-icon-btn, #a3-btnAgregarMiembro, #a3-btnTraerEquipo, #a3-btnAgregarRegistro", raiz).forEach(function (el) {
       if (el.closest("[data-siempre-activo]") || el.hasAttribute("data-siempre-activo") || el.readOnly) return;
       el.disabled = bloqueado;
     });
@@ -549,6 +567,11 @@ var ID_FLUJO = "AA-03";
         estado.equipo.push(nuevoMiembro()); dibujarEquipo(); alCambiar();
         var ult = $$(".aa-miembro", raiz).pop(); if (ult) $('[data-campo="cargo"]', ult).focus();
       }
+    });
+    $("#a3-btnTraerEquipo", raiz).addEventListener("click", function () {
+      var n = traerEquipoDelEncargo();
+      if (n) { dibujarEquipo(); alCambiar(); }
+      $("#a3-notaMax", raiz).textContent = n ? "Se agregaron " + n + (n === 1 ? " usuario" : " usuarios") + " del encargo. Ahora responda las declaraciones de cada uno." : "No hay usuarios activos nuevos para agregar (o ya llegó al máximo).";
     });
     $("#a3-btnAgregarRegistro", raiz).addEventListener("click", function () {
       if (estado.registro.length < CONFIG.MAX_REGISTRO) {
@@ -705,6 +728,7 @@ var ID_FLUJO = "AA-03";
   var api = {
     cargar: cargar,
     importar: importar,
+    traerEquipo: function () { return cargar().then(function () { var n = traerEquipoDelEncargo(); if (raiz) dibujarEquipo(); if (n) { notificarEstado(); return guardarYa().then(function () { return n; }); } return n; }); },
     montar: montar,
     config: CONFIG,
     obtenerEstado: function () { return copiar(estado); },
