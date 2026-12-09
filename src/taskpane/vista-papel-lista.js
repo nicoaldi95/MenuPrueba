@@ -340,3 +340,4 @@ export const montarLista = (id) => (c) => {
 export const montarAA04 = montarLista("AA-04");
 export const montarAA09 = montarLista("AA-09");
 export const montarAA051 = montarLista("AA-05-1");
+export const montarAA052 = montarLista("AA-05-2");

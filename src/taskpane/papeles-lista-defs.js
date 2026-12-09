@@ -1,6 +1,6 @@
 /*
  * AuditX — Definiciones de los papeles tipo «lista de verificación» (textos tomados de las hojas originales)
- * AA-04, AA-05-1 y AA-09. Los demás (AA-05-2, AA-06, AA-07) se agregan aquí con el mismo formato.
+ * AA-04, AA-05-1, AA-05-2 y AA-09. Los demás (AA-06, AA-07) se agregan aquí con el mismo formato.
  */
 
 export const DEFS = {
@@ -222,7 +222,8 @@ export const DEFS = {
    {
     "fila": 18,
     "tipo": "texto",
-    "texto": "Si se identifica un error material en los estados financieros del período anterior que fue auditado sin salvedades por un auditor predecesor, el auditor actual deberá:"
+    "texto": "Si se identifica un error material en los estados financieros del período anterior que fue auditado sin salvedades por un auditor predecesor, el auditor actual deberá:",
+    "fusion": "B"
    },
    {
     "fila": 19,
@@ -232,7 +233,8 @@ export const DEFS = {
    {
     "fila": 20,
     "tipo": "texto",
-    "texto": "a) Obtener evidencia de auditoría suficiente y adecuada sobre los saldos de apertura, con el fin de determinar si:"
+    "texto": "a) Obtener evidencia de auditoría suficiente y adecuada sobre los saldos de apertura, con el fin de determinar si:",
+    "fusion": "C"
    },
    {
     "fila": 21,
@@ -252,7 +254,8 @@ export const DEFS = {
    {
     "fila": 24,
     "tipo": "texto",
-    "texto": "b) Realizar uno o más de los siguientes procedimientos: "
+    "texto": "b) Realizar uno o más de los siguientes procedimientos: ",
+    "fusion": "C"
    },
    {
     "fila": 25,
@@ -272,7 +275,9 @@ export const DEFS = {
    {
     "fila": 28,
     "tipo": "texto",
-    "texto": "Si el auditor concluye que los saldos de apertura contienen incorrecciones materiales no corregidas, deberá aplicar procedimientos adicionales, determinar el posible impacto sobre los estados financieros del período actual y comunicarlo conforme a lo establecido en la NIA 450."
+    "texto": "Si el auditor concluye que los saldos de apertura contienen incorrecciones materiales no corregidas, deberá aplicar procedimientos adicionales, determinar el posible impacto sobre los estados financieros del período actual y comunicarlo conforme a lo establecido en la NIA 450.",
+    "fusion": "B",
+    "suelto": true
    },
    {
     "fila": 29,
@@ -373,6 +378,661 @@ export const DEFS = {
     "fila": 32,
     "seccion": "3. EVALUACIÓN DE LIMITACIONES",
     "texto": "a) Evaluar si fue posible obtener evidencia suficiente y adecuada sobre los saldos de apertura. En caso contrario, el auditor debe considerar el impacto sobre su opinión, conforme a la NIA 705."
+   }
+  ],
+  "riesgoPorDefecto": "MEDIO",
+  "diseno": {
+   "desc": "I3:I10",
+   "instr": [
+    "I12:I13",
+    "I14:I16",
+    "I17:I20",
+    "I21"
+   ],
+   "preg": "I22",
+   "resp": "I23:I25",
+   "nota": 34,
+   "band": 36,
+   "riesgos": {
+    "cab": 38,
+    "ini": 39,
+    "n": 12
+   },
+   "bandFinal": 52,
+   "final": "A53:G58"
+  }
+ },
+ "AA-05-2": {
+  "id": "AA-05-2",
+  "hoja": "AA-05-2 Programa Saldos Inicial",
+  "codigo": "M3-04",
+  "observaciones": true,
+  "tituloHoja": "PROGRAMA DE AUDITORÍA PARA SALDOS INICIALES",
+  "titulo": "AA-05-2 Programa de auditoría para saldos iniciales",
+  "descripcion": "Este programa de auditoría constituye una guía estructurada de procedimientos diseñados para obtener evidencia suficiente y adecuada sobre los saldos iniciales de los estados financieros. Incluye acciones específicas para evaluar la razonabilidad, existencia, valuación, presentación y revelación de activos, pasivos y patrimonio al inicio del período auditado. \n\nEl documento permite al auditor identificar diferencias materiales entre registros contables y documentos fuente, verificar la consistencia de políticas contables aplicadas, y determinar si los saldos de apertura se han traspasado correctamente del período anterior.",
+  "objetivo": "Obtener evidencia de auditoría suficiente y adecuada sobre los saldos iniciales de las cuentas del balance general y las transacciones del período anterior. El objetivo es verificar que los saldos de apertura no contienen incorrecciones materiales que afecten los estados financieros del período actual, y que las políticas contables han sido aplicadas de forma uniforme con respecto a los períodos anteriores.\n\nAsimismo, se busca obtener seguridad de que los activos, pasivos y cuentas de capital han sido presentados razonablemente al cierre del ejercicio, conforme a los principios contables aplicables, y que dichos principios han sido aplicados de forma consistente con el período anterior.",
+  "alcance": "Este documento se aplica a auditorías financieras correspondientes a encargos iniciales, ya sea que la entidad no haya sido auditada previamente o haya cambiado de auditor. Proporciona una guía de procedimientos recomendados para obtener evidencia suficiente sobre la existencia, integridad y correcta valuación de activos y pasivos significativos, así como su presentación conforme a los principios contables aplicables.",
+  "instrucciones": [
+   "1. Leer y analizar detenidamente cada uno de los requerimientos incluidos en el Checklist, considerando su aplicabilidad al encargo de auditoría.",
+   "2. Para cada requerimiento, el auditor debe indicar el nivel de cumplimiento observado conforme a la evidencia disponible:\n\nTotal: se cumple completamente.\n\nParcial: se cumple parcialmente o con limitaciones.\n\nNulo: no se ha cumplido.\n\nNo aplica: el requerimiento no es aplicable a la entidad auditada (se debe justificar).",
+   "3. Nivel de riesgo: Seleccione el nivel del riesgo según el estado del requerimiento. Si desea personalizar la escala, ingrese al botón de \"Información del proyecto\" ubicado en \"Monitoreo y control\"\n\n4. REF. de P/T (papeles de trabajo): Relacione los documentos o archivos donde se respalda la evaluación (por ejemplo: entrevistas, bases de datos, informes públicos).\n\n5. Hecho por y fecha: El equipo responsable debe registrar su nombre y la fecha de diligenciamiento de cada sección.",
+   "6. Comentarios adicionales: Utilice esta columna para explicar situaciones particulares, observaciones relevantes o justificaciones de respuestas “NO” o “N/A”."
+  ],
+  "preguntas": [
+   {
+    "q": "¿Por qué es relevante auditar los saldos iniciales en un encargo inicial de auditoría?",
+    "a": "Los saldos iniciales pueden contener errores o desviaciones no corregidas que afecten materialmente los estados financieros del período actual. Además, su correcta transferencia y presentación es esencial para garantizar la comparabilidad y la integridad de los informes financieros. Su revisión permite al auditor formarse una base para emitir una opinión confiable."
+   },
+   {
+    "q": "¿Qué fuentes de evidencia puede considerar el auditor para verificar los saldos de apertura?",
+    "a": "Entre las fuentes se incluyen: papeles de trabajo del auditor predecesor, entrevistas con el auditor anterior, estados financieros del año anterior, registros contables, conciliaciones bancarias, inventarios físicos y otras pruebas sustantivas aplicadas al período actual que brinden evidencia sobre los saldos iniciales."
+   },
+   {
+    "q": "¿Qué debe hacer el auditor si no puede obtener evidencia suficiente sobre los saldos iniciales?",
+    "a": "En caso de no poder obtener evidencia suficiente y adecuada, el auditor debe considerar emitir una opinión con salvedades o una denegación de opinión, de acuerdo con la NIA 705. Además, debe evaluar el impacto de esta limitación en la posibilidad de emitir una opinión sin reservas."
+   },
+   {
+    "q": "¿Se puede adaptar este documento a clientes de distintos sectores o tamaños?",
+    "a": "Sí. El documento está diseñado con flexibilidad para ser adaptado por materialidad, complejidad o riesgos específicos del cliente. Si bien debe completarse en todas las auditorías, algunos requerimientos pueden marcarse como “No aplica” siempre que exista una justificación técnica clara."
+   },
+   {
+    "q": "¿Puedo modificar el contenido del documento?",
+    "a": "Si, puede realizar cualquier tipo de modificación en el documento según usted lo desee teniendo en cuenta NO modificar el encabezado"
+   }
+  ],
+  "respuestas": [
+   "Cumplimiento Total",
+   "Cumplimiento Parcial",
+   "Cumplimiento Nulo",
+   "N/A"
+  ],
+  "etiquetaRespuesta": "CUMPLIMIENTO",
+  "justificar": [
+   "Cumplimiento Nulo",
+   "N/A"
+  ],
+  "negativas": [
+   "Cumplimiento Nulo"
+  ],
+  "avisoNegativas": "el auditor debe aplicar procedimientos adicionales y evaluar el efecto sobre los saldos de apertura y su opinión.",
+  "notaFinal": "*Exponer la razón por la cual el auditor considera que no aplica (N/A)",
+  "bandaFinal": "COMENTARIOS Y OBSERVACIONES FINALES:",
+  "diseno": {
+   "desc": "I3:I10",
+   "instr": [
+    "I12",
+    "I13:I16",
+    "I17:I20",
+    "I21"
+   ],
+   "preg": "I22",
+   "resp": "I23:I24",
+   "nota": 69,
+   "band": 71,
+   "riesgos": {
+    "cab": 73,
+    "ini": 74,
+    "n": 12
+   },
+   "bandFinal": 87,
+   "final": "A88:G93"
+  },
+  "filasHoja": [
+   {
+    "fila": 14,
+    "tipo": "seccion",
+    "a": "1",
+    "texto": "EFECTIVO Y EQUIVALENTE"
+   },
+   {
+    "fila": 15,
+    "tipo": "req",
+    "n": 1
+   },
+   {
+    "fila": 16,
+    "tipo": "req",
+    "n": 2
+   },
+   {
+    "fila": 17,
+    "tipo": "req",
+    "n": 3
+   },
+   {
+    "fila": 18,
+    "tipo": "req",
+    "n": 4
+   },
+   {
+    "fila": 19,
+    "tipo": "seccion",
+    "a": "2",
+    "texto": "CUENTAS POR COBRAR"
+   },
+   {
+    "fila": 20,
+    "tipo": "req",
+    "n": 5
+   },
+   {
+    "fila": 21,
+    "tipo": "req",
+    "n": 6
+   },
+   {
+    "fila": 22,
+    "tipo": "req",
+    "n": 7
+   },
+   {
+    "fila": 23,
+    "tipo": "req",
+    "n": 8
+   },
+   {
+    "fila": 24,
+    "tipo": "req",
+    "n": 9
+   },
+   {
+    "fila": 25,
+    "tipo": "req",
+    "n": 10
+   },
+   {
+    "fila": 26,
+    "tipo": "seccion",
+    "a": "3",
+    "texto": "INVENTARIOS"
+   },
+   {
+    "fila": 27,
+    "tipo": "req",
+    "n": 11
+   },
+   {
+    "fila": 28,
+    "tipo": "req",
+    "n": 12
+   },
+   {
+    "fila": 29,
+    "tipo": "req",
+    "n": 13
+   },
+   {
+    "fila": 30,
+    "tipo": "req",
+    "n": 14
+   },
+   {
+    "fila": 31,
+    "tipo": "seccion",
+    "a": "4",
+    "texto": "PROPIEDAD, PLANTA Y EQUIPO"
+   },
+   {
+    "fila": 32,
+    "tipo": "req",
+    "n": 15
+   },
+   {
+    "fila": 33,
+    "tipo": "req",
+    "n": 16
+   },
+   {
+    "fila": 34,
+    "tipo": "req",
+    "n": 17
+   },
+   {
+    "fila": 35,
+    "tipo": "req",
+    "n": 18
+   },
+   {
+    "fila": 36,
+    "tipo": "req",
+    "n": 19
+   },
+   {
+    "fila": 37,
+    "tipo": "req",
+    "n": 20
+   },
+   {
+    "fila": 38,
+    "tipo": "req",
+    "n": 21
+   },
+   {
+    "fila": 39,
+    "tipo": "req",
+    "n": 22
+   },
+   {
+    "fila": 40,
+    "tipo": "req",
+    "n": 23
+   },
+   {
+    "fila": 41,
+    "tipo": "seccion",
+    "a": "5",
+    "texto": "DEUDA"
+   },
+   {
+    "fila": 42,
+    "tipo": "req",
+    "n": 24
+   },
+   {
+    "fila": 43,
+    "tipo": "req",
+    "n": 25
+   },
+   {
+    "fila": 44,
+    "tipo": "req",
+    "n": 26
+   },
+   {
+    "fila": 45,
+    "tipo": "req",
+    "n": 27
+   },
+   {
+    "fila": 46,
+    "tipo": "req",
+    "n": 28
+   },
+   {
+    "fila": 47,
+    "tipo": "req",
+    "n": 29
+   },
+   {
+    "fila": 48,
+    "tipo": "req",
+    "n": 30
+   },
+   {
+    "fila": 49,
+    "tipo": "req",
+    "n": 31
+   },
+   {
+    "fila": 50,
+    "tipo": "seccion",
+    "a": "6",
+    "texto": "CUENTAS POR PAGAR"
+   },
+   {
+    "fila": 51,
+    "tipo": "req",
+    "n": 32
+   },
+   {
+    "fila": 52,
+    "tipo": "req",
+    "n": 33
+   },
+   {
+    "fila": 53,
+    "tipo": "req",
+    "n": 34
+   },
+   {
+    "fila": 54,
+    "tipo": "req",
+    "n": 35
+   },
+   {
+    "fila": 55,
+    "tipo": "req",
+    "n": 36
+   },
+   {
+    "fila": 56,
+    "tipo": "seccion",
+    "a": "7",
+    "texto": "CAPITAL CONTABLE"
+   },
+   {
+    "fila": 57,
+    "tipo": "req",
+    "n": 37
+   },
+   {
+    "fila": 58,
+    "tipo": "req",
+    "n": 38
+   },
+   {
+    "fila": 59,
+    "tipo": "req",
+    "n": 39
+   },
+   {
+    "fila": 60,
+    "tipo": "req",
+    "n": 40
+   },
+   {
+    "fila": 61,
+    "tipo": "req",
+    "n": 41
+   },
+   {
+    "fila": 62,
+    "tipo": "seccion",
+    "a": "8",
+    "texto": "OTROS PROCEDIMIENTOS TRANSVERSALES"
+   },
+   {
+    "fila": 63,
+    "tipo": "req",
+    "n": 42
+   },
+   {
+    "fila": 64,
+    "tipo": "req",
+    "n": 43
+   },
+   {
+    "fila": 65,
+    "tipo": "req",
+    "n": 44
+   },
+   {
+    "fila": 66,
+    "tipo": "req",
+    "n": 45
+   },
+   {
+    "fila": 67,
+    "tipo": "req",
+    "n": 46
+   }
+  ],
+  "requerimientos": [
+   {
+    "n": 1,
+    "fila": 15,
+    "seccion": "1. EFECTIVO Y EQUIVALENTE",
+    "texto": "Se obtiene un resumen detallado de los saldos de efectivo con base en los libros contables y conciliaciones bancarias al inicio del período."
+   },
+   {
+    "n": 2,
+    "fila": 16,
+    "seccion": "1. EFECTIVO Y EQUIVALENTE",
+    "texto": "Se examinan las conciliaciones bancarias iniciales, verificando que las partidas conciliatorias mayores coincidan con los saldos según los estados de cuenta bancarios y los registros contables."
+   },
+   {
+    "n": 3,
+    "fila": 17,
+    "seccion": "1. EFECTIVO Y EQUIVALENTE",
+    "texto": "Se solicitan confirmaciones externas de saldos bancarios iniciales cuando son significativos, de acuerdo con los procedimientos establecidos en la NIA 505."
+   },
+   {
+    "n": 4,
+    "fila": 18,
+    "seccion": "1. EFECTIVO Y EQUIVALENTE",
+    "texto": "Se realizan pruebas de corte sobre ingresos, desembolsos y transferencias de efectivo cercanas a la fecha de apertura, con el fin de verificar su correcta imputación contable."
+   },
+   {
+    "n": 5,
+    "fila": 20,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se examina el análisis de antigüedad de las cuentas por cobrar, cotejando los saldos listados (por total y antigüedad) con el saldo registrado en el mayor general, a fin de validar integridad y clasificación adecuada."
+   },
+   {
+    "n": 6,
+    "fila": 21,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se obtienen y revisan las listas de documentos por cobrar, investigando partidas inusuales o significativas, y comparándolas con los registros del libro mayor de cuentas por cobrar y el mayor general."
+   },
+   {
+    "n": 7,
+    "fila": 22,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se examinan los cobros posteriores al cierre del balance general para validar la existencia y recuperabilidad de las cuentas por cobrar significativas."
+   },
+   {
+    "n": 8,
+    "fila": 23,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se examinan transacciones inusuales o significativas con partes relacionadas, tales como ejecutivos, directores, accionistas y compañías vinculadas, evaluando su adecuada revelación y registro."
+   },
+   {
+    "n": 9,
+    "fila": 24,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se evalúa la suficiencia de la provisión para cuentas incobrables mediante el análisis de antigüedad de saldos, cobros posteriores, comportamiento histórico y ajustes relevantes realizados con posterioridad."
+   },
+   {
+    "n": 10,
+    "fila": 25,
+    "seccion": "2. CUENTAS POR COBRAR",
+    "texto": "Se revisan notas de crédito y ajustes aplicados en un período posterior razonable, con el propósito de evaluar la razonabilidad de las provisiones para descuentos, devoluciones, garantías u otros conceptos relacionados."
+   },
+   {
+    "n": 11,
+    "fila": 27,
+    "seccion": "3. INVENTARIOS",
+    "texto": "Se concilian las cantidades registradas en recepción, producción y embarque durante el período con los saldos iniciales y finales del inventario, para verificar su razonabilidad y consistencia."
+   },
+   {
+    "n": 12,
+    "fila": 28,
+    "seccion": "3. INVENTARIOS",
+    "texto": "Se concilian los registros de inventario correspondientes a un período inmediatamente anterior y posterior al inicio del ejercicio, con los registros de movimientos de inventario (recepción, producción y embarque), para validar la integridad de los saldos iniciales."
+   },
+   {
+    "n": 13,
+    "fila": 29,
+    "seccion": "3. INVENTARIOS",
+    "texto": "Se revisan datos operativos y estadísticas disponibles sobre volumen, rotación y niveles promedio de existencias, y se relacionan con los saldos iniciales del inventario para evaluar su razonabilidad."
+   },
+   {
+    "n": 14,
+    "fila": 30,
+    "seccion": "3. INVENTARIOS",
+    "texto": "Se realizan entrevistas o discusiones con el personal responsable del conteo físico del inventario y los procedimientos de corte, para entender los controles implementados y evaluar la confiabilidad del recuento inicial."
+   },
+   {
+    "n": 15,
+    "fila": 32,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se obtiene y examina las cédulas por categorías principales que resuman, por un período razonable, las adiciones de cada año y otros cambios en las cuentas de activos y en las respectivas cuentas de depreciación y amortización"
+   },
+   {
+    "n": 16,
+    "fila": 33,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se Inspeccionan físicamente los activos significativos. \nEste procedimiento es importante, más aún si los registros y sus controles sobre esos activos y cuentas no son satisfactorios"
+   },
+   {
+    "n": 17,
+    "fila": 34,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se determinan las bases sobre las cuales han sido registradas las adiciones y retiros, comparándolos con los documentos soporte"
+   },
+   {
+    "n": 18,
+    "fila": 35,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se inspecciona la evidencia de propiedad, tal como escrituras, facturas de impuestos, facturas de compra, pólizas de títulos por propiedad real, y certificados de registro para vehículos"
+   },
+   {
+    "n": 19,
+    "fila": 36,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se evalúa el criterio contable utilizado para clasificar las adiciones entre activos capitalizables y gastos del período, verificando su adecuada aplicación."
+   },
+   {
+    "n": 20,
+    "fila": 37,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se obtiene y analiza un resumen de contratos de arrendamiento financiero significativos, verificando sus condiciones principales, y si fueron clasificados y registrados adecuadamente según la normativa contable aplicable."
+   },
+   {
+    "n": 21,
+    "fila": 38,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se revisa la razonabilidad de las políticas de depreciación y amortización utilizadas, evaluando la vida útil estimada, métodos aplicados y exactitud de los cálculos."
+   },
+   {
+    "n": 22,
+    "fila": 39,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se verifica si la gerencia ha evaluado las pérdidas por deterioro de valor de activos, y si los ajustes han sido registrados al valor razonable estimado."
+   },
+   {
+    "n": 23,
+    "fila": 40,
+    "seccion": "4. PROPIEDAD, PLANTA Y EQUIPO",
+    "texto": "Se verifica que los activos identificados para su venta o liquidación estén registrados al menor valor entre su valor en libros y su valor razonable menos costos de venta."
+   },
+   {
+    "n": 24,
+    "fila": 42,
+    "seccion": "5. DEUDA",
+    "texto": "Se obtiene un análisis de las cuentas de deuda desde su origen, incluyendo una cédula detallada de adiciones, retiros y saldos por período, con énfasis en los movimientos más significativos."
+   },
+   {
+    "n": 25,
+    "fila": 43,
+    "seccion": "5. DEUDA",
+    "texto": "Se obtienen copias de los acuerdos y contratos de préstamos para las deudas pendientes al comienzo del período; anotar los términos, condiciones y restricciones"
+   },
+   {
+    "n": 26,
+    "fila": 44,
+    "seccion": "5. DEUDA",
+    "texto": "Se verifica que las nuevas deudas a largo plazo se hayan registrado de acuerdo con los términos contractuales, soportadas en copias autorizadas y evidencia documental válida."
+   },
+   {
+    "n": 27,
+    "fila": 45,
+    "seccion": "5. DEUDA",
+    "texto": "Se revisan los documentos cancelados y los registros de pagos en efectivo que soportan los pagos de obligaciones durante el período bajo análisis"
+   },
+   {
+    "n": 28,
+    "fila": 46,
+    "seccion": "5. DEUDA",
+    "texto": "Se analiza el tratamiento contable aplicado en ejercicios anteriores respecto de garantías, opciones u otros elementos relacionados, evaluando su consistencia y revelación adecuada."
+   },
+   {
+    "n": 29,
+    "fila": 47,
+    "seccion": "5. DEUDA",
+    "texto": "Se establece que los intereses devengados al comienzo del período, habían sido registrados a esa fecha"
+   },
+   {
+    "n": 30,
+    "fila": 48,
+    "seccion": "5. DEUDA",
+    "texto": "Se determina si la deuda había sido clasificada apropiadamente entre obligaciones a largo y corto plazo"
+   },
+   {
+    "n": 31,
+    "fila": 49,
+    "seccion": "5. DEUDA",
+    "texto": "Se han evaluado cláusulas restrictivas (covenants) o condiciones que, si no se cumplen, pueden acelerar el pago de la deuda o reclasificarla como corriente"
+   },
+   {
+    "n": 32,
+    "fila": 51,
+    "seccion": "6. CUENTAS POR PAGAR",
+    "texto": "Se obtienen y examinan listados de cuentas por pagar y resúmenes de los pasivos acumulados. Se investigan los saldos deudores, saldos antiguos y partidas inusuales, comparando los listados con el mayor general y el libro auxiliar de proveedores."
+   },
+   {
+    "n": 33,
+    "fila": 52,
+    "seccion": "6. CUENTAS POR PAGAR",
+    "texto": "Se examina el soporte documental (facturas, notas de recepción, órdenes de compra) que respalda las cuentas por pagar registradas."
+   },
+   {
+    "n": 34,
+    "fila": 53,
+    "seccion": "6. CUENTAS POR PAGAR",
+    "texto": "Se buscan los pasivos no registrados remitiéndose a los desembolsos de caja, a las facturas de proveedores y a otra evidencia de pasivos registrados al principio del período corriente"
+   },
+   {
+    "n": 35,
+    "fila": 54,
+    "seccion": "6. CUENTAS POR PAGAR",
+    "texto": "Se examinan los cálculos de los pasivos acumulados, especialmente aquéllos por ausencias compensadas, pensiones, y aportes de la distribución de utilidades"
+   },
+   {
+    "n": 36,
+    "fila": 55,
+    "seccion": "6. CUENTAS POR PAGAR",
+    "texto": "Se comparan los pasivos acumulados entre el inicio y el cierre del período para evaluar la consistencia, y determinar si las provisiones reconocidas en el período anterior fueron revertidas, liquidadas o ajustadas adecuadamente."
+   },
+   {
+    "n": 37,
+    "fila": 57,
+    "seccion": "7. CAPITAL CONTABLE",
+    "texto": "Se analiza cada cuenta de patrimonio del período bajo auditoría, revisando documentación legal como actas corporativas, estatutos, escrituras, acuerdos de socios y otros documentos que respalden cambios en el capital."
+   },
+   {
+    "n": 38,
+    "fila": 58,
+    "seccion": "7. CAPITAL CONTABLE",
+    "texto": "Se confirman las acciones autorizadas y emitidas con el agente y registro de transferencia; y el número de acciones autorizadas con el secretario de consejo"
+   },
+   {
+    "n": 39,
+    "fila": 59,
+    "seccion": "7. CAPITAL CONTABLE",
+    "texto": "Se comparan los registros detallados en los libros de acciones con las cuentas del mayor con el fin de validar exactitud, integridad y ocurrencia de los movimientos registrados."
+   },
+   {
+    "n": 40,
+    "fila": 60,
+    "seccion": "7. CAPITAL CONTABLE",
+    "texto": "Se revisan reorganizaciones, fusiones y combinaciones reveladas en el capital contable, evaluando su adecuada contabilización conforme al marco normativo aplicable, incluyendo posibles efectos en el valor razonable de activos y pasivos adquiridos."
+   },
+   {
+    "n": 41,
+    "fila": 61,
+    "seccion": "7. CAPITAL CONTABLE",
+    "texto": "Se verifican restricciones legales, contractuales o estatutarias sobre la distribución de dividendos o utilidades."
+   },
+   {
+    "n": 42,
+    "fila": 63,
+    "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
+    "texto": "Se evalúa si existen indicios de fraude relacionados con los saldos de apertura, tales como ajustes manuales injustificados, registros duplicados, partidas compensatorias inusuales o conciliaciones sin soporte válido. Se consideran las evaluaciones del riesgo de fraude del período actual y su relación con saldos iniciales."
+   },
+   {
+    "n": 43,
+    "fila": 64,
+    "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
+    "texto": "Se obtiene una manifestación escrita de la gerencia que confirme que los saldos de apertura no contienen errores materiales, que reflejan adecuadamente las políticas contables aplicadas, y que toda la información relevante ha sido proporcionada al auditor."
+   },
+   {
+    "n": 44,
+    "fila": 65,
+    "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
+    "texto": "Se revisan las revelaciones incluidas en los estados financieros relacionadas con los saldos de apertura, cambios en políticas contables, correcciones de errores y otros aspectos relevantes que afectan la comparabilidad con el período anterior."
+   },
+   {
+    "n": 45,
+    "fila": 66,
+    "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
+    "texto": "Se verifica que las políticas contables aplicadas en los saldos de apertura sean consistentes con las utilizadas en el período actual. En caso de cambios, se revisa que los efectos hayan sido debidamente registrados, presentados y revelados."
+   },
+   {
+    "n": 46,
+    "fila": 67,
+    "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
+    "texto": "Se revisa si las contingencias y provisiones reconocidas en los estados financieros del período anterior han sido adecuadamente reversadas, mantenidas o ajustadas en los saldos de apertura, de conformidad con las evidencias disponibles al inicio del período."
    }
   ],
   "riesgoPorDefecto": "MEDIO"
