@@ -372,3 +372,4 @@ export const montarAA09 = montarLista("AA-09");
 export const montarAA051 = montarLista("AA-05-1");
 export const montarAA052 = montarLista("AA-05-2");
 export const montarAA06 = montarLista("AA-06");
+export const montarAA07 = montarLista("AA-07");

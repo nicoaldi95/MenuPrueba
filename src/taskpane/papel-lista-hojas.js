@@ -285,6 +285,93 @@ function llenarCumplimiento(h, d, def) {
   h.getRange(dz.final.split(":")[0]).values = [[d.final]];
 }
 
+/* ---------------------------------------------------------------- AA-07 (revisión de la gestión de calidad) */
+/* Igual que los papeles de cumplimiento, pero con el encabezado de columnas repetido en cada sección,
+   comentarios en G:H y el panel de ayuda en la columna J. */
+
+function plantillaAA07(h, def) {
+  const dz = def.diseno;
+  [["A", 70], ["B", 380], ["C", 130], ["D", 90], ["E", 120], ["F", 160], ["G", 100], ["H", 90], ["I", 20], ["J", 340]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
+  encabezadoPapel(h, def.id, def.tituloHoja, "A1:G4");
+  const t = h.getRange("A1:G4");
+  t.format.fill.color = COLOR;
+  t.format.font.color = "#FFFFFF";
+  banda(h, dz.bandas.obj, "OBJETIVO");
+  dz.bandas.objTxt.forEach((rg, i) => texto(h, rg, def.objetivoFilas[i], { alto: i === 0 ? 86 : 86 }));
+  banda(h, dz.bandas.alc, "ALCANCE");
+  texto(h, dz.bandas.alcTxt, def.alcance, { alto: 47 });
+  const reqPorN = Object.fromEntries(def.requerimientos.map((r) => [r.n, r]));
+  const altoTexto = (t) => (t.length > 330 ? 100 : t.length > 230 ? 82 : t.length > 120 ? 58 : 40);
+  const primera = def.filasHoja[0].fila;
+  const ultima = def.filasHoja[def.filasHoja.length - 1].fila;
+  def.filasHoja.forEach((x) => {
+    const f = x.fila;
+    if (x.tipo === "seccion") {
+      h.getRange("A" + f).values = [[x.texto]];
+      unir(h, "A" + f + ":H" + f);
+      const g = h.getRange("A" + f + ":H" + f);
+      g.format.fill.color = "#D9E1F2";
+      g.format.font.bold = true;
+      g.format.rowHeight = 24;
+    } else if (x.tipo === "cab") {
+      h.getRange("A" + f + ":G" + f).values = [["No.", "REQUERIMIENTO", def.etiquetaRespuesta, "RIESGO", "REF. de P/T", "HECHO POR Y FECHA", "COMENTARIOS"]];
+      unir(h, "G" + f + ":H" + f);
+      const g = h.getRange("A" + f + ":H" + f);
+      g.format.fill.color = COLOR;
+      g.format.font.color = "#FFFFFF";
+      g.format.font.bold = true;
+      g.format.horizontalAlignment = "Center";
+      g.format.wrapText = true;
+      g.format.rowHeight = 24;
+    } else if (x.tipo === "texto") {
+      if (x.a) h.getRange("A" + f).values = [[x.a]];
+      h.getRange("B" + f).values = [[x.texto]];
+      unir(h, "B" + f + ":H" + f);
+      h.getRange("B" + f).format.rowHeight = x.texto.length > 230 ? 60 : x.texto.length > 100 ? 40 : 28;
+    } else {
+      const r = reqPorN[x.n];
+      if (x.a) h.getRange("A" + f).values = [[x.a]];
+      h.getRange("B" + f).values = [[r.texto]];
+      h.getRange("B" + f).format.rowHeight = altoTexto(r.texto);
+      unir(h, "G" + f + ":H" + f);
+      lista(h, "C" + f, def.respuestas.join(","));
+      lista(h, "D" + f, NIVELES_LISTA);
+    }
+  });
+  (dz.mergeA || []).forEach((rg) => unir(h, rg));
+  const cuerpo = h.getRange("A" + primera + ":H" + ultima);
+  cuerpo.format.wrapText = true;
+  cuerpo.format.verticalAlignment = "Center";
+  h.getRange("A" + primera + ":A" + ultima).format.horizontalAlignment = "Center";
+  h.getRange("C" + primera + ":E" + ultima).format.horizontalAlignment = "Center";
+  bordes(h, "A" + primera + ":H" + ultima);
+  texto(h, "A" + dz.nota + ":H" + dz.nota, def.notaFinal, { alto: 22 });
+  banda(h, "A" + dz.band + ":G" + dz.band, "RIESGOS IDENTIFICADOS");
+  tablaRiesgos(h, dz.riesgos);
+  banda(h, "A" + dz.bandFinal + ":H" + dz.bandFinal, def.bandaFinal);
+  unir(h, dz.final);
+  h.getRange(dz.final).format.wrapText = true;
+  h.getRange(dz.final).format.verticalAlignment = "Top";
+  bordes(h, dz.final);
+  // Panel de la derecha (columna J)
+  banda(h, dz.descBanda, "DESCRIPCIÓN");
+  texto(h, dz.desc, def.descripcion);
+  banda(h, dz.instrBanda, "INSTRUCCIONES DE USO");
+  dz.instr.forEach((rg, i) => texto(h, rg, def.instrucciones[i]));
+  const celdaP = dz.preg;
+  h.getRange(celdaP).values = [["PREGUNTAS"]];
+  h.getRange(celdaP).format.fill.color = "#D9E1F2";
+  h.getRange(celdaP).format.font.bold = true;
+  const nq = def.preguntas.length + 1;
+  lista(h, celdaP, "=$BG$1:$BG$" + nq);
+  h.getRange("BG1:BH1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
+  def.preguntas.forEach((p, i) => (h.getRange("BG" + (2 + i) + ":BH" + (2 + i)).values = [[p.q, p.a]]));
+  h.getRange(dz.resp.split(":")[0]).formulas = [["=+VLOOKUP(" + celdaP + ",$BG$1:$BH$" + nq + ",2,FALSE)"]];
+  unir(h, dz.resp);
+  h.getRange(dz.resp).format.wrapText = true;
+  h.getRange(dz.resp).format.verticalAlignment = "Top";
+}
+
 /* ---------------------------------------------------------------- AA-06 (consulta en bases de datos) */
 
 const AA06 = { riesgos: { cab: 49, ini: 50, n: 12 }, band: 47, finalBand: 63, final: "A64:H68", nota: 36, clasif: { texto: 38, valor: "A39:B39" }, decl: 42, span: { 3: 3, 4: 2 } };
@@ -449,7 +536,7 @@ function llenarAA09(h, d) {
   llenarRiesgos(h, d.riesgos, AA09.riesgos);
 }
 
-const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
+const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-07": { plantilla: plantillaAA07, llenar: llenarCumplimiento }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
 
 /* ---------------------------------------------------------------- API */
 

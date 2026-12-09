@@ -1,6 +1,6 @@
 /*
  * AuditX — Definiciones de los papeles tipo «lista de verificación» (textos tomados de las hojas originales)
- * AA-04, AA-05-1, AA-05-2, AA-06 y AA-09. El otro (AA-07) se agregan aquí con el mismo formato.
+ * AA-04, AA-05-1, AA-05-2, AA-06, AA-07 y AA-09. Los demás papeles de lista se agregan aquí con el mismo formato.
  */
 
 export const DEFS = {
@@ -1145,6 +1145,1439 @@ export const DEFS = {
     "fila": 35,
     "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
     "texto": "¿Se han identificado relaciones, vínculos o situaciones que podrían constituir un conflicto de interés con otros clientes de la firma, personas clave del equipo o partes relacionadas?"
+   }
+  ],
+  "riesgoPorDefecto": "MEDIO"
+ },
+ "AA-07": {
+  "id": "AA-07",
+  "hoja": "AA-07 Control de Calidad",
+  "codigo": "M3-05",
+  "observaciones": true,
+  "tituloHoja": "REVISIÓN DE LA GESTIÓN DE CALIDAD (NIA 220 - Revisada)",
+  "titulo": "AA-07 Gestión de Calidad",
+  "descripcion": "Este documento constituye una herramienta estructurada para la documentación del cumplimiento del sistema de gestión de calidad en auditorías externas de estados financieros, conforme a lo establecido en la NIGC 1 (ISQM 1), la NIA 220 (Revisada) y otras NIA aplicables. Está diseñado para aplicarse durante todas las fases del encargo de auditoría, desde la planificación hasta la emisión del informe.",
+  "objetivo": "El objetivo de este documento es establecer los procedimientos de calidad que deben aplicarse en cada fase del encargo de auditoría, con el fin de proporcionar una seguridad razonable de que:\n\na) El encargo cumple con los requerimientos profesionales, legales y regulatorios aplicables, incluyendo las NIA, el código de ética y los requerimientos normativos nacionales.\nb) El informe de auditoría emitido es apropiado en las circunstancias, basado en evidencia suficiente y adecuada, y refleja las conclusiones fundamentadas del equipo de auditoría.\n\nAdemás, el sistema de calidad debe proporcionar seguridad de que:\n\na) El personal involucrado en el encargo cumple con las normas profesionales, los requerimientos legales y las políticas internas de calidad de la firma.\nb) Las conclusiones del encargo, y en particular la opinión expresada en el informe de auditoría, han sido formuladas por el socio del encargo con base en el juicio profesional, la revisión del trabajo realizado y el cumplimiento de los requerimientos aplicables.",
+  "objetivoFilas": [
+   "El objetivo de este documento es establecer los procedimientos de calidad que deben aplicarse en cada fase del encargo de auditoría, con el fin de proporcionar una seguridad razonable de que:\n\na) El encargo cumple con los requerimientos profesionales, legales y regulatorios aplicables, incluyendo las NIA, el código de ética y los requerimientos normativos nacionales.\nb) El informe de auditoría emitido es apropiado en las circunstancias, basado en evidencia suficiente y adecuada, y refleja las conclusiones fundamentadas del equipo de auditoría.",
+   "Además, el sistema de calidad debe proporcionar seguridad de que:\n\na) El personal involucrado en el encargo cumple con las normas profesionales, los requerimientos legales y las políticas internas de calidad de la firma.\nb) Las conclusiones del encargo, y en particular la opinión expresada en el informe de auditoría, han sido formuladas por el socio del encargo con base en el juicio profesional, la revisión del trabajo realizado y el cumplimiento de los requerimientos aplicables."
+  ],
+  "alcance": "Este documento aplica a todas las auditorías de estados financieros realizadas por la firma. Su propósito es establecer controles y procedimientos que aseguren que, en cada etapa del encargo, se implementan y documentan adecuadamente los requerimientos establecidos en el sistema de gestión de calidad, conforme a la NIA 200, la NIA 220 (Revisada) y la NIGC 1.",
+  "instrucciones": [
+   "1. Leer y analizar detenidamente cada uno de los requerimientos incluidos en el Checklist, considerando su aplicabilidad al encargo de auditoría.",
+   "2. Para cada requerimiento, el auditor debe indicar el nivel de cumplimiento observado conforme a la evidencia disponible:\n\nTotal: se cumple completamente.\n\nParcial: se cumple parcialmente o con limitaciones.\n\nNulo: no se ha cumplido.\n\nNo aplica: el requerimiento no es aplicable a la entidad auditada (se debe justificar).",
+   "3. Nivel de riesgo: Seleccione el nivel del riesgo según el cumplimiento del requerimiento. Si desea personalizar la escala, ingrese al botón de \"Información del proyecto\" ubicado en \"Monitoreo y control\"\n\n4. REF. de P/T (papeles de trabajo): Relacione los documentos o archivos donde se respalda la evaluación (por ejemplo: entrevistas, bases de datos, informes públicos).\n\n5. Hecho por y fecha: El equipo responsable debe registrar su nombre y la fecha de diligenciamiento de cada sección.\n\n6. Comentarios: El auditor puede registrar observaciones técnicas y referencias cruzadas al papel de trabajo o fuente de evidencia utilizada."
+  ],
+  "preguntas": [
+   {
+    "q": "¿Estos procedimientos aplican solo cuando hay revisión de calidad del encargo?",
+    "a": "No. La gestión de calidad debe aplicarse en todos los encargos, aunque algunos aspectos como la revisión de calidad solo aplican si lo exige la firma o la normativa."
+   },
+   {
+    "q": "¿Qué impacto tiene el sistema de calidad de la firma sobre cada auditoría?",
+    "a": "Aporta lineamientos, recursos y seguimiento que deben considerarse en cada encargo. El auditor debe evaluar si afecta el enfoque, alcance o resultados del trabajo."
+   },
+   {
+    "q": "¿La responsabilidad de calidad recae en todo el equipo de auditoría?",
+    "a": "No. Aunque todos participan, la responsabilidad final recae en el socio del encargo, quien debe dirigir, supervisar y asumir el cumplimiento normativo."
+   },
+   {
+    "q": "¿Puede delegarse la revisión de calidad del encargo a otro miembro del equipo?",
+    "a": "No. Debe ser realizada por una persona independiente del equipo, con competencia y autoridad para realizarla, según ISQM 2."
+   },
+   {
+    "q": "¿Qué ocurre si se detectan deficiencias del sistema de calidad durante un encargo?",
+    "a": "El auditor debe evaluarlas y determinar si afectan el enfoque, los procedimientos o las conclusiones del encargo actual."
+   },
+   {
+    "q": "¿Se puede adaptar este documento a clientes de distintos sectores o tamaños?",
+    "a": "Sí. El documento está diseñado con flexibilidad para ser adaptado por materialidad, complejidad o riesgos específicos del cliente. Si bien debe completarse en todas las auditorías, algunos requerimientos pueden marcarse como “No aplica” siempre que exista una justificación técnica clara."
+   },
+   {
+    "q": "¿Puedo modificar el contenido del documento?",
+    "a": "Si, puede realizar cualquier tipo de modificación en el documento según usted lo desee teniendo en cuenta NO modificar el encabezado"
+   }
+  ],
+  "respuestas": [
+   "Cumplimiento Total",
+   "Cumplimiento Parcial",
+   "Cumplimiento Nulo",
+   "N/A"
+  ],
+  "etiquetaRespuesta": "CUMPLIMIENTO",
+  "justificar": [
+   "Cumplimiento Nulo",
+   "N/A"
+  ],
+  "negativas": [
+   "Cumplimiento Nulo"
+  ],
+  "avisoNegativas": "el socio debe evaluar el efecto sobre la calidad del encargo y tomar las medidas correctivas antes de fechar el informe.",
+  "notaFinal": "*Exponer la razón por la cual el auditor considera que no aplica (N/A)",
+  "bandaFinal": "COMENTARIOS Y OBSERVACIONES FINALES:",
+  "diseno": {
+   "descBanda": "J2",
+   "desc": "J4:J10",
+   "instrBanda": "J11",
+   "instr": [
+    "J12:J13",
+    "J14:J17",
+    "J18:J21"
+   ],
+   "preg": "J22",
+   "resp": "J23:J24",
+   "nota": 114,
+   "band": 116,
+   "riesgos": {
+    "cab": 118,
+    "ini": 119,
+    "n": 12
+   },
+   "bandFinal": 133,
+   "final": "A134:H137",
+   "mergeA": [
+    "A101:A103",
+    "A106:A112",
+    "A19:A20",
+    "A25:A26",
+    "A32:A36",
+    "A40:A43",
+    "A58:A59",
+    "A62:A65",
+    "A68:A70",
+    "A76:A78",
+    "A83:A84",
+    "A85:A88",
+    "A92:A96"
+   ],
+   "alturas": {
+    "1": 21.6,
+    "2": 21.6,
+    "3": 21.6,
+    "4": 21.6,
+    "5": 15.6,
+    "6": 15.6,
+    "7": 15.6,
+    "8": 16.95,
+    "9": 24.6,
+    "10": 85.95,
+    "11": 85.95,
+    "12": 24.6,
+    "13": 46.95,
+    "14": 24.6,
+    "15": 24.6,
+    "16": 60.6,
+    "17": 72,
+    "18": 60.6,
+    "19": 36.6,
+    "20": 60.6,
+    "21": 60.6,
+    "22": 72,
+    "23": 60.6,
+    "24": 111,
+    "25": 36.6,
+    "26": 72,
+    "27": 24.6,
+    "28": 24.6,
+    "29": 60.6,
+    "30": 60.6,
+    "31": 72,
+    "32": 85.95,
+    "33": 60.6,
+    "34": 60.6,
+    "35": 46.95,
+    "36": 72,
+    "37": 24.6,
+    "38": 24.6,
+    "39": 60.6,
+    "40": 72,
+    "41": 60.6,
+    "42": 60.6,
+    "43": 60.6,
+    "44": 72,
+    "45": 60.6,
+    "46": 24.6,
+    "47": 24.6,
+    "48": 60.6,
+    "49": 85.95,
+    "50": 24.6,
+    "51": 24.6,
+    "52": 85.95,
+    "53": 85.95,
+    "54": 85.95,
+    "55": 72,
+    "56": 24.6,
+    "57": 24.6,
+    "58": 24.6,
+    "59": 72,
+    "60": 72,
+    "61": 111,
+    "62": 24.6,
+    "63": 24.6,
+    "64": 46.95,
+    "65": 46.95,
+    "66": 72,
+    "67": 72,
+    "68": 24.6,
+    "69": 85.95,
+    "70": 60.6,
+    "71": 72,
+    "72": 60.6,
+    "73": 60.6,
+    "74": 143.4,
+    "75": 60.6,
+    "76": 24.6,
+    "77": 24.6,
+    "78": 72,
+    "79": 72,
+    "80": 72,
+    "81": 72,
+    "82": 72,
+    "83": 24.6,
+    "84": 85.95,
+    "85": 24.6,
+    "86": 72,
+    "87": 85.95,
+    "88": 60.6,
+    "89": 111,
+    "90": 24.6,
+    "91": 24.6,
+    "92": 24.6,
+    "93": 100.95,
+    "94": 100.95,
+    "95": 85.95,
+    "96": 85.95,
+    "97": 60.6,
+    "98": 100.95,
+    "99": 24.6,
+    "100": 24.6,
+    "101": 46.95,
+    "102": 72,
+    "103": 100.95,
+    "104": 24.6,
+    "105": 24.6,
+    "106": 24.6,
+    "107": 46.95,
+    "108": 72,
+    "109": 72,
+    "110": 72,
+    "111": 60.6,
+    "112": 85.95,
+    "113": 16.95,
+    "114": 16.95,
+    "115": 16.95,
+    "116": 16.95,
+    "117": 16.95,
+    "118": 16.95,
+    "119": 16.95,
+    "120": 16.95,
+    "121": 16.95,
+    "122": 16.95,
+    "123": 16.95,
+    "124": 16.95,
+    "125": 16.95,
+    "126": 16.95,
+    "127": 16.95,
+    "128": 16.95,
+    "129": 16.95,
+    "130": 16.95,
+    "131": 16.95,
+    "132": 16.95,
+    "133": 16.95,
+    "134": 16.95,
+    "135": 16.95,
+    "136": 16.95,
+    "137": 16.95,
+    "138": 16.95,
+    "139": 16.95,
+    "140": 16.95,
+    "141": 16.95,
+    "142": 16.95,
+    "143": 16.95,
+    "144": 16.95,
+    "145": 16.95,
+    "146": 16.95,
+    "147": 16.95,
+    "148": 16.95,
+    "149": 16.95,
+    "150": 16.95,
+    "151": 16.95,
+    "152": 16.95,
+    "153": 16.95,
+    "154": 16.95,
+    "155": 16.95,
+    "156": 16.95,
+    "157": 16.95,
+    "158": 16.95,
+    "159": 16.95,
+    "160": 16.95,
+    "161": 16.95,
+    "162": 16.95,
+    "163": 16.95,
+    "164": 16.95,
+    "165": 16.95,
+    "166": 16.95,
+    "167": 16.95,
+    "168": 16.95,
+    "169": 16.95,
+    "170": 16.95,
+    "171": 16.95,
+    "172": 16.95,
+    "173": 16.95,
+    "174": 16.95,
+    "175": 16.95,
+    "176": 16.95,
+    "177": 16.95,
+    "178": 16.95,
+    "179": 16.95,
+    "180": 16.95,
+    "181": 16.95,
+    "182": 16.95,
+    "183": 16.95,
+    "184": 16.95,
+    "185": 16.95,
+    "186": 16.95,
+    "187": 16.95,
+    "188": 16.95,
+    "189": 16.95,
+    "190": 16.95,
+    "191": 16.95,
+    "192": 16.95,
+    "193": 16.95,
+    "194": 16.95,
+    "195": 16.95,
+    "196": 16.95,
+    "197": 16.95,
+    "198": 16.95,
+    "199": 16.95,
+    "200": 16.95,
+    "201": 16.95,
+    "202": 16.95,
+    "203": 16.95,
+    "204": 16.95,
+    "205": 16.95,
+    "206": 16.95,
+    "207": 16.95,
+    "208": 16.95,
+    "209": 16.95,
+    "210": 16.95,
+    "211": 16.95,
+    "212": 16.95,
+    "213": 16.95,
+    "214": 16.95,
+    "215": 16.95,
+    "216": 16.95,
+    "217": 16.95,
+    "218": 16.95,
+    "219": 16.95,
+    "220": 13.8,
+    "221": 13.8,
+    "222": 13.8,
+    "223": 13.8,
+    "224": 13.8,
+    "225": 13.8,
+    "226": 13.8,
+    "227": 13.8,
+    "228": 13.8,
+    "229": 13.8,
+    "230": 13.8,
+    "231": 13.8,
+    "232": 13.8,
+    "233": 13.8,
+    "234": 13.8,
+    "235": 13.8,
+    "236": 13.8,
+    "237": 13.8,
+    "238": 13.8,
+    "239": 13.8,
+    "240": 13.8,
+    "241": 13.8,
+    "242": 13.8,
+    "243": 13.8,
+    "244": 13.8,
+    "245": 13.8,
+    "246": 13.8,
+    "247": 13.8,
+    "248": 13.8,
+    "249": 13.8,
+    "250": 13.8,
+    "251": 13.8,
+    "252": 13.8,
+    "253": 13.8
+   },
+   "bandas": {
+    "obj": "A9:H9",
+    "objTxt": [
+     "A10:H10",
+     "A11:H11"
+    ],
+    "alc": "A12:H12",
+    "alcTxt": "A13:H13"
+   }
+  },
+  "filasHoja": [
+   {
+    "fila": 14,
+    "tipo": "seccion",
+    "texto": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO"
+   },
+   {
+    "fila": 15,
+    "tipo": "cab"
+   },
+   {
+    "fila": 16,
+    "tipo": "req",
+    "n": 1,
+    "a": "1"
+   },
+   {
+    "fila": 17,
+    "tipo": "req",
+    "n": 2,
+    "a": "2"
+   },
+   {
+    "fila": 18,
+    "tipo": "req",
+    "n": 3,
+    "a": "3"
+   },
+   {
+    "fila": 19,
+    "tipo": "texto",
+    "a": "4",
+    "texto": "El equipo del encargo es responsable, dentro del contexto del sistema de gestión de calidad, del cumplimiento de los requerimientos de la NIA 220, por lo tanto:"
+   },
+   {
+    "fila": 20,
+    "tipo": "req",
+    "n": 4,
+    "a": ""
+   },
+   {
+    "fila": 21,
+    "tipo": "req",
+    "n": 5,
+    "a": "5"
+   },
+   {
+    "fila": 22,
+    "tipo": "req",
+    "n": 6,
+    "a": "6"
+   },
+   {
+    "fila": 23,
+    "tipo": "req",
+    "n": 7,
+    "a": "7"
+   },
+   {
+    "fila": 24,
+    "tipo": "req",
+    "n": 8,
+    "a": "8"
+   },
+   {
+    "fila": 25,
+    "tipo": "texto",
+    "a": "9",
+    "texto": "Las responsabilidades del socio de encargo"
+   },
+   {
+    "fila": 26,
+    "tipo": "req",
+    "n": 9,
+    "a": ""
+   },
+   {
+    "fila": 27,
+    "tipo": "seccion",
+    "texto": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS"
+   },
+   {
+    "fila": 28,
+    "tipo": "cab"
+   },
+   {
+    "fila": 29,
+    "tipo": "req",
+    "n": 10,
+    "a": "1"
+   },
+   {
+    "fila": 30,
+    "tipo": "req",
+    "n": 11,
+    "a": "2"
+   },
+   {
+    "fila": 31,
+    "tipo": "req",
+    "n": 12,
+    "a": "3"
+   },
+   {
+    "fila": 32,
+    "tipo": "req",
+    "n": 13,
+    "a": "4"
+   },
+   {
+    "fila": 33,
+    "tipo": "req",
+    "n": 14,
+    "a": ""
+   },
+   {
+    "fila": 34,
+    "tipo": "req",
+    "n": 15,
+    "a": ""
+   },
+   {
+    "fila": 35,
+    "tipo": "req",
+    "n": 16,
+    "a": ""
+   },
+   {
+    "fila": 36,
+    "tipo": "req",
+    "n": 17,
+    "a": ""
+   },
+   {
+    "fila": 37,
+    "tipo": "seccion",
+    "texto": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA"
+   },
+   {
+    "fila": 38,
+    "tipo": "cab"
+   },
+   {
+    "fila": 39,
+    "tipo": "req",
+    "n": 18,
+    "a": "1"
+   },
+   {
+    "fila": 40,
+    "tipo": "req",
+    "n": 19,
+    "a": "2"
+   },
+   {
+    "fila": 41,
+    "tipo": "req",
+    "n": 20,
+    "a": ""
+   },
+   {
+    "fila": 42,
+    "tipo": "req",
+    "n": 21,
+    "a": ""
+   },
+   {
+    "fila": 43,
+    "tipo": "req",
+    "n": 22,
+    "a": ""
+   },
+   {
+    "fila": 44,
+    "tipo": "req",
+    "n": 23,
+    "a": "3"
+   },
+   {
+    "fila": 45,
+    "tipo": "req",
+    "n": 24,
+    "a": "4"
+   },
+   {
+    "fila": 46,
+    "tipo": "seccion",
+    "texto": "ACEPTACIÓN Y CONTINUIDAD DE LAS RELACIONES CON CLIENTES Y DE ENCARGOS DE AUDITORÍA"
+   },
+   {
+    "fila": 47,
+    "tipo": "cab"
+   },
+   {
+    "fila": 48,
+    "tipo": "req",
+    "n": 25,
+    "a": "1"
+   },
+   {
+    "fila": 49,
+    "tipo": "req",
+    "n": 26,
+    "a": "2"
+   },
+   {
+    "fila": 50,
+    "tipo": "seccion",
+    "texto": "RECURSOS DEL ENCARGO"
+   },
+   {
+    "fila": 51,
+    "tipo": "cab"
+   },
+   {
+    "fila": 52,
+    "tipo": "req",
+    "n": 27,
+    "a": "1"
+   },
+   {
+    "fila": 53,
+    "tipo": "req",
+    "n": 28,
+    "a": "2"
+   },
+   {
+    "fila": 54,
+    "tipo": "req",
+    "n": 29,
+    "a": "3"
+   },
+   {
+    "fila": 55,
+    "tipo": "req",
+    "n": 30,
+    "a": "4"
+   },
+   {
+    "fila": 56,
+    "tipo": "seccion",
+    "texto": "REALIZACIÓN DEL ENCARGO"
+   },
+   {
+    "fila": 57,
+    "tipo": "cab"
+   },
+   {
+    "fila": 58,
+    "tipo": "texto",
+    "a": "1",
+    "texto": "Dirección, supervisión y revisión"
+   },
+   {
+    "fila": 59,
+    "tipo": "req",
+    "n": 31,
+    "a": ""
+   },
+   {
+    "fila": 60,
+    "tipo": "req",
+    "n": 32,
+    "a": "2"
+   },
+   {
+    "fila": 61,
+    "tipo": "req",
+    "n": 33,
+    "a": "3"
+   },
+   {
+    "fila": 62,
+    "tipo": "texto",
+    "a": "4",
+    "texto": "El socio revisa la documentación del encargo para confirmar la adecuada resolución de:"
+   },
+   {
+    "fila": 63,
+    "tipo": "req",
+    "n": 34,
+    "a": ""
+   },
+   {
+    "fila": 64,
+    "tipo": "req",
+    "n": 35,
+    "a": ""
+   },
+   {
+    "fila": 65,
+    "tipo": "req",
+    "n": 36,
+    "a": ""
+   },
+   {
+    "fila": 66,
+    "tipo": "req",
+    "n": 37,
+    "a": "5"
+   },
+   {
+    "fila": 67,
+    "tipo": "req",
+    "n": 38,
+    "a": "6"
+   },
+   {
+    "fila": 68,
+    "tipo": "texto",
+    "a": "7",
+    "texto": "Consultas"
+   },
+   {
+    "fila": 69,
+    "tipo": "req",
+    "n": 39,
+    "a": ""
+   },
+   {
+    "fila": 70,
+    "tipo": "req",
+    "n": 40,
+    "a": ""
+   },
+   {
+    "fila": 71,
+    "tipo": "req",
+    "n": 41,
+    "a": "8"
+   },
+   {
+    "fila": 72,
+    "tipo": "req",
+    "n": 42,
+    "a": "9"
+   },
+   {
+    "fila": 73,
+    "tipo": "req",
+    "n": 43,
+    "a": "10"
+   },
+   {
+    "fila": 74,
+    "tipo": "req",
+    "n": 44,
+    "a": "11"
+   },
+   {
+    "fila": 75,
+    "tipo": "req",
+    "n": 45,
+    "a": "12"
+   },
+   {
+    "fila": 76,
+    "tipo": "texto",
+    "a": "12",
+    "texto": "Revisión de calidad del encargo"
+   },
+   {
+    "fila": 77,
+    "tipo": "texto",
+    "a": "",
+    "texto": "Para los encargos de auditoría que requieren revisión de calidad, se debe:"
+   },
+   {
+    "fila": 78,
+    "tipo": "req",
+    "n": 46,
+    "a": ""
+   },
+   {
+    "fila": 79,
+    "tipo": "req",
+    "n": 47,
+    "a": "13"
+   },
+   {
+    "fila": 80,
+    "tipo": "req",
+    "n": 48,
+    "a": "14"
+   },
+   {
+    "fila": 81,
+    "tipo": "req",
+    "n": 49,
+    "a": "15"
+   },
+   {
+    "fila": 82,
+    "tipo": "req",
+    "n": 50,
+    "a": "16"
+   },
+   {
+    "fila": 83,
+    "tipo": "texto",
+    "a": "17",
+    "texto": "Diferencias de opinión"
+   },
+   {
+    "fila": 84,
+    "tipo": "req",
+    "n": 51,
+    "a": ""
+   },
+   {
+    "fila": 85,
+    "tipo": "texto",
+    "a": "18",
+    "texto": "Al presentarse diferencias de opinión, el socio del encargo debe:"
+   },
+   {
+    "fila": 86,
+    "tipo": "req",
+    "n": 52,
+    "a": ""
+   },
+   {
+    "fila": 87,
+    "tipo": "req",
+    "n": 53,
+    "a": ""
+   },
+   {
+    "fila": 88,
+    "tipo": "req",
+    "n": 54,
+    "a": ""
+   },
+   {
+    "fila": 89,
+    "tipo": "req",
+    "n": 55,
+    "a": "19"
+   },
+   {
+    "fila": 90,
+    "tipo": "seccion",
+    "texto": "SEGUIMIENTO Y CORRECCIÓN"
+   },
+   {
+    "fila": 91,
+    "tipo": "cab"
+   },
+   {
+    "fila": 92,
+    "tipo": "texto",
+    "a": "1",
+    "texto": "El socio del encargo se responsabiliza en:"
+   },
+   {
+    "fila": 93,
+    "tipo": "req",
+    "n": 56,
+    "a": ""
+   },
+   {
+    "fila": 94,
+    "tipo": "req",
+    "n": 57,
+    "a": ""
+   },
+   {
+    "fila": 95,
+    "tipo": "req",
+    "n": 58,
+    "a": ""
+   },
+   {
+    "fila": 96,
+    "tipo": "req",
+    "n": 59,
+    "a": ""
+   },
+   {
+    "fila": 97,
+    "tipo": "req",
+    "n": 60,
+    "a": "2"
+   },
+   {
+    "fila": 98,
+    "tipo": "req",
+    "n": 61,
+    "a": "3"
+   },
+   {
+    "fila": 99,
+    "tipo": "seccion",
+    "texto": "ASUMIR LA RESPONSABILIDAD GENERAL PARA GESTIONAR Y ALCANZAR LA CALIDAD"
+   },
+   {
+    "fila": 100,
+    "tipo": "cab"
+   },
+   {
+    "fila": 101,
+    "tipo": "texto",
+    "a": "1",
+    "texto": "Antes de asignar una fecha en el informe de auditoría, el socio del encargo debe evaluar y confirmar que ha asumido plenamente la responsabilidad de gestionar y lograr la calidad del encargo de auditoría. Para ello, debe:"
+   },
+   {
+    "fila": 102,
+    "tipo": "req",
+    "n": 62,
+    "a": ""
+   },
+   {
+    "fila": 103,
+    "tipo": "req",
+    "n": 63,
+    "a": ""
+   },
+   {
+    "fila": 104,
+    "tipo": "seccion",
+    "texto": "DOCUMENTACIÓN"
+   },
+   {
+    "fila": 105,
+    "tipo": "cab"
+   },
+   {
+    "fila": 106,
+    "tipo": "texto",
+    "a": "1",
+    "texto": "El auditor debe incluir en la documentación del encargo:"
+   },
+   {
+    "fila": 107,
+    "tipo": "req",
+    "n": 64,
+    "a": ""
+   },
+   {
+    "fila": 108,
+    "tipo": "req",
+    "n": 65,
+    "a": ""
+   },
+   {
+    "fila": 109,
+    "tipo": "req",
+    "n": 66,
+    "a": ""
+   },
+   {
+    "fila": 110,
+    "tipo": "req",
+    "n": 67,
+    "a": ""
+   },
+   {
+    "fila": 111,
+    "tipo": "req",
+    "n": 68,
+    "a": ""
+   },
+   {
+    "fila": 112,
+    "tipo": "req",
+    "n": 69,
+    "a": ""
+   }
+  ],
+  "requerimientos": [
+   {
+    "n": 1,
+    "fila": 16,
+    "num": "1",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "La firma ha establecido, diseñado, implementado y mantiene operando un sistema de gestión de calidad conforme a la NIGC 1"
+   },
+   {
+    "n": 2,
+    "fila": 17,
+    "num": "2",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "La firma y su personal cumplen con sus responsabilidades conforme a las normas profesionales aplicables y los requisitos legales y reglamentarios pertinentes."
+   },
+   {
+    "n": 3,
+    "fila": 18,
+    "num": "3",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "Los informes emitidos por la firma son adecuados a las circunstancias del encargo y reflejan debidamente las conclusiones de la auditoría."
+   },
+   {
+    "n": 4,
+    "fila": 20,
+    "num": "",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "El equipo del encargo implementa respuestas a los riesgos de calidad relevantes al encargo, basándose en la información proporcionada por la firma.",
+    "contexto": "4. El equipo del encargo es responsable, dentro del contexto del sistema de gestión de calidad, del cumplimiento de los requerimientos de la NIA 220, por lo tanto:"
+   },
+   {
+    "n": 5,
+    "fila": 21,
+    "num": "5",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "Se diseñan e implementan respuestas personalizadas según la naturaleza del encargo, complementando los lineamientos de la firma."
+   },
+   {
+    "n": 6,
+    "fila": 22,
+    "num": "6",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "Se comunica a la firma información sobre el encargo de auditoría para el diseño, implementación y operación del sistema de gestión de calidad de la firma"
+   },
+   {
+    "n": 7,
+    "fila": 23,
+    "num": "7",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "El equipo del encargo aplica las NIA y comunica información relevante a la firma para facilitar la mejora continua del sistema de gestión de calidad."
+   },
+   {
+    "n": 8,
+    "fila": 24,
+    "num": "8",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "Al realizar el encargo, se planea y se lleva a cabo la auditoría con escepticismo profesional a través de acciones y comunicaciones al equipo del encargo y al aplicar el juicio profesional al momento de tomar las decisiones sobre las acciones apropiadas para gestionar y lograr la calidad en el encargo de auditoría"
+   },
+   {
+    "n": 9,
+    "fila": 26,
+    "num": "",
+    "seccion": "SISTEMA DE GESTIÓN DE LA CALIDAD Y LA FUNCIÓN DE LOS EQUIPOS DEL ENCARGO",
+    "texto": "El socio del encargo es responsable del cumplimiento de la NIA 220, y del diseño o ejecución de procedimientos, tareas o acciones para los miembros del equipo del encargo.",
+    "contexto": "9. Las responsabilidades del socio de encargo"
+   },
+   {
+    "n": 10,
+    "fila": 29,
+    "num": "1",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "El socio del encargo es el responsable de asumir la responsabilidad general para la gestión y alcance de la calidad en el encargo de auditoría"
+   },
+   {
+    "n": 11,
+    "fila": 30,
+    "num": "2",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "El entorno del encargo debe reflejar la cultura de la firma y el comportamiento profesional esperado del equipo de auditoría."
+   },
+   {
+    "n": 12,
+    "fila": 31,
+    "num": "3",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "El socio del encargo participa de manera suficiente y adecuada durante todo el encargo de auditoría para determinar si los juicios significativos y las conclusiones alcanzadas son apropiadas"
+   },
+   {
+    "n": 13,
+    "fila": 32,
+    "num": "4",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "Al crear el entorno del encargo, el socio a cargo asume la responsabilidad de la toma de acciones claras, congruentes y efectivas que reflejen el compromiso de la firma con la calidad, además se enfatiza en:"
+   },
+   {
+    "n": 14,
+    "fila": 33,
+    "num": "",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "a. Todos los miembros del encargo son responsables de la gestión y logro de la calidad del encargo"
+   },
+   {
+    "n": 15,
+    "fila": 34,
+    "num": "",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "b. Se establece la importancia de la ética, los valores y actitudes profesionales de los miembros del equipo del encargo"
+   },
+   {
+    "n": 16,
+    "fila": 35,
+    "num": "",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "c. Se establece lo relevante que es la comunicación abierta y sólida del equipo del encargo"
+   },
+   {
+    "n": 17,
+    "fila": 36,
+    "num": "",
+    "seccion": "RESPONSABILIDADES DEL LIDERAZGO PARA GESTIONAR Y ALCANZAR LA CALIDAD EN LAS AUDITORÍAS",
+    "texto": "d. Se establece la importancia del escepticismo profesional que debe estar presente en todos  y cada uno de los miembros del equipo de auditoría lo largo del encargo."
+   },
+   {
+    "n": 18,
+    "fila": 39,
+    "num": "1",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "Se asegura el conocimiento por parte del equipo de los requerimientos éticos aplicables, particularmente en materia de independencia."
+   },
+   {
+    "n": 19,
+    "fila": 40,
+    "num": "2",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "Se informa a todos los miembros del equipo del encargo sobre los requerimientos de ética según la naturaleza y circunstancias del encargo, políticas y procedimientos relacionados, incluido:"
+   },
+   {
+    "n": 20,
+    "fila": 41,
+    "num": "",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "a. Se identifican, evalúan y abordan las amenazas del cumplimiento de los requerimientos de ética aplicables, incluidos los de la independencia"
+   },
+   {
+    "n": 21,
+    "fila": 42,
+    "num": "",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "b. Se identifican las circunstancias que pueden causar incumplimiento en los requerimientos de ética aplicable"
+   },
+   {
+    "n": 22,
+    "fila": 43,
+    "num": "",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "c. Se determinan las responsabilidades de los miembros del equipo del encargo cuando existen incumplimiento de las leyes y regulaciones"
+   },
+   {
+    "n": 23,
+    "fila": 44,
+    "num": "3",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "Se evalúan las amenazas de forma oportuna y documentada utilizando la información relevante de la firma, del equipo del encargo o de otras fuentes para la toma de medidas apropiadas"
+   },
+   {
+    "n": 24,
+    "fila": 45,
+    "num": "4",
+    "seccion": "REQUERIMIENTOS DE ÉTICA APLICABLES INCLUIDOS AQUELLOS RELACIONADOS A LA INDEPENDENCIA",
+    "texto": "Se observan y realizan las consultas sobre los requerimientos de ética aplicables o políticas y procedimientos de la firma"
+   },
+   {
+    "n": 25,
+    "fila": 48,
+    "num": "1",
+    "seccion": "ACEPTACIÓN Y CONTINUIDAD DE LAS RELACIONES CON CLIENTES Y DE ENCARGOS DE AUDITORÍA",
+    "texto": "Se determinan las políticas o procedimientos de la firma en relación con la aceptación y continuidad de las relaciones con clientes y de encargo de auditoría"
+   },
+   {
+    "n": 26,
+    "fila": 49,
+    "num": "2",
+    "seccion": "ACEPTACIÓN Y CONTINUIDAD DE LAS RELACIONES CON CLIENTES Y DE ENCARGOS DE AUDITORÍA",
+    "texto": "Si existe información relevante que pudiera afectar la aceptación o continuidad del encargo se comunica de inmediato a la firma para su evaluación y toma de decisiones, conforme a las políticas internas y requerimientos de calidad."
+   },
+   {
+    "n": 27,
+    "fila": 52,
+    "num": "1",
+    "seccion": "RECURSOS DEL ENCARGO",
+    "texto": "Se determina que se dispongan los recursos suficientes y adecuados para realizar el encargo de forma oportuna y con calidad, según la naturaleza, las circunstancias del encargo de auditoría, las políticas y procedimientos."
+   },
+   {
+    "n": 28,
+    "fila": 53,
+    "num": "2",
+    "seccion": "RECURSOS DEL ENCARGO",
+    "texto": "Se evalúa que los expertos externos y auditores internos que colaboran en el encargo cuenten con competencia, capacidad y disponibilidad adecuadas para cumplir sus funciones conforme a los objetivos del encargo."
+   },
+   {
+    "n": 29,
+    "fila": 54,
+    "num": "3",
+    "seccion": "RECURSOS DEL ENCARGO",
+    "texto": "Cuando se identifique insuficiencia de recursos para cumplir el encargo, el socio del encargo debe implementar las medidas correctivas necesarias y comunicar la situación para el ajuste oportuno de recursos."
+   },
+   {
+    "n": 30,
+    "fila": 55,
+    "num": "4",
+    "seccion": "RECURSOS DEL ENCARGO",
+    "texto": "Se supervisa el uso adecuado de los recursos puestos a disposición del equipo, garantizando su correspondencia con la complejidad y riesgos del encargo."
+   },
+   {
+    "n": 31,
+    "fila": 59,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "El socio del encargo asume la responsabilidad general por la dirección y supervisión del equipo, y por la revisión del trabajo realizado, conforme a la NIA 220 (Revisada)",
+    "contexto": "1. Dirección, supervisión y revisión"
+   },
+   {
+    "n": 32,
+    "fila": 60,
+    "num": "2",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se obtiene evidencia de que los miembros del equipo han leído, comprendido y se comprometen a aplicar las políticas de independencia, calidad, ética y revisión aplicables al encargo."
+   },
+   {
+    "n": 33,
+    "fila": 61,
+    "num": "3",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se determina que la naturaleza, momento de realización y extensión de la supervisión y revisión es planificada y realizada de conformidad con las políticas o procedimientos de auditoría, las normas profesionales y los requerimientos legales y regulatorios aplicables"
+   },
+   {
+    "n": 34,
+    "fila": 63,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "• Cuestiones significativas identificadas.",
+    "contexto": "4. El socio revisa la documentación del encargo para confirmar la adecuada resolución de:"
+   },
+   {
+    "n": 35,
+    "fila": 64,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "• Juicios relevantes, incluidas situaciones complejas o litigiosas, y las conclusiones alcanzadas."
+   },
+   {
+    "n": 36,
+    "fila": 65,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "• Otros aspectos relevantes a sus responsabilidades."
+   },
+   {
+    "n": 37,
+    "fila": 66,
+    "num": "5",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se revisa la documentación de auditoría y se discute con el equipo del encargo que se han obtenido la evidencia de auditoría suficiente y adecuada para las conclusiones alcanzadas y la emisión del informe"
+   },
+   {
+    "n": 38,
+    "fila": 67,
+    "num": "6",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se revisa, antes de la emisión, cualquier comunicación formal escrita a la dirección, a los responsables del gobierno de la entidad y/o autoridades regulatorias"
+   },
+   {
+    "n": 39,
+    "fila": 69,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "a. El socio del encargo asume la responsabilidad de que se identifiquen y consulten las cuestiones complejas, técnicas o contenciosas que, según las políticas del encargo o de la firma, requieran orientación especializada.",
+    "contexto": "7. Consultas"
+   },
+   {
+    "n": 40,
+    "fila": 70,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "b. También se consideran aquellas cuestiones que, a juicio profesional, requieran consulta, aun si no están expresamente previstas por política."
+   },
+   {
+    "n": 41,
+    "fila": 71,
+    "num": "8",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se verifica que las consultas hayan sido efectuadas a un nivel técnico adecuado, ya sea dentro del equipo de auditoría o con expertos internos o externos."
+   },
+   {
+    "n": 42,
+    "fila": 72,
+    "num": "9",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se documenta que la naturaleza, el alcance y las conclusiones de las consultas fueron acordadas con la parte consultada y aprobadas por el socio."
+   },
+   {
+    "n": 43,
+    "fila": 73,
+    "num": "10",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se confirma que las conclusiones acordadas fueron implementadas dentro del proceso de planificación y ejecución del encargo."
+   },
+   {
+    "n": 44,
+    "fila": 74,
+    "num": "11",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se documenta formalmente cada consulta realizada, incluyendo:\n\n• La naturaleza del asunto consultado.\n• Las fuentes o partes consultadas (interna o externa).\n• La fecha de la consulta y de la respuesta.\n• El medio utilizado para la consulta (reunión, correo, memorando, etc.).\n• Las conclusiones alcanzadas."
+   },
+   {
+    "n": 45,
+    "fila": 75,
+    "num": "12",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se verifica y documenta que las conclusiones derivadas de las consultas han sido implementadas en la estrategia y procedimientos de auditoría."
+   },
+   {
+    "n": 46,
+    "fila": 78,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "a. Verificar y documentar que se ha designado formalmente un revisor de calidad del encargo independiente, con la competencia y autoridad requeridas.",
+    "contexto": "12. Revisión de calidad del encargo\nPara los encargos de auditoría que requieren revisión de calidad, se debe:"
+   },
+   {
+    "n": 47,
+    "fila": 79,
+    "num": "13",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "b. Cooperar activamente con el revisor de calidad del encargo, e informar a todos los miembros del equipo sobre la existencia, alcance y requisitos de dicha revisión."
+   },
+   {
+    "n": 48,
+    "fila": 80,
+    "num": "14",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "c. Discutir con el revisor de calidad cualquier juicio significativo identificado durante el encargo, incluidas cuestiones complejas, contenciosas o relacionadas con el informe del auditor."
+   },
+   {
+    "n": 49,
+    "fila": 81,
+    "num": "15",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "d. No asignar fecha de informe ni emitir el informe del auditor hasta que la revisión de calidad del encargo haya sido completada y documentada en su totalidad, de conformidad con la NIA 220 (Revisada)."
+   },
+   {
+    "n": 50,
+    "fila": 82,
+    "num": "16",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "El socio del encargo evalúa y documenta si las políticas, hallazgos u orientaciones emitidas por la red internacional (cuando aplique) afectan el desarrollo, alcance o revisión del encargo."
+   },
+   {
+    "n": 51,
+    "fila": 84,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Cuando surjan diferencias de opinión durante el encargo de auditoría, el equipo sigue los procedimientos establecidos por la firma para resolverlas oportunamente y de manera documentada.",
+    "contexto": "17. Diferencias de opinión"
+   },
+   {
+    "n": 52,
+    "fila": 86,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "a. Asumir la responsabilidad de que todas las diferencias relevantes han sido abordadas y resueltas conforme a las políticas y procedimientos establecidos por la firma.",
+    "contexto": "18. Al presentarse diferencias de opinión, el socio del encargo debe:"
+   },
+   {
+    "n": 53,
+    "fila": 87,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "b. Verificar que las conclusiones alcanzadas en relación con dichas diferencias estén debidamente documentadas, reflejen el juicio profesional aplicado, y que las acciones acordadas hayan sido implementadas en el encargo."
+   },
+   {
+    "n": 54,
+    "fila": 88,
+    "num": "",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "c. Asegurar que no se asigne una fecha al informe del auditor hasta que todas las diferencias relevantes hayan sido resueltas de manera satisfactoria."
+   },
+   {
+    "n": 55,
+    "fila": 89,
+    "num": "19",
+    "seccion": "REALIZACIÓN DEL ENCARGO",
+    "texto": "Se realiza un registro estructurado de diferencias que incluye:\n\n• Descripción del asunto\n• Partes involucradas\n• Alternativas consideradas\n• Resolución final adoptada"
+   },
+   {
+    "n": 56,
+    "fila": 93,
+    "num": "",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "a. Obtener una comprensión suficiente del sistema de seguimiento y corrección de la firma, incluyendo los procesos establecidos para identificar y remediar deficiencias, así como de los resultados comunicados relacionados con encargos anteriores o inspecciones regulatorias.",
+    "contexto": "1. El socio del encargo se responsabiliza en:"
+   },
+   {
+    "n": 57,
+    "fila": 94,
+    "num": "",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "b. Evaluar la relevancia e impacto de la información obtenida a partir del sistema de seguimiento de calidad, y tomar medidas apropiadas cuando esta información afecte el enfoque, la estrategia, los procedimientos o las conclusiones del encargo actual."
+   },
+   {
+    "n": 58,
+    "fila": 95,
+    "num": "",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "c. Mantener una vigilancia profesional continua durante la ejecución del encargo para detectar cualquier nueva información proveniente del sistema de seguimiento y corrección, y actuar en consecuencia."
+   },
+   {
+    "n": 59,
+    "fila": 96,
+    "num": "",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "d. Considerar si las deficiencias detectadas en el encargo (por ejemplo, a través de revisiones internas, inspecciones o quejas) afectan la calidad del encargo y requieren acciones correctivas específicas antes de emitir el informe."
+   },
+   {
+    "n": 60,
+    "fila": 97,
+    "num": "2",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "El socio documenta si existen hallazgos de calidad anteriores (propios o de terceros) que sean relevantes para el encargo en curso."
+   },
+   {
+    "n": 61,
+    "fila": 98,
+    "num": "3",
+    "seccion": "SEGUIMIENTO Y CORRECCIÓN",
+    "texto": "Para cada hallazgo identificado como relevante, se evalúa:\n\n• Impacto en áreas específicas del trabajo.\n• Acciones correctivas adoptadas (modificación de enfoque, pruebas adicionales, etc.)."
+   },
+   {
+    "n": 62,
+    "fila": 102,
+    "num": "",
+    "seccion": "ASUMIR LA RESPONSABILIDAD GENERAL PARA GESTIONAR Y ALCANZAR LA CALIDAD",
+    "texto": "a. Evaluar si su participación ha sido suficiente y adecuada a lo largo del encargo, considerando su involucramiento en áreas críticas como planificación, ejecución, revisiones, y toma de decisiones clave.",
+    "contexto": "1. Antes de asignar una fecha en el informe de auditoría, el socio del encargo debe evaluar y confirmar que ha asumido plenamente la responsabilidad de gestionar y lograr la calidad del encargo de auditoría. Para ello, debe:"
+   },
+   {
+    "n": 63,
+    "fila": 103,
+    "num": "",
+    "seccion": "ASUMIR LA RESPONSABILIDAD GENERAL PARA GESTIONAR Y ALCANZAR LA CALIDAD",
+    "texto": "b. Confirmar que la naturaleza y circunstancias del encargo, incluidas modificaciones relevantes durante su ejecución, han sido abordadas conforme a las políticas de la firma y cumplen con los requerimientos establecidos en la NIA 220 (Revisada)."
+   },
+   {
+    "n": 64,
+    "fila": 107,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "a. Las cuestiones identificadas, discusiones relevantes y conclusiones alcanzadas respecto de:",
+    "contexto": "1. El auditor debe incluir en la documentación del encargo:"
+   },
+   {
+    "n": 65,
+    "fila": 108,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "i. El cumplimiento de las responsabilidades éticas, incluyendo la independencia, conforme a los requerimientos del Código de Ética profesional y las políticas internas de la firma."
+   },
+   {
+    "n": 66,
+    "fila": 109,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "ii. La evaluación de la aceptación o continuidad de la relación con el cliente, y del encargo de auditoría, incluyendo cualquier cambio aprobado durante el proceso."
+   },
+   {
+    "n": 67,
+    "fila": 110,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "b. La naturaleza, el alcance y las conclusiones de las consultas técnicas realizadas, tanto internas como externas, incluyendo evidencia del acuerdo y la implementación de dichas conclusiones."
+   },
+   {
+    "n": 68,
+    "fila": 111,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "c. Cuando el encargo esté sujeto a revisión de calidad, incluir evidencia de que dicha revisión fue completada antes de fechar el informe."
+   },
+   {
+    "n": 69,
+    "fila": 112,
+    "num": "",
+    "seccion": "DOCUMENTACIÓN",
+    "texto": "d. Se documenta cómo se aplicó el escepticismo profesional en áreas críticas del encargo, especialmente donde hubo evidencia inconsistente, resistencia de la dirección o incertidumbre significativa."
    }
   ],
   "riesgoPorDefecto": "MEDIO"
