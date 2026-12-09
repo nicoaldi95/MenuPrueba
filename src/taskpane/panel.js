@@ -37,6 +37,7 @@ import hallazgos from "./hallazgos.js";
 import marcas from "./marcas.js";
 import listas, { cargarListas } from "./papel-lista.js";
 import { activarHojaAA01 } from "./aa01-hoja.js";
+import { activarHojaAA02 } from "./aa02-hoja.js";
 import informes from "./informes.js";
 import firmasHoja from "./firmas-hoja.js";
 import actualizarPT from "./actualizar-pt.js";
@@ -532,6 +533,7 @@ export async function iniciarPanel() {
     await comentarios.iniciar();
     await aa01.cargar();
     activarHojaAA01();
+    activarHojaAA02();
     await cargarCuestionarios();
     await cargarListas();
     await alertas.iniciar();
