@@ -929,6 +929,7 @@ var ID_FLUJO = "AA-01";
     cargar: cargar,
     montar: montar,
     config: CONFIG,
+    secciones: SECCIONES,
     obtenerEstado: function () { return copiar(estado); },
     evaluar: evaluar,
     calcularRiesgo: calcularRiesgo,

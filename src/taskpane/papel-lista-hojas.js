@@ -286,3 +286,6 @@ export async function abrirHoja(def) {
     return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
   }
 }
+
+/* Piezas que reutilizan otras hojas de papel (AA-01, AA-02, AA-03…). */
+export const AYUDAS = { unir, banda, texto, lista, bordes, encabezadoPapel, datosEncargo, tablaRiesgos, llenarRiesgos, fmt, COLOR, NIVELES_LISTA, sinExcel };
