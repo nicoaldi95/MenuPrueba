@@ -775,8 +775,8 @@ button.es-papel:hover { border-color: #0c447c; }
 .fm-chip-perfil { font-weight: 600; }
 
 /* Logo de AuditX en la parte superior del menú */
-.tp-brand-row { justify-content: center; margin-bottom: 12px; }
-.tp-logo-img { display: block; width: 100%; max-width: 200px; height: auto; }
+.tp-brand-row { justify-content: left; margin-bottom: 12px; }
+.tp-logo-img { display: block; width: 100%; max-width: 150px; height: auto; }
 
 /* ===== Modo noche (interruptor del encabezado; html[data-tema="oscuro"]) ===== */
 html[data-tema="oscuro"] { color-scheme: dark; }
