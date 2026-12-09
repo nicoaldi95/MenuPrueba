@@ -7,6 +7,7 @@
  * la firma del flujo.
  */
 
+import { colocarLogo } from "./logo.js";
 import aa03 from "./aa03.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
@@ -124,6 +125,7 @@ export async function escribirAA03(datos, { encabezado = {}, activar = true, sil
         h = ctx.workbook.worksheets.add(HOJA_AA03);
         creada = true;
         plantilla(h);
+        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);

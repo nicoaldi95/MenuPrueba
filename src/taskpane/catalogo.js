@@ -120,7 +120,7 @@ export const CATALOGO = [
 "nombre": "AA-05-1 Encargos Iniciales de Auditoría - Saldos de Apertura (NIA 510)",
 "seccion": "Pre-Planificación",
 "ruta": "Botón Programas Pre-Planificación",
-"hoja": ""
+"hoja": "AA-05 NIA 510 Saldos Apertura"
 },
 {
 "codigo": "AA-05-2",
@@ -148,7 +148,7 @@ export const CATALOGO = [
 "nombre": "AA-08 Estructura del equipo de auditoría y asignación de responsabilidades",
 "seccion": "Pre-Planificación",
 "ruta": "Botón Programas Pre-Planificación",
-"hoja": ""
+"hoja": "AA-08 Est. Equipo"
 },
 {
 "codigo": "AA-09",

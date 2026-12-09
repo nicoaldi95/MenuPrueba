@@ -1,6 +1,7 @@
 /*
  * AuditX — Hojas que se traen del archivo anterior en «Actualizar Información de los Papeles de Trabajo».
  * Son las listas del formulario original (UserForm24), pasadas de nombre interno (Hoja69…) al nombre visible de cada papel.
+ * AA-08 no estaba en el formulario original (se agregó: su formulario también vive en el complemento).
  * Las etapas «Controles» y «Sustantivas» estaban desactivadas en el original (sus listas están comentadas): no se incluyen.
  */
 
@@ -14,6 +15,7 @@ export const ETAPAS = [
     "AA-05-2 Programa Saldos Inicial",
     "AA-06 Consulta Bases de Datos",
     "AA-07 Control de Calidad",
+    "AA-08 Est. Equipo",
     "AA-09 Otros Requerimientos",
   ] },
   { id: "plan", nombre: "Planificación", hojas: [

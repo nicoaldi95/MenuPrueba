@@ -134,6 +134,7 @@ function dibujarBoton(entrada, nivel) {
   b.dataset.id = entrada.id;
   b.dataset.label = rotulo(entrada);
   b.dataset.accion = entrada.accion;
+  if (entrada.ayuda) b.title = entrada.ayuda; // el texto de ayuda («supertip») que tenía el botón de la cinta
   const nombre = el("span", "tp-btn-nombre", rotulo(entrada));
   b.appendChild(nombre);
 

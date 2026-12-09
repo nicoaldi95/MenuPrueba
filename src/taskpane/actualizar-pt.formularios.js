@@ -1,0 +1,58 @@
+/*
+ * AuditX — Papeles de Pre-planificación que viven en formularios del complemento.
+ *
+ * Esos papeles ya no se copian de hoja a hoja: lo que está en la hoja del archivo anterior se lee, se carga en el formulario
+ * del papel y la hoja de este libro se vuelve a generar desde el formulario con la plantilla del original.
+ * Clave = nombre de la hoja en el archivo anterior (el mismo de la lista de «Actualizar información de los papeles»).
+ */
+
+import PAPELES from "./papel-lista.js";
+import aa01 from "./aa01.js";
+import aa02 from "./aa02.js";
+import aa03 from "./aa03.js";
+import { llevarAHojaAA01 } from "./aa01-hoja.js";
+import { llevarAHojaAA02 } from "./aa02-hoja.js";
+import { llevarAHojaAA03 } from "./aa03-hoja.js";
+import { leerPapelLista, leerAA01, leerAA02, leerAA03 } from "./hoja-lectura.js";
+
+/* Rango que se lee de la hoja anterior: cubre hasta la última fila y columna que usa cualquiera de estos papeles. */
+export const RANGO_LECTURA = "A1:M260";
+
+const deLista = (id) => ({
+  id,
+  async traer(valores, { por }) {
+    const p = PAPELES[id];
+    await p.cargar();
+    const { datos, avisos } = leerPapelLista(p.def, valores);
+    const r = await p.importar(datos, { por });
+    if (!r.ok) throw new Error(r.error || "No se pudo cargar el papel.");
+    if (r.descartados) avisos.push(r.descartados + " registros no cumplían las reglas del formulario y no se trajeron.");
+    const h = await p.llevarAHoja({ activar: false, silencioso: true });
+    if (h && h.ok === false && h.motivo === "error") avisos.push("Se cargó el formulario, pero no se pudo regenerar la hoja: " + (h.error || ""));
+    return { avisos };
+  },
+});
+
+const antiguo = (id, modulo, leer, llevar) => ({
+  id,
+  async traer(valores, { por }) {
+    const { datos, avisos } = leer(valores);
+    await modulo.importar(datos, { por });
+    const h = await llevar({ activar: false, silencioso: true });
+    if (h && h.ok === false && h.motivo === "error") avisos.push("Se cargó el formulario, pero no se pudo regenerar la hoja: " + (h.error || ""));
+    return { avisos };
+  },
+});
+
+export const FORMULARIOS = {
+  "AA-01 Cuestionario Acept.": antiguo("AA-01", aa01, (v) => leerAA01(aa01.secciones, v), llevarAHojaAA01),
+  "AA-02 Cuestionario Contin.": antiguo("AA-02", aa02, (v) => leerAA02(aa02.secciones, v), llevarAHojaAA02),
+  "AA-03 Verif. Compromisos Equipo": antiguo("AA-03", aa03, (v) => leerAA03(v), llevarAHojaAA03),
+  "AA-05 NIA 510 Saldos Apertura": deLista("AA-05-1"),
+  "AA-04 Acuerdos de Encargo": deLista("AA-04"),
+  "AA-05-2 Programa Saldos Inicial": deLista("AA-05-2"),
+  "AA-06 Consulta Bases de Datos": deLista("AA-06"),
+  "AA-07 Control de Calidad": deLista("AA-07"),
+  "AA-08 Est. Equipo": deLista("AA-08"),
+  "AA-09 Otros Requerimientos": deLista("AA-09"),
+};

@@ -7,6 +7,7 @@
  * reescriben las respuestas. Las firmas del encabezado (B6:F7) las escribe la firma del flujo; no se tocan aquí.
  */
 
+import { colocarLogo } from "./logo.js";
 import aa01 from "./aa01.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
@@ -253,6 +254,7 @@ export async function escribirAA01(datos, secciones, { encabezado = {}, activar 
         h = ctx.workbook.worksheets.add(HOJA_AA01);
         creada = true;
         plantilla(h, secciones);
+        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);

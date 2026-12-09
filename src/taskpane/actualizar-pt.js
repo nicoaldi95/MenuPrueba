@@ -5,12 +5,15 @@
  * celda por celda su contenido sobre las hojas de este libro; al final escribía un reporte.txt con las diferencias.
  * Aquí: el libro anterior se lee en el complemento (no se abre otra ventana de Excel), se trae solo lo de las etapas marcadas,
  * y el reporte queda a la vista y en el historial (sin crear archivos sueltos). Los usuarios y los datos de la empresa NO se traen.
+ * Los papeles de Pre-planificación (AA-01 a AA-09) viven en formularios del complemento: de su hoja anterior se LEEN los datos, se cargan
+ * en el formulario y la hoja de este libro se regenera con la plantilla. Las demás hojas se copian tal cual, como en el original.
  * Evento emitido: «auditx:actualizar-cambio»
  */
 
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import { ETAPAS } from "./actualizar-pt.hojas.js";
+import { FORMULARIOS, RANGO_LECTURA } from "./actualizar-pt.formularios.js";
 
 /* global document, FileReader, Excel, Office */
 
@@ -90,24 +93,28 @@ export async function actualizar({ archivo, etapasElegidas }, { por, alAvanzar =
   } catch (e) {
     return { ok: false, error: e.message };
   }
-  const r = { traidas: 0, porEtapa: {}, sinHojaAqui: [], sinHojaAntes: [], fallos: [] };
+  const r = { traidas: 0, porEtapa: {}, sinHojaAqui: [], sinHojaAntes: [], fallos: [], avisos: [], enFormulario: 0 };
+  const lecturas = []; // hojas de formulario: se leen aquí y se cargan al terminar de usar el archivo anterior
   try {
     await Excel.run(async (ctx) => {
       const aqui = ctx.workbook.worksheets;
       aqui.load("items/name");
       await ctx.sync();
       const nombresAqui = new Set(aqui.items.map((h) => h.name));
-      /* las que existen en este libro; las demás no se pueden actualizar */
       const total = elegidas.reduce((n, e) => n + e.hojas.length, 0);
       let hechas = 0;
       for (const etapa of elegidas) {
         r.porEtapa[etapa.id] = 0;
-        const presentes = etapa.hojas.filter((n) => nombresAqui.has(n));
-        etapa.hojas.filter((n) => !nombresAqui.has(n)).forEach((n) => { r.sinHojaAqui.push(n); hechas++; });
-        if (!presentes.length) continue;
+        /* las que son formulario no necesitan existir aquí (la hoja se crea desde el formulario); las demás sí */
+        const aTraer = etapa.hojas.filter((n) => FORMULARIOS[n] || nombresAqui.has(n));
+        etapa.hojas.filter((n) => !FORMULARIOS[n] && !nombresAqui.has(n)).forEach((n) => {
+          r.sinHojaAqui.push(n);
+          hechas++;
+        });
+        if (!aTraer.length) continue;
         let ids;
         try {
-          const res = ctx.workbook.insertWorksheetsFromBase64(b64, { sheetNameStrings: presentes, sheetNamePrefix: PREFIJO, positionType: "End" });
+          const res = ctx.workbook.insertWorksheetsFromBase64(b64, { sheetNameStrings: aTraer, sheetNamePrefix: PREFIJO, positionType: "End" });
           await ctx.sync();
           ids = res.value || [];
         } catch (e) {
@@ -118,13 +125,20 @@ export async function actualizar({ archivo, etapasElegidas }, { por, alAvanzar =
         await ctx.sync();
         const porNombre = new Map();
         temporales.forEach((t) => porNombre.set(t.name, t));
-        const usadas = new Set();
-        for (const nombre of presentes) {
+        for (const nombre of aTraer) {
           const t = porNombre.get((PREFIJO + nombre).slice(0, 31));
           if (!t) {
             r.sinHojaAntes.push(nombre);
+          } else if (FORMULARIOS[nombre]) {
+            try {
+              const rg = t.getRange(RANGO_LECTURA);
+              rg.load("values");
+              await ctx.sync();
+              lecturas.push({ nombre, etapa: etapa.id, valores: rg.values });
+            } catch (e) {
+              r.fallos.push(nombre);
+            }
           } else {
-            usadas.add(t.name);
             try {
               const rango = t.getUsedRangeOrNullObject(false);
               rango.load("isNullObject");
@@ -150,11 +164,25 @@ export async function actualizar({ archivo, etapasElegidas }, { por, alAvanzar =
   } catch (e) {
     return { ok: false, error: e && e.message ? e.message : "No se pudo traer la información: " + e };
   }
+  /* ya sin el archivo anterior en juego: cada lectura se carga en su formulario y la hoja se regenera */
+  for (const l of lecturas) {
+    try {
+      const x = await FORMULARIOS[l.nombre].traer(l.valores, { por });
+      r.traidas++;
+      r.enFormulario++;
+      r.porEtapa[l.etapa]++;
+      if (x.avisos && x.avisos.length) r.avisos.push({ hoja: l.nombre, textos: x.avisos });
+    } catch (e) {
+      console.error("AuditX: no se pudo cargar «" + l.nombre + "» en su formulario", e);
+      r.fallos.push(l.nombre);
+    }
+  }
+  const nAvisos = r.avisos.reduce((n, a) => n + a.textos.length, 0);
   const resumen = elegidas.map((e) => e.nombre + " " + r.porEtapa[e.id]).join(", ");
-  anotar("Información traída de «" + archivo.name + "»: " + r.traidas + " hojas (" + resumen + ")" + (r.sinHojaAntes.length ? "; " + r.sinHojaAntes.length + " no estaban en el archivo anterior" : "") + (r.fallos.length ? "; " + r.fallos.length + " con error" : ""), por);
+  anotar("Información traída de «" + archivo.name + "»: " + r.traidas + " hojas (" + resumen + ")" + (r.sinHojaAntes.length ? "; " + r.sinHojaAntes.length + " no estaban en el archivo anterior" : "") + (r.fallos.length ? "; " + r.fallos.length + " con error" : "") + (nAvisos ? "; " + nAvisos + " datos no se pudieron interpretar" : ""), por);
   await persistir();
   avisar();
   return { ok: true, ...r };
 }
 
-export default { ETAPAS, etapas, historial, iniciar, validarArchivo, actualizar, EXTENSIONES, MAX_BYTES };
+export default { ETAPAS, FORMULARIOS, etapas, historial, iniciar, validarArchivo, actualizar, EXTENSIONES, MAX_BYTES };

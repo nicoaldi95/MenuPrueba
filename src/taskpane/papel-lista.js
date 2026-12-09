@@ -353,6 +353,81 @@ function crearPapel(def) {
     return { ok: true };
   }
 
+  /* ---------------------------------------------------------------- traer de la hoja del archivo anterior */
+  /*
+   * «Actualizar información de los papeles»: lo leído de la hoja vieja (ver hoja-lectura.js) reemplaza lo que hay en el formulario.
+   * Todo se vuelve a validar aquí; lo que no cumple queda vacío y se cuenta en `descartados`. Es un cambio como cualquier otro:
+   * el papel vuelve a elaboración y se libera su firma.
+   */
+  async function importar(p, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    const x = p || {};
+    let descartados = 0;
+    const escala = escalaDe(def);
+    if (Array.isArray(x.filas)) {
+      x.filas.forEach((g) => {
+        const f = g && datos.filas.find((y) => y.n === g.n);
+        if (!f) return;
+        f.respuesta = escala.includes(g.respuesta) ? g.respuesta : "";
+        f.riesgo = NIVELES.includes(g.riesgo) ? g.riesgo : def.riesgoPorDefecto || "MEDIO";
+        f.refPT = txt(g.refPT, 120);
+        f.comentario = txt(g.comentario, LARGOS.comentario);
+        f.hechoPor = f.respuesta ? txt(g.hechoPor, 120) : "";
+        f.fecha = f.respuesta && fechaValida(g.fecha) ? g.fecha : "";
+      });
+    }
+    if (Array.isArray(x.riesgos)) {
+      const buenos = [];
+      x.riesgos.forEach((r) => {
+        const { v } = validarRiesgo(r || {});
+        if (v) buenos.push(v);
+        else descartados++;
+      });
+      if (buenos.length > MAX_RIESGOS) descartados += buenos.length - MAX_RIESGOS;
+      datos.riesgos = buenos.slice(0, MAX_RIESGOS);
+    }
+    if (def.maxDocs && Array.isArray(x.docs)) {
+      const buenos = [];
+      x.docs.forEach((c) => {
+        const v = { referencia: txt(c && c.referencia, 60), nombre: txt(c && c.nombre, 200), anexo: txt(c && c.anexo, 500), fecha: fechaValida(c && c.fecha) ? c.fecha : "" };
+        if (v.referencia && v.nombre) buenos.push(v);
+        else descartados++;
+      });
+      if (buenos.length > def.maxDocs) descartados += buenos.length - def.maxDocs;
+      datos.docs = buenos.slice(0, def.maxDocs);
+    }
+    if (def.maxDocs && "sinOtros" in x) datos.sinOtros = !!x.sinOtros && !datos.docs.length && !datos.riesgos.length;
+    if ("final" in x) datos.final = txt(x.final, LARGOS.final);
+    if (def.clasificacion && "clasificacion" in x) datos.clasificacion = def.clasificacion.opciones.includes(x.clasificacion) ? x.clasificacion : "";
+    if (Array.isArray(x.decl) && x.decl.length === datos.decl.length) datos.decl = x.decl.map(Boolean);
+    if (def.plan && Array.isArray(x.plan)) {
+      const P = def.plan;
+      datos.plan.forEach((filas, c) =>
+        filas.forEach((f, t) => {
+          const g = (x.plan[c] && x.plan[c][t]) || {};
+          const anio = (k) => (ANIO.test(String(g[k] == null ? "" : g[k]).trim()) && +g[k] >= ANIOS.min && +g[k] <= ANIOS.max ? String(g[k]).trim() : "");
+          Object.assign(f, {
+            aplica: !!g.aplica,
+            mes: P.meses.includes(g.mes) ? g.mes : "",
+            anio: anio("anio"),
+            estado: P.estados.includes(g.estado) ? g.estado : P.estadoPorDefecto,
+            ejMes: P.meses.includes(g.ejMes) ? g.ejMes : "",
+            ejAnio: anio("ejAnio"),
+            institucion: txt(g.institucion, 200),
+            fechaFin: fechaValida(g.fechaFin) ? g.fechaFin : "",
+            certificado: ["SI", "NO"].includes(g.certificado) ? g.certificado : "",
+            riesgo: P.niveles.includes(g.riesgo) ? g.riesgo : P.nivelPorDefecto,
+          });
+        })
+      );
+      datos.refOrganigrama = txt(x.refOrganigrama, 120);
+      datos.planTocado = true;
+    }
+    await cambio(por, "Se trajo la información de la hoja del archivo anterior.");
+    return { ok: true, descartados };
+  }
+
   /* ---------------------------------------------------------------- hoja de Excel */
   const llevarAHoja = (opciones) => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones });
   function responsables() {
@@ -432,6 +507,7 @@ function crearPapel(def) {
     guardarConclusion,
     guardarPlan,
     guardarOrganigrama,
+    importar,
     resumenPlan: (filtro) => resumenPlan(def, datos, filtro),
     llevarAHoja,
     abrirHoja: () => abrirHoja(def),

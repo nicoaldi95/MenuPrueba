@@ -646,6 +646,46 @@ var ID_FLUJO = "AA-03";
     });
   }
 
+  /* =====================================================================
+   * IMPORTAR — «Actualizar información de los papeles de trabajo»
+   *    Reemplaza lo que hay en el formulario con lo leído de la hoja del archivo anterior (ya interpretado en hoja-lectura.js).
+   *    Es un cambio como cualquier otro: se libera la firma y el flujo devuelve el papel a elaboración.
+   * ===================================================================== */
+  function limpiarRegistro(lista) {
+    return (lista || []).filter(function (x) { return x && String(x.descripcion || "").trim(); }).slice(0, CONFIG.MAX_REGISTRO).map(function (x) {
+      return {
+        descripcion: String(x.descripcion).trim(),
+        tipo: CONFIG.TIPOS_RIESGO.indexOf(x.tipo) >= 0 ? x.tipo : "",
+        nivel: CONFIG.NIVELES_RIESGO.indexOf(x.nivel) >= 0 ? x.nivel : "",
+        control: String(x.control || "").trim(),
+        frecuencia: CONFIG.FRECUENCIAS.indexOf(x.frecuencia) >= 0 ? x.frecuencia : "",
+        refPT: String(x.refPT || "").trim()
+      };
+    });
+  }
+  function importar(p, opciones) {
+    p = p || {};
+    return cargar().then(function () {
+      if (p.equipo) {
+        var ok = ["CUMPLE", "NO CUMPLE"];
+        var lista = p.equipo.slice(0, CONFIG.MAX_MIEMBROS).map(function (x) {
+          var m = nuevoMiembro();
+          ["cargo", "nombre", "indRef", "confRef", "ciRef", "obs"].forEach(function (k) { m[k] = String((x || {})[k] || "").trim(); });
+          ["ind", "conf", "ci"].forEach(function (k) { m[k] = ok.indexOf((x || {})[k]) >= 0 ? x[k] : ""; });
+          return m;
+        });
+        estado.equipo = lista.length ? lista : [nuevoMiembro()];
+      }
+      if (p.registro) estado.registro = limpiarRegistro(p.registro);
+      if (p.final) estado.final.comentarios = String(p.final.comentarios || "").trim();
+      if (estado.firma) { registrarHistorial("reapertura"); estado.firma = null; }
+      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: "Se trajo la información de la hoja del archivo anterior." });
+      if (raiz) { dibujarEquipo(); dibujarRegistro(); pintarBinds(); }
+      refrescarTodo(); notificarEstado();
+      return guardarYa().then(function () { return { ok: true }; });
+    });
+  }
+
   function montar(cont) {
     cont.innerHTML = ESQUELETO;
     raiz = cont.querySelector("#aa03");
@@ -664,6 +704,7 @@ var ID_FLUJO = "AA-03";
 
   var api = {
     cargar: cargar,
+    importar: importar,
     montar: montar,
     config: CONFIG,
     obtenerEstado: function () { return copiar(estado); },

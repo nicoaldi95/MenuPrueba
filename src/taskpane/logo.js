@@ -12,6 +12,7 @@
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import { HOJAS_EXCLUIDAS } from "./hojas-papeles.js";
+import { LOGO_DEFECTO } from "./logo-defecto.js";
 
 /* global document, window, Image, FileReader, Excel, Office */
 
@@ -161,6 +162,24 @@ async function aplicarAHojas({ logo, quitar = false, alAvanzar = () => {} } = {}
   }
   if (!quitar && !resultado.hojas && !resultado.fallos.length) return { ok: false, error: "Este libro no tiene hojas de papeles a las que aplicar el logo (solo tiene hojas de configuración).", ...resultado };
   return { ok: true, ...resultado };
+}
+
+/* Pone el logo en la esquina de una hoja que el complemento acaba de crear: el que eligió el usuario o, si no hay, el de fábrica del original.
+   Es síncrona (va dentro del mismo Excel.run que crea la hoja) y no falla si esta versión de Excel no admite imágenes. */
+export function colocarLogo(hoja) {
+  try {
+    if (!hoja || !hoja.shapes || !hoja.shapes.addImage || !admiteImagenes()) return false;
+    const l = datos.logo ? { base64: datos.logo.base64, ancho: datos.logo.ancho, alto: datos.logo.alto, izquierda: 0, arriba: 0 } : LOGO_DEFECTO;
+    const f = hoja.shapes.addImage(l.base64);
+    f.name = NOMBRE_FIGURA;
+    f.left = l.izquierda;
+    f.top = l.arriba;
+    f.width = l.ancho;
+    f.height = l.alto;
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 /* Guarda el logo en el libro y lo aplica a las hojas (como el botón del VBA: elegir y listo). */

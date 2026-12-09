@@ -783,6 +783,55 @@ var ID_FLUJO = "AA-02";
     });
   }
 
+  /* =====================================================================
+   * IMPORTAR — «Actualizar información de los papeles de trabajo»
+   *    Reemplaza lo que hay en el formulario con lo leído de la hoja del archivo anterior (ya interpretado en hoja-lectura.js).
+   *    Es un cambio como cualquier otro: se libera la firma y el flujo devuelve el papel a elaboración.
+   * ===================================================================== */
+  function limpiarRegistro(lista) {
+    return (lista || []).filter(function (x) { return x && String(x.descripcion || "").trim(); }).slice(0, CONFIG.MAX_REGISTRO).map(function (x) {
+      return {
+        descripcion: String(x.descripcion).trim(),
+        tipo: CONFIG.TIPOS_RIESGO.indexOf(x.tipo) >= 0 ? x.tipo : "",
+        nivel: CONFIG.NIVELES_RIESGO.indexOf(x.nivel) >= 0 ? x.nivel : "",
+        control: String(x.control || "").trim(),
+        frecuencia: CONFIG.FRECUENCIAS.indexOf(x.frecuencia) >= 0 ? x.frecuencia : "",
+        refPT: String(x.refPT || "").trim()
+      };
+    });
+  }
+  function importar(p, opciones) {
+    p = p || {};
+    return cargar().then(function () {
+      if (p.previo) ["c1", "c2", "c3", "c4"].forEach(function (k) { estado.previo[k] = ["SI", "NO"].indexOf(p.previo[k]) >= 0 ? p.previo[k] : ""; });
+      if (p.r) Object.keys(p.r).forEach(function (id) {
+        var it = itemsPorId[id], x = p.r[id] || {};
+        if (!it || !it.resp) return;
+        estado.r[id] = {
+          r: ["SI", "NO", "NA"].indexOf(x.r) >= 0 ? x.r : "",
+          riesgo: CONFIG.NIVELES_RIESGO.indexOf(x.riesgo) >= 0 ? x.riesgo : "",
+          ref: String(x.ref || "").trim(), com: String(x.com || "").trim()
+        };
+      });
+      if (p.eeff) {
+        estado.eeff.riesgos = (p.eeff.riesgos || []).map(function (t) { return String(t || "").trim(); }).filter(Boolean).slice(0, CONFIG.MAX_RIESGOS_EEFF);
+        if (!estado.eeff.riesgos.length) estado.eeff.riesgos = [""];
+        estado.eeff.estrategia = String(p.eeff.estrategia || "").trim();
+        estado.eeff.enfoque = String(p.eeff.enfoque || "").trim();
+      }
+      if (p.registro) estado.registro = limpiarRegistro(p.registro);
+      if (p.conclusion) {
+        estado.conclusion.comentarios = String(p.conclusion.comentarios || "").trim();
+        estado.conclusion.decision = ["Aceptar", "Declinar"].indexOf(p.conclusion.decision) >= 0 ? p.conclusion.decision : "";
+      }
+      if (estado.firma) { registrarHistorial("reapertura"); estado.firma = null; }
+      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: "Se trajo la información de la hoja del archivo anterior." });
+      if (raiz) { dibujarSecciones(); dibujarListaEEFF(); dibujarRegistro(); pintarBinds(); }
+      refrescarTodo(); notificarEstado();
+      return guardarYa().then(function () { return { ok: true }; });
+    });
+  }
+
   function montar(cont) {
     cont.innerHTML = ESQUELETO;
     raiz = cont.querySelector("#aa02");
@@ -804,6 +853,7 @@ var ID_FLUJO = "AA-02";
 
   var api = {
     cargar: cargar,
+    importar: importar,
     montar: montar,
     config: CONFIG,
     secciones: SECCIONES,

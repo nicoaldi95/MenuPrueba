@@ -23,7 +23,7 @@ export function montarActualizarPT(c) {
     c.append(h, selectorUsuario());
     const yo = flujo.usuarioActual();
     c.append(el("p", "fm-ayuda", "Trae a este libro la información y el desarrollo de los papeles de trabajo que ya había hecho en otro archivo AuditX. Deberá volver a crear los usuarios y la información de la empresa: eso no se trae. El proceso puede tardar unos minutos."));
-    c.append(mensaje("Los papeles de las etapas que marque se reemplazarán con lo que tenga el archivo anterior. Lo que ya haya escrito en este libro en esas hojas se perderá.", "aviso"));
+    c.append(mensaje("Los papeles de las etapas que marque se reemplazarán con lo que tenga el archivo anterior. Lo que ya haya escrito en este libro en esos papeles (incluidos los formularios de Pre-planificación AA-01 a AA-09) se perderá.", "aviso"));
     if (aviso) c.append(mensaje(aviso.texto, aviso.tipo));
 
     const f = el("form", "fm-form");
@@ -121,7 +121,7 @@ export function montarActualizarPT(c) {
       trabajando = false;
       if (r.ok) {
         reporte = r;
-        const dif = r.sinHojaAntes.length + r.sinHojaAqui.length + r.fallos.length;
+        const dif = r.sinHojaAntes.length + r.sinHojaAqui.length + r.fallos.length + r.avisos.length;
         aviso = { texto: "Se trasladó la información de " + r.traidas + " papeles." + (dif ? " Hay " + dif + " diferencias (vea abajo)." : ""), tipo: dif ? "aviso" : "ok" };
         archivo = null;
       } else aviso = { texto: r.error, tipo: "error" };
@@ -140,7 +140,16 @@ export function montarActualizarPT(c) {
       lista("No estaban en el archivo anterior (quedaron como estaban)", reporte.sinHojaAntes);
       lista("No existen en este libro", reporte.sinHojaAqui);
       lista("No se pudieron actualizar (¿hoja protegida?)", reporte.fallos);
-      if (!reporte.sinHojaAntes.length && !reporte.sinHojaAqui.length && !reporte.fallos.length) sec.append(el("p", "fl-vacio", "Sin diferencias: se trajeron todos los papeles."));
+      if (reporte.avisos.length) {
+        sec.append(el("p", "fm-ayuda", "Datos que no se pudieron interpretar (quedaron vacíos en el formulario)"));
+        reporte.avisos.forEach((a) => {
+          sec.append(el("div", "fl-hist-l2", a.hoja));
+          a.textos.slice(0, 8).forEach((t) => sec.append(el("div", "fl-hist-nota", t)));
+          if (a.textos.length > 8) sec.append(el("div", "fl-hist-nota", "… y " + (a.textos.length - 8) + " más."));
+        });
+      }
+      if (reporte.enFormulario) sec.append(el("p", "fm-ayuda", reporte.enFormulario + " papeles se cargaron en su formulario del complemento y su hoja se volvió a generar con la plantilla."));
+      if (!reporte.sinHojaAntes.length && !reporte.sinHojaAqui.length && !reporte.fallos.length && !reporte.avisos.length) sec.append(el("p", "fl-vacio", "Sin diferencias: se trajeron todos los papeles."));
       c.append(sec);
     }
 

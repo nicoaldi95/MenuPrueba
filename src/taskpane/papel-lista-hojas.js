@@ -6,6 +6,7 @@
  * No se tocan el encabezado de firmas (lo escribe la firma) ni la tabla de comentarios (BA:BE).
  */
 
+import { colocarLogo } from "./logo.js";
 import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
 
 /* global Excel */
@@ -745,6 +746,7 @@ export async function escribirHoja(def, datos, { encabezado = {}, activar = true
         h = ctx.workbook.worksheets.add(def.hoja);
         creada = true;
         k.plantilla(h, def);
+        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);
@@ -781,4 +783,7 @@ export async function abrirHoja(def) {
 }
 
 /* Piezas que reutilizan otras hojas de papel (AA-01, AA-02, AA-03…). */
+/* Filas y columnas de cada hoja: las usa también el lector de «Actualizar información de los papeles». */
+export const DISENO_HOJAS = { AA04, AA06, AA08, AA09, filasPlan };
+
 export const AYUDAS = { unir, banda, texto, lista, bordes, encabezadoPapel, datosEncargo, tablaRiesgos, llenarRiesgos, fmt, COLOR, NIVELES_LISTA, sinExcel };
