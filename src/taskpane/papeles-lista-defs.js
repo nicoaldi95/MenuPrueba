@@ -1,6 +1,6 @@
 /*
  * AuditX — Definiciones de los papeles tipo «lista de verificación» (textos tomados de las hojas originales)
- * AA-04, AA-05-1, AA-05-2 y AA-09. Los demás (AA-06, AA-07) se agregan aquí con el mismo formato.
+ * AA-04, AA-05-1, AA-05-2, AA-06 y AA-09. El otro (AA-07) se agregan aquí con el mismo formato.
  */
 
 export const DEFS = {
@@ -475,7 +475,8 @@ export const DEFS = {
     "n": 12
    },
    "bandFinal": 87,
-   "final": "A88:G93"
+   "final": "A88:G93",
+   "descBanda": "I2"
   },
   "filasHoja": [
    {
@@ -1033,6 +1034,117 @@ export const DEFS = {
     "fila": 67,
     "seccion": "8. OTROS PROCEDIMIENTOS TRANSVERSALES",
     "texto": "Se revisa si las contingencias y provisiones reconocidas en los estados financieros del período anterior han sido adecuadamente reversadas, mantenidas o ajustadas en los saldos de apertura, de conformidad con las evidencias disponibles al inicio del período."
+   }
+  ],
+  "riesgoPorDefecto": "MEDIO"
+ },
+ "AA-06": {
+  "id": "AA-06",
+  "hoja": "AA-06 Consulta Bases de Datos",
+  "codigo": "M3-06 (propuesto)",
+  "observaciones": true,
+  "tituloHoja": "CONSULTA BASE DE DATOS",
+  "titulo": "AA-06 Consulta: Base de Datos",
+  "descripcion": "Este documento proporciona una estructura que guía al auditor en la verificación de listas de control (como OFAC, Interpol y antecedentes judiciales), la revisión de motores de búsqueda abiertos, redes sociales, y la recopilación de percepciones de terceros calificados. Con base en esta revisión, se debe emitir una conclusión fundamentada sobre el nivel de riesgo del cliente, la cual respalda la decisión profesional de aceptar o continuar con un encargo de auditoría.",
+  "objetivo": "Obtener información objetiva y verificable sobre el cliente, sus directivos y accionistas, mediante consultas a terceros, bases de datos públicas o especializadas, con el fin de sustentar adecuadamente la decisión de aceptación inicial o continuación del encargo de auditoría, en cumplimiento de las políticas de control de calidad establecidas por la firma.",
+  "alcance": "Este procedimiento aplica a todos los clientes potenciales o recurrentes que contraten servicios de auditoría de estados financieros. Su aplicación es obligatoria como parte de los procesos de evaluación previa a la aceptación o continuidad del cliente, y debe emplearse de forma complementaria a los cuestionarios AA-01 (clientes nuevos) y AA-02 (continuidad de clientes recurrentes).",
+  "instrucciones": [
+   "1. Leer y analizar detenidamente cada uno de los requerimientos incluidos en el Checklist, considerando su aplicabilidad al encargo de auditoría.",
+   "2. Para cada requerimiento, el auditor en la columna “RESPUESTA”, por medio de las listas desplegables podrá seleccionar una de las siguientes opciones:\n\n• SÍ: Si se ha verificado el cumplimiento del requerimiento.\n\n• NO: Si no se ha cumplido o existe un hallazgo que requiere acción.\n\n• N/A (No aplica): Cuando el requerimiento no sea relevante para el cliente o encargo específico.",
+   "3. Nivel de riesgo: Seleccione el nivel del riesgo según el estado del requerimiento. Si desea personalizar la escala, ingrese al botón de \"Información del proyecto\" ubicado en \"Monitoreo y control\"\n\n4. REF. de P/T (papeles de trabajo): Relacione los documentos o archivos donde se respalda la evaluación (por ejemplo: entrevistas, bases de datos, informes públicos).\n\n5. Hecho por y fecha: El equipo responsable debe registrar su nombre y la fecha de diligenciamiento de cada sección.",
+   "6. Comentarios adicionales: Utilice esta columna para explicar situaciones particulares, observaciones relevantes o justificaciones de respuestas “NO” o “N/A”."
+  ],
+  "preguntas": [
+   {
+    "q": "¿Por qué es importante consultar bases de datos externas antes de aceptar o continuar con un cliente?",
+    "a": "Porque permite identificar información relevante sobre el cliente, sus directivos o accionistas que pueda representar un riesgo legal, reputacional o ético. Estas consultas ayudan a evitar relaciones comerciales con personas incluidas en listas de sanciones, buscadas por autoridades, o con antecedentes que comprometan la integridad del auditor o la independencia profesional."
+   },
+   {
+    "q": "¿Cómo deben considerarse los resultados adversos identificados en estas consultas?",
+    "a": "Deben tratarse como alertas que requieren aclaración inmediata con el cliente o fuentes adicionales. Si los hallazgos no pueden resolverse satisfactoriamente o si son de alta gravedad (como vínculos con actividades ilícitas), deben conducir a una conclusión de riesgo alto y posiblemente a la no aceptación o terminación del encargo."
+   },
+   {
+    "q": "¿La información obtenida en redes sociales o búsquedas en internet es válida como evidencia?",
+    "a": "Sí, siempre que sea pertinente, verificable y documentada adecuadamente. Esta información puede aportar contexto sobre la reputación pública del cliente, sus prácticas comerciales o posibles conflictos. No sustituye a fuentes oficiales, pero complementa la evaluación de riesgo."
+   },
+   {
+    "q": "¿Qué rol juega el juicio profesional en la interpretación de los hallazgos?",
+    "a": "Es clave. El auditor debe ejercer un juicio informado para valorar si los hallazgos comprometen la integridad, la independencia o la reputación de la firma, y si existen amenazas no mitigables. Este juicio debe quedar respaldado en evidencia objetiva y en la adecuada documentación de los procedimientos realizados."
+   },
+   {
+    "q": "¿Se puede adaptar este documento a clientes de distintos sectores o tamaños?",
+    "a": "Sí. El documento está diseñado con flexibilidad para ser adaptado por materialidad, complejidad o riesgos específicos del cliente. Si bien debe completarse en todas las auditorías, algunos requerimientos pueden marcarse como “No aplica” siempre que exista una justificación técnica clara."
+   },
+   {
+    "q": "¿Puedo modificar el contenido del documento?",
+    "a": "Si, puede realizar cualquier tipo de modificación en el documento según usted lo desee teniendo en cuenta NO modificar el encabezado"
+   }
+  ],
+  "notaFinal": "Los puntos anteriores constituyen una guía mínima de aspectos a verificar. Cualquier verificación adicional fortalecerá la base para una conclusión responsable. La aceptación o renovación del cliente debe sustentarse en evidencia suficiente, confiable y documentada.",
+  "bandaFinal": "OBSERVACIONES FINALES",
+  "clasificacion": {
+   "pregunta": "Con base en el conocimiento obtenido durante las consultas realizadas y en los factores evaluados previamente, el cliente debe ser clasificado como:",
+   "opciones": [
+    "De alto riesgo",
+    "De riesgo moderado",
+    "De bajo riesgo"
+   ]
+  },
+  "declaraciones": [
+   "Estoy satisfecho con los resultados de las consultas realizadas a las bases de datos públicas, los cuales son favorables y satisfacen el objetivo del procedimiento.",
+   "En los casos en que se identificaron aspectos que pudieran indicar alguna situación adversa, se llevaron a cabo aclaraciones directamente con el personal clave del cliente.",
+   "A la fecha de la consulta, no tengo conocimiento de algún asunto que pudiera ser de exposición publica, sobre el cliente y sus directivos.",
+   "Estoy satisfecho de que se ha obtenido información suficiente para sustentar una decisión informada sobre la aceptación del encargo."
+  ],
+  "requerimientos": [
+   {
+    "n": 1,
+    "fila": 17,
+    "seccion": "PRELIMINARES",
+    "texto": "¿Se han completado de forma satisfactoria los procedimientos contenidos en los cuestionarios AA-01 y AA-02?"
+   },
+   {
+    "n": 2,
+    "fila": 26,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿El resultado de la consulta a las bases de datos, en su conjunto, respalda razonablemente una decisión afirmativa para aceptar al nuevo cliente o renovar la continuidad?\n\n(Nota: la consulta debe abarcar tanto a la entidad legal como a sus principales directivos y accionistas).",
+    "contexto": "Las siguientes bases de datos públicas deben ser consultadas como mínimo, y los resultados deben ser documentados en el archivo de auditoría:\na. Oficina de Control de Activos Extranjeros de Estados Unidos (Ofac)\nb. Listado de los más buscados de Interpol\nc. Antecedentes Judiciales: Policía Nacional  (Colombia)\nEn función del sector, la jurisdicción o el nivel de riesgo, la firma podrá complementar esta revisión con bases de datos privadas (con costo), según su política interna de aceptación y continuidad de clientes."
+   },
+   {
+    "n": 3,
+    "fila": 27,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Se ha obtenido información por parte de terceros independientes (por ejemplo, bancos, asesores legales, inversionistas o aseguradoras) que sustente una conclusión favorable respecto del cliente y su dirección?\n\nLos terceros a consultar pueden ser:\n\na. Bancos\nc. Asesores legales\nd. Inversionistas\ne. Asegurador\n\n⚠️ Si alguno de los resultados es adverso, debe reportarse al socio responsable. Aunque se intente aclarar con el cliente u otra fuente, el resultado negativo constituye una alerta roja o señal de riesgo alto."
+   },
+   {
+    "n": 4,
+    "fila": 30,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Se efectuó una consulta en fuentes abiertas (por ejemplo, internet, redes sociales, motores de búsqueda) sobre la entidad, sus directivos y sus accionistas?\n\nEl propósito es identificar noticias sobre el cliente, por cuanto más publico resulte el cliente y sus directivos, más noticias abundarán.\n\nIncluso, las redes sociales son portadoras de buena parte de la información, los perfiles de los directivos usualmente se encuentran disponibles al acceso del público en general.  Es importante obtener el nombre completo y el documento de identificación del individuo a consultar."
+   },
+   {
+    "n": 5,
+    "fila": 32,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Se ha recibido información relevante sobre el cliente, sus directivos o su entorno a través de terceros profesionales (auditores predecesores, contadores anteriores, colegas de otras firmas, etc.)?\n\nEn ocasiones, las compañías cubren una zona geográfica en donde se hacen conocidas por el entorno, usualmente tenemos colegas en diferentes lugares, no se debe descartar hacer las consultas a estos colegas, puede resultar de gran ayuda realizarlas."
+   },
+   {
+    "n": 6,
+    "fila": 33,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Se identifican riesgos relevantes relacionados con aspectos ambientales, sociales o de gobernanza (ESG), que pudieran comprometer la reputación o sostenibilidad del cliente a largo plazo?"
+   },
+   {
+    "n": 7,
+    "fila": 34,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Existen antecedentes del cliente sobre sanciones locales, inhabilidades contractuales o sanciones fiscales que puedan impedir legalmente la contratación del servicio de auditoría?"
+   },
+   {
+    "n": 8,
+    "fila": 35,
+    "seccion": "RESULTADOS DE LA CONSULTA A LAS BASES DE DATOS",
+    "texto": "¿Se han identificado relaciones, vínculos o situaciones que podrían constituir un conflicto de interés con otros clientes de la firma, personas clave del equipo o partes relacionadas?"
    }
   ],
   "riesgoPorDefecto": "MEDIO"

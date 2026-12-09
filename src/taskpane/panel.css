@@ -944,3 +944,5 @@ html[data-tema="oscuro"] .mk-simbolo { background: #1c2533; border-color: #3a465
 
 .pl-req-sec { font-size: 12px; margin: 12px 0 4px; color: var(--auditx-azul, #0F1A2C); }
 .pl-req-ctx { white-space: pre-line; margin: 6px 0 2px; font-style: italic; }
+.pl-decl { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; margin: 8px 0; }
+.pl-decl input { margin-top: 2px; }

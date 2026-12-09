@@ -281,6 +281,35 @@ export const montarLista = (id) => (c) => {
     return s;
   };
 
+  /* ---------- conclusión del socio (clasificación y declaraciones) ---------- */
+  const conclusionBloque = () => {
+    const s = sec("Conclusión del socio", "conclusion");
+    const d = papel.obtener();
+    s.append(el("p", "pl-req-t", def.clasificacion.pregunta));
+    const c = campo({ id: "pl-clasif", etiqueta: "Clasificación del cliente", tipo: "select", opciones: ["", ...def.clasificacion.opciones], valor: d.clasificacion });
+    c.ctrl.addEventListener("change", async () => {
+      poner(await papel.guardarConclusion({ clasificacion: c.valor() }, { por: por() }));
+      repintarResumen();
+    });
+    s.append(c.nodo);
+    const marcas = [];
+    def.declaraciones.forEach((t, i) => {
+      const fila = el("label", "pl-decl");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!d.decl[i];
+      cb.dataset.decl = i;
+      marcas.push(cb);
+      cb.addEventListener("change", async () => {
+        poner(await papel.guardarConclusion({ decl: marcas.map((x) => x.checked) }, { por: por() }));
+        repintarResumen();
+      });
+      fila.append(cb, el("span", null, t));
+      s.append(fila);
+    });
+    return s;
+  };
+
   /* ---------- observaciones finales ---------- */
   const finalBloque = () => {
     const s = sec("Observaciones finales", "final");
@@ -326,6 +355,7 @@ export const montarLista = (id) => (c) => {
     abajo.append(resumenBloque(), encargoBloque());
     if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
     if (def.requerimientos) abajo.append(guiaBloque(), requerimientosBloque());
+    if (def.clasificacion) abajo.append(conclusionBloque());
     if (def.maxDocs) abajo.append(documentosBloque());
     abajo.append(riesgosBloque());
     if (def.observaciones) abajo.append(finalBloque());
@@ -341,3 +371,4 @@ export const montarAA04 = montarLista("AA-04");
 export const montarAA09 = montarLista("AA-09");
 export const montarAA051 = montarLista("AA-05-1");
 export const montarAA052 = montarLista("AA-05-2");
+export const montarAA06 = montarLista("AA-06");

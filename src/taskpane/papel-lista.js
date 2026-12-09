@@ -66,6 +66,10 @@ export function evaluar(def, d) {
       if (!x.referencia.trim() || !x.nombre.trim()) bloqueos.push({ grupo: "Documentos", texto: "Al documento " + (i + 1) + " le falta la referencia o el nombre.", destino: { doc: i } });
     });
   }
+  if (def.clasificacion && !d.clasificacion) bloqueos.push({ grupo: "Conclusión", texto: "Falta clasificar al cliente (alto, moderado o bajo riesgo).", destino: { campo: "clasificacion" } });
+  (def.declaraciones || []).forEach((t, i) => {
+    if (!(d.decl || [])[i]) bloqueos.push({ grupo: "Conclusión", texto: "Falta confirmar la declaración " + (i + 1) + " del socio.", destino: { campo: "decl" + i } });
+  });
   if (d.riesgos.some((r) => !r.nivel)) avisos.push("Hay riesgos identificados sin nivel de riesgo.");
   return { bloqueos, avisos };
 }
@@ -89,6 +93,8 @@ function crearPapel(def) {
     sinOtros: false,
     riesgos: [],
     final: "",
+    clasificacion: "",
+    decl: (def.declaraciones || []).map(() => false),
     firma: null, // { por, fecha, hash, invalida? }
     historial: [],
     actualizado: "",
@@ -110,7 +116,7 @@ function crearPapel(def) {
   };
 
   /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
-  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final });
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl });
   async function hash(t) {
     const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
     if (c && typeof TextEncoder !== "undefined") {
@@ -129,7 +135,7 @@ function crearPapel(def) {
     const ev = evaluar(def, datos);
     if (!ev.bloqueos.length) return "completo";
     const r = resumen(def, datos);
-    return r.hechas || datos.final.trim() || datos.riesgos.length ? "borrador" : "sin-iniciar";
+    return r.hechas || datos.final.trim() || datos.riesgos.length || datos.clasificacion || datos.decl.some(Boolean) ? "borrador" : "sin-iniciar";
   }
   const nota = (accion, por) => {
     datos.historial.push({ accion, por: quien(por), fecha: new Date().toISOString() });
@@ -244,6 +250,24 @@ function crearPapel(def) {
     await cambio(por, "Se quitó un riesgo identificado.");
     return { ok: true };
   }
+  /* Conclusión del socio (AA-06): clasificación del cliente y declaraciones confirmadas. */
+  async function guardarConclusion(campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    const c = campos || {};
+    if ("clasificacion" in c) {
+      if (!def.clasificacion) return { ok: false, error: "Este papel no clasifica al cliente." };
+      if (c.clasificacion !== "" && !def.clasificacion.opciones.includes(c.clasificacion)) return { ok: false, error: "Elija una clasificación de la lista." };
+      datos.clasificacion = c.clasificacion;
+    }
+    if ("decl" in c) {
+      const n = (def.declaraciones || []).length;
+      if (!Array.isArray(c.decl) || c.decl.length !== n) return { ok: false, error: "Las declaraciones deben ser " + n + "." };
+      datos.decl = c.decl.map(Boolean);
+    }
+    await cambio(por, "Se editó la conclusión del socio.");
+    return { ok: true };
+  }
   async function guardarFinal(texto, { por } = {}) {
     const e = noActivo(por);
     if (e) return e;
@@ -292,6 +316,8 @@ function crearPapel(def) {
       ["docs", "riesgos", "historial"].forEach((k) => Array.isArray(g[k]) && (datos[k] = g[k]));
       datos.sinOtros = !!g.sinOtros;
       datos.final = typeof g.final === "string" ? g.final : "";
+      if (def.clasificacion && def.clasificacion.opciones.includes(g.clasificacion)) datos.clasificacion = g.clasificacion;
+      if (Array.isArray(g.decl) && g.decl.length === datos.decl.length) datos.decl = g.decl.map(Boolean);
       datos.firma = g.firma || null;
       datos.actualizado = g.actualizado || "";
     }
@@ -320,6 +346,7 @@ function crearPapel(def) {
     guardarRiesgo,
     quitarRiesgo,
     guardarFinal,
+    guardarConclusion,
     llevarAHoja,
     abrirHoja: () => abrirHoja(def),
     _reiniciar() {
