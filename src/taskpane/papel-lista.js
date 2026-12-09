@@ -1,0 +1,329 @@
+/*
+ * AuditX — Papeles tipo «lista de verificación» (AA-04 Acuerdo de los términos del encargo, AA-09 Otros requerimientos)
+ *
+ * En el original eran hojas de Excel que se llenaban a mano. Aquí el formulario vive dentro del complemento: las respuestas se
+ * guardan en el libro (igual que el flujo) y la hoja del papel se crea con la plantilla original y se llena desde el complemento
+ * («Llevar a la hoja»; también se actualiza sola al firmar). Todo cambio después de revisado o firmado devuelve el papel a elaboración.
+ *
+ * Es un motor: cada papel es una definición de papeles-lista-defs.js (textos de la hoja original). Para sumar otro papel parecido
+ * basta con agregar su definición. Eventos: «auditx:papel-lista-cambio» {id}  y  «auditx:estado-papel» {id, estado, avance}.
+ */
+
+import { crearAlmacen } from "./almacen.js";
+import flujo from "./flujo.js";
+import proyecto from "./proyecto.js";
+import { DEFS } from "./papeles-lista-defs.js";
+import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
+
+/* global document, window */
+
+export const NIVELES = ["MÍNIMO", "BAJO", "MEDIO", "ALTO", "CRÍTICO"]; // la escala del original («riesg»)
+export const TIPOS_RIESGO = ["Negocio", "Fraude", "Procesos"];
+export const FRECUENCIAS = ["Anual", "Mensual", "Trimestral", "Diario", "Por evento"];
+export const RESPUESTAS = ["SI", "NO", "N/A"];
+export const MAX_RIESGOS = 12; // filas 40–51 (AA-04) y 22–33 (AA-09) de la hoja original
+export const LARGOS = { texto: 300, comentario: 1000, final: 2000, riesgo: 500 };
+
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const fechaValida = (t) => {
+  if (!FECHA_ISO.test(t)) return false;
+  const [a, m, d] = t.split("-").map(Number);
+  const x = new Date(Date.UTC(a, m - 1, d));
+  return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d;
+};
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+const copia = (o) => JSON.parse(JSON.stringify(o));
+const txt = (v, max = LARGOS.texto) => String(v == null ? "" : v).trim().slice(0, max);
+const enLista = (v, lista) => (lista.includes(v) ? v : "");
+const activo = (por) => {
+  const p = flujo.persona(por);
+  return !!p && p.activo !== false;
+};
+const quien = (pid) => {
+  const p = flujo.persona(pid);
+  return p ? { id: p.id, nombre: p.nombre } : { id: pid || "", nombre: "Usuario desconocido" };
+};
+
+/* Pendientes para poder firmar (puro: recibe la definición y los datos). */
+export function evaluar(def, d) {
+  const bloqueos = [];
+  const avisos = [];
+  if (def.requerimientos) {
+    const sin = d.filas.filter((f) => !f.respuesta);
+    if (sin.length) bloqueos.push({ grupo: "Requerimientos", texto: "Falta responder " + (sin.length === 1 ? "el requerimiento " + sin[0].n : sin.length + " requerimientos (" + sin.slice(0, 6).map((f) => f.n).join(", ") + (sin.length > 6 ? "…" : "") + ")") + ".", destino: { n: sin[0].n } });
+    const noSin = d.filas.filter((f) => (f.respuesta === "NO" || f.respuesta === "N/A") && !f.comentario.trim());
+    if (noSin.length) avisos.push(noSin.length + " respuestas «NO» o «N/A» no tienen comentario que las justifique (requerimiento " + noSin.slice(0, 6).map((f) => f.n).join(", ") + ").");
+    const nos = d.filas.filter((f) => f.respuesta === "NO");
+    if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta «NO»: el socio debe evaluarlos antes de aceptar o continuar el encargo.");
+  }
+  if (def.maxDocs) {
+    if (!d.docs.length && !d.riesgos.length && !d.sinOtros) bloqueos.push({ grupo: "Documentos", texto: "Registre al menos un documento o un riesgo, o marque que no hay otros requerimientos.", destino: {} });
+    d.docs.forEach((x, i) => {
+      if (!x.referencia.trim() || !x.nombre.trim()) bloqueos.push({ grupo: "Documentos", texto: "Al documento " + (i + 1) + " le falta la referencia o el nombre.", destino: { doc: i } });
+    });
+  }
+  if (d.riesgos.some((r) => !r.nivel)) avisos.push("Hay riesgos identificados sin nivel de riesgo.");
+  return { bloqueos, avisos };
+}
+
+export function resumen(def, d) {
+  if (def.requerimientos) {
+    const por = { SI: 0, NO: 0, "N/A": 0, pendiente: 0 };
+    d.filas.forEach((f) => (por[f.respuesta || "pendiente"]++));
+    return { total: d.filas.length, hechas: d.filas.length - por.pendiente, por };
+  }
+  const n = d.docs.length + d.riesgos.length;
+  return { total: 1, hechas: n || d.sinOtros ? 1 : 0, por: { documentos: d.docs.length, riesgos: d.riesgos.length } };
+}
+
+function crearPapel(def) {
+  const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/lista-" + def.id.toLowerCase() + "/v1", claveLocal: "auditx.lista." + def.id.toLowerCase() + ".v1", raiz: "lista" });
+  const vacio = () => ({
+    version: 1,
+    filas: (def.requerimientos || []).map((r) => ({ n: r.n, respuesta: "", riesgo: def.riesgoPorDefecto || "MEDIO", refPT: "", comentario: "", hechoPor: "", fecha: "" })),
+    docs: [],
+    sinOtros: false,
+    riesgos: [],
+    final: "",
+    firma: null, // { por, fecha, hash, invalida? }
+    historial: [],
+    actualizado: "",
+  });
+  let datos = vacio();
+  let cargado = false;
+  let cola = Promise.resolve();
+
+  const avisar = () => {
+    document.dispatchEvent(new CustomEvent("auditx:papel-lista-cambio", { detail: { id: def.id } }));
+    const r = resumen(def, datos);
+    document.dispatchEvent(new CustomEvent("auditx:estado-papel", { detail: { id: def.id, estado: estadoPapel(), avance: r.total ? r.hechas / r.total : 0 } }));
+  };
+  const persistir = () => {
+    datos.actualizado = new Date().toISOString();
+    const x = copia(datos);
+    cola = cola.then(() => Almacen.guardar(x));
+    return cola;
+  };
+
+  /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final });
+  async function hash(t) {
+    const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
+    if (c && typeof TextEncoder !== "undefined") {
+      const b = await c.digest("SHA-256", new TextEncoder().encode(t));
+      return "sha256:" + Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 5381;
+    for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return "djb2:" + (h >>> 0).toString(16);
+  }
+  async function verificar() {
+    if (datos.firma) datos.firma.invalida = (await hash(contenido())) !== datos.firma.hash;
+  }
+  function estadoPapel() {
+    if (datos.firma) return datos.firma.invalida ? "invalida" : "firmado";
+    const ev = evaluar(def, datos);
+    if (!ev.bloqueos.length) return "completo";
+    const r = resumen(def, datos);
+    return r.hechas || datos.final.trim() || datos.riesgos.length ? "borrador" : "sin-iniciar";
+  }
+  const nota = (accion, por) => {
+    datos.historial.push({ accion, por: quien(por), fecha: new Date().toISOString() });
+    if (datos.historial.length > 50) datos.historial.shift();
+  };
+
+  /* Todo cambio: se guarda, se avisa al flujo (el papel vuelve a elaboración si estaba revisado o firmado) y se revisa la firma. */
+  async function cambio(por, resumenTexto) {
+    await verificar();
+    await persistir();
+    await flujo.registrarCambio(def.id, { por, resumen: resumenTexto });
+    avisar();
+  }
+  const noActivo = (por) => (activo(por) ? null : { ok: false, error: "Su usuario no está activo." });
+
+  /* ---------------------------------------------------------------- requerimientos (AA-04) */
+  async function responder(n, campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    const f = datos.filas.find((x) => x.n === n);
+    if (!f) return { ok: false, error: "Ese requerimiento no existe." };
+    const c = campos || {};
+    if ("respuesta" in c) {
+      if (c.respuesta !== "" && !RESPUESTAS.includes(c.respuesta)) return { ok: false, error: "La respuesta debe ser SI, NO o N/A." };
+      f.respuesta = c.respuesta;
+    }
+    if ("riesgo" in c) {
+      if (!NIVELES.includes(c.riesgo)) return { ok: false, error: "Elija un nivel de riesgo de la lista." };
+      f.riesgo = c.riesgo;
+    }
+    if ("refPT" in c) f.refPT = txt(c.refPT, 120);
+    if ("comentario" in c) f.comentario = txt(c.comentario, LARGOS.comentario);
+    // «Hecho por y fecha»: quien respondió o cambió por última vez
+    if (f.respuesta) {
+      f.hechoPor = quien(por).nombre;
+      f.fecha = hoyISO();
+    } else {
+      f.hechoPor = "";
+      f.fecha = "";
+    }
+    await cambio(por, "Se respondió el requerimiento " + n + ".");
+    return { ok: true, fila: copia(f) };
+  }
+
+  /* ---------------------------------------------------------------- documentos (AA-09) */
+  async function guardarDoc(indice, campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    if (!def.maxDocs) return { ok: false, error: "Este papel no lleva documentos." };
+    const c = campos || {};
+    const v = { referencia: txt(c.referencia, 60), nombre: txt(c.nombre, 200), anexo: txt(c.anexo, 500), fecha: txt(c.fecha, 10) };
+    if (!v.referencia) return { ok: false, error: "Escriba la referencia del documento." };
+    if (!v.nombre) return { ok: false, error: "Escriba el nombre del documento." };
+    if (v.fecha && !fechaValida(v.fecha)) return { ok: false, error: "La fecha del documento no es válida." };
+    if (indice == null || indice < 0) {
+      if (datos.docs.length >= def.maxDocs) return { ok: false, error: "Ya hay " + def.maxDocs + " documentos, que es el máximo de la hoja original." };
+      datos.docs.push(v);
+    } else {
+      if (!datos.docs[indice]) return { ok: false, error: "Ese documento no existe." };
+      datos.docs[indice] = v;
+    }
+    datos.sinOtros = false;
+    await cambio(por, "Se registró un documento.");
+    return { ok: true };
+  }
+  async function quitarDoc(indice, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    if (!datos.docs[indice]) return { ok: false, error: "Ese documento no existe." };
+    datos.docs.splice(indice, 1);
+    await cambio(por, "Se quitó un documento.");
+    return { ok: true };
+  }
+  async function marcarSinOtros(valor, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    if (valor && (datos.docs.length || datos.riesgos.length)) return { ok: false, error: "Hay documentos o riesgos registrados; quítelos primero." };
+    datos.sinOtros = !!valor;
+    await cambio(por, "Se indicó que no hay otros requerimientos.");
+    return { ok: true };
+  }
+
+  /* ---------------------------------------------------------------- riesgos identificados */
+  function validarRiesgo(c) {
+    const v = { descripcion: txt(c.descripcion, LARGOS.riesgo), tipo: enLista(c.tipo, TIPOS_RIESGO), nivel: enLista(c.nivel, NIVELES), control: txt(c.control, LARGOS.riesgo), frecuencia: enLista(c.frecuencia, FRECUENCIAS), refPT: txt(c.refPT, 120) };
+    if (!v.descripcion) return { error: "Escriba la descripción del riesgo." };
+    if (!v.tipo) return { error: "Elija el tipo de riesgo." };
+    if (!v.nivel) return { error: "Elija el nivel de riesgo." };
+    return { v };
+  }
+  async function guardarRiesgo(indice, campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    const { v, error } = validarRiesgo(campos || {});
+    if (error) return { ok: false, error };
+    if (indice == null || indice < 0) {
+      if (datos.riesgos.length >= MAX_RIESGOS) return { ok: false, error: "Ya hay " + MAX_RIESGOS + " riesgos, que es el máximo de la hoja original." };
+      datos.riesgos.push(v);
+    } else {
+      if (!datos.riesgos[indice]) return { ok: false, error: "Ese riesgo no existe." };
+      datos.riesgos[indice] = v;
+    }
+    datos.sinOtros = false;
+    await cambio(por, "Se registró un riesgo identificado.");
+    return { ok: true };
+  }
+  async function quitarRiesgo(indice, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    if (!datos.riesgos[indice]) return { ok: false, error: "Ese riesgo no existe." };
+    datos.riesgos.splice(indice, 1);
+    await cambio(por, "Se quitó un riesgo identificado.");
+    return { ok: true };
+  }
+  async function guardarFinal(texto, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    datos.final = txt(texto, LARGOS.final);
+    await cambio(por, "Se editaron las observaciones finales.");
+    return { ok: true };
+  }
+
+  /* ---------------------------------------------------------------- hoja de Excel */
+  const llevarAHoja = (opciones) => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones });
+  function responsables() {
+    const f = flujo.ficha(def.id);
+    const nom = (id) => {
+      const p = id && flujo.persona(id);
+      return p ? p.nombre : "";
+    };
+    return { prepara: nom(f.asignados.prepara), revisa: nom(f.asignados.revisa), supervisa: nom(f.asignados.supervisa), aprueba: nom(f.asignados.aprueba) };
+  }
+
+  /* ---------------------------------------------------------------- flujo */
+  async function alFlujo(e) {
+    const d = e.detail || {};
+    if (d.id !== def.id || !cargado) return;
+    if (d.accion === "firmar") {
+      datos.firma = { por: d.por && d.por.nombre, fecha: new Date().toISOString(), hash: await hash(contenido()) };
+      nota("firma", d.por && d.por.id);
+      await persistir();
+      llevarAHoja({ silencioso: true }); // la hoja firmada queda con lo último
+      avisar();
+    } else if (d.accion === "reabrir" || d.accion === "contenido-modificado") {
+      if (datos.firma) {
+        nota("reapertura", d.por && d.por.id);
+        datos.firma = null;
+        await persistir();
+        avisar();
+      }
+    }
+  }
+
+  async function cargar() {
+    if (cargado) return;
+    const g = await Almacen.cargar();
+    datos = vacio();
+    if (g && typeof g === "object") {
+      if (Array.isArray(g.filas)) datos.filas.forEach((f) => Object.assign(f, g.filas.find((x) => x && x.n === f.n) || {}));
+      ["docs", "riesgos", "historial"].forEach((k) => Array.isArray(g[k]) && (datos[k] = g[k]));
+      datos.sinOtros = !!g.sinOtros;
+      datos.final = typeof g.final === "string" ? g.final : "";
+      datos.firma = g.firma || null;
+      datos.actualizado = g.actualizado || "";
+    }
+    await verificar();
+    cargado = true;
+    document.addEventListener("auditx:flujo-cambio", alFlujo);
+    flujo.registrarBloqueo((id, accion) => {
+      if (id !== def.id || accion !== "firmar") return null;
+      const n = evaluar(def, datos).bloqueos.length;
+      return n ? "El papel tiene " + n + (n === 1 ? " pendiente." : " pendientes.") + " Ábralo y complételos antes de firmar." : null;
+    });
+    avisar();
+  }
+
+  return {
+    def,
+    cargar,
+    obtener: () => copia(datos),
+    evaluar: () => evaluar(def, datos),
+    resumen: () => resumen(def, datos),
+    estado: estadoPapel,
+    responder,
+    guardarDoc,
+    quitarDoc,
+    marcarSinOtros,
+    guardarRiesgo,
+    quitarRiesgo,
+    guardarFinal,
+    llevarAHoja,
+    abrirHoja: () => abrirHoja(def),
+    _reiniciar() {
+      datos = vacio();
+    },
+  };
+}
+
+export const PAPELES = Object.fromEntries(Object.values(DEFS).map((d) => [d.id, crearPapel(d)]));
+export const cargarListas = () => Promise.all(Object.values(PAPELES).map((p) => p.cargar()));
+export default PAPELES;

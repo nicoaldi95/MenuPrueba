@@ -40,6 +40,7 @@ import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
 import { montarMarcas } from "./vista-marcas.js";
 import { montarAdjuntar } from "./vista-adjuntos.js";
 import { montarSumariasAgregar, montarSumariasConfig } from "./vista-sumarias.js";
+import { montarAA04, montarAA09 } from "./vista-papel-lista.js";
 
 /* global document, window */
 
@@ -496,5 +497,7 @@ export const VISTAS = {
   "AA-01": montarAA01,
   "AA-02": montarAA02,
   "AA-03": montarAA03,
-  ...Object.fromEntries(["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-09"].map((id) => [id, montarPapelHoja(id)])),
+  "AA-04": montarAA04,
+  "AA-09": montarAA09,
+  ...Object.fromEntries(["AA-05-1", "AA-05-2", "AA-06", "AA-07"].map((id) => [id, montarPapelHoja(id)])),
 };

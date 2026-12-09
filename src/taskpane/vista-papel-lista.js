@@ -1,0 +1,334 @@
+/*
+ * AuditX — Vista de los papeles tipo «lista de verificación» (AA-04 Acuerdo de los términos del encargo, AA-09 Otros requerimientos)
+ * Arriba la ficha del flujo (elabora, revisa, firma); debajo, el formulario del papel. La hoja de Excel se crea con la plantilla
+ * original y se llena desde aquí.
+ */
+
+import flujo, { ESTADO } from "./flujo.js";
+import proyecto from "./proyecto.js";
+import { montarFicha } from "./flujo-ficha.js";
+import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, RESPUESTAS, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
+import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+
+/* global document */
+
+const fmt = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split("-").reverse().join("/") : iso || "");
+const TEXTOS_ESTADO = { "sin-iniciar": "Sin iniciar", borrador: "En borrador", completo: "Completo, sin firmar", firmado: "Firmado", invalida: "Firma sin efecto" };
+
+export const montarLista = (id) => (c) => {
+  const papel = PAPELES[id];
+  const def = papel.def;
+  c.textContent = "";
+  const arriba = el("div");
+  const abajo = el("div", "pl");
+  c.append(arriba, abajo);
+  const ficha = montarFicha(arriba, id, { simularContenido: false });
+  const f = { aviso: null, editRiesgo: null, editDoc: null, pregunta: "" };
+  const yo = () => flujo.usuarioActual();
+  const por = () => (yo() ? yo().id : "");
+
+  const sec = (titulo, nombre) => {
+    const s = el("section", "fm-tarjeta");
+    s.dataset.seccion = nombre;
+    s.append(el("strong", "fm-tarjeta-t", titulo));
+    return s;
+  };
+  const detalle = (titulo, cuerpo) => {
+    const d = el("details", "pl-det");
+    d.append(el("summary", null, titulo));
+    String(cuerpo)
+      .split(/\n\n+/)
+      .forEach((p) => d.append(el("p", "fm-ayuda", p)));
+    return d;
+  };
+  const boton = (txt, accion, sec = false) => {
+    const b = el("button", "fl-btn" + (sec ? " fl-btn-sec" : ""), txt);
+    b.type = "button";
+    b.dataset.accion = accion;
+    return b;
+  };
+  const poner = (r, okTexto) => {
+    f.aviso = r.ok ? (okTexto ? { texto: okTexto, tipo: "ok" } : null) : { texto: r.error || "No se pudo guardar.", tipo: "error" };
+  };
+
+  /* ---------- resumen ---------- */
+  const resumenBloque = () => {
+    const s = sec("Estado del papel", "resumen");
+    const est = papel.estado();
+    const chip = el("span", "pl-chip", TEXTOS_ESTADO[est]);
+    chip.dataset.estado = est;
+    const r = papel.resumen();
+    const pct = r.total ? Math.round((r.hechas / r.total) * 100) : 0;
+    const barra = el("div", "pl-barra");
+    const relleno = el("div", "pl-relleno");
+    relleno.style.width = pct + "%";
+    barra.append(relleno);
+    const linea = el("p", "fm-ayuda");
+    if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · SI " + r.por.SI + " · NO " + r.por.NO + " · N/A " + r.por["N/A"];
+    else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
+    s.append(chip, barra, linea);
+    const ev = papel.evaluar();
+    if (ev.bloqueos.length) {
+      const d = el("details", "pl-det");
+      d.dataset.zona = "pendientes";
+      d.append(el("summary", null, "Pendientes para firmar (" + ev.bloqueos.length + ")"));
+      ev.bloqueos.forEach((b) => d.append(el("p", "fm-ayuda", "• " + b.texto)));
+      s.append(d);
+    }
+    ev.avisos.forEach((a) => s.append(mensaje(a, "aviso")));
+    const fl = flujo.ficha(id);
+    if ([ESTADO.REVISION, ESTADO.REVISADO, ESTADO.FIRMADO].includes(fl.estado)) s.append(el("p", "fm-ayuda", "Si modifica el papel, la revisión y la firma quedan sin efecto y vuelve a elaboración."));
+    return s;
+  };
+  const repintarResumen = () => {
+    const z = abajo.querySelector("[data-seccion=resumen]");
+    if (z) z.replaceWith(resumenBloque());
+  };
+
+  /* ---------- encargo ---------- */
+  const encargoBloque = () => {
+    const e = proyecto.encabezado();
+    const s = sec("Datos del encargo", "encargo");
+    s.append(el("p", "fm-ayuda", (e.entidad || "Sin entidad") + (e.nit ? " · ID. " + e.nit : "") + (e.desde ? " · Período del " + fmt(e.desde) + " al " + fmt(e.hasta) : "")));
+    if (!e.entidad) s.append(el("p", "fm-ayuda", "Complete la entidad y el período en «Información del proyecto»; salen en el encabezado de la hoja."));
+    return s;
+  };
+
+  /* ---------- AA-04: lectura, modelos, preguntas ---------- */
+  const guiaBloque = () => {
+    const s = sec("Objetivo y alcance", "guia");
+    s.append(detalle("Objetivo", def.objetivo), detalle("Alcance", def.alcance), detalle("Descripción del papel", def.descripcion), detalle("Instrucciones de uso", def.instrucciones.join("\n\n")));
+    const l = el("div", "pl-enlaces");
+    l.append(el("span", "fm-ayuda", "Modelos:"));
+    def.enlaces.forEach((x) => {
+      const a = el("a", "fm-enlace", x.texto);
+      a.href = x.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      l.append(a);
+    });
+    s.append(l);
+    const q = campo({ id: "pl-pregunta", etiqueta: "Preguntas frecuentes", tipo: "select", opciones: ["Elija una pregunta…", ...def.preguntas.map((p) => p.q)], valor: f.pregunta || "Elija una pregunta…" });
+    const resp = el("p", "fm-ayuda");
+    resp.dataset.zona = "respuesta-pregunta";
+    const mostrar = () => {
+      const p = def.preguntas.find((x) => x.q === q.valor());
+      f.pregunta = p ? p.q : "";
+      resp.textContent = p ? p.a : "";
+    };
+    q.ctrl.addEventListener("change", mostrar);
+    mostrar();
+    s.append(q.nodo, resp);
+    return s;
+  };
+
+  /* ---------- AA-04: requerimientos ---------- */
+  const requerimientosBloque = () => {
+    const s = sec("Requerimientos", "requerimientos");
+    const d = papel.obtener();
+    def.requerimientos.forEach((r) => {
+      const fila = d.filas.find((x) => x.n === r.n);
+      const t = el("div", "pl-req");
+      t.dataset.req = r.n;
+      t.dataset.respuesta = fila.respuesta || "";
+      t.append(el("p", "pl-req-t", r.n + ". " + r.texto));
+      const guardar = async (campos) => {
+        const x = await papel.responder(r.n, campos, { por: por() });
+        if (!x.ok) {
+          poner(x);
+          return pintar();
+        }
+        t.dataset.respuesta = x.fila.respuesta || "";
+        pie.textContent = x.fila.hechoPor ? "Hecho por " + x.fila.hechoPor + " · " + fmt(x.fila.fecha) : "";
+        f.aviso = null;
+        repintarResumen();
+      };
+      const resp = campo({ id: "pl-resp-" + r.n, etiqueta: "Respuesta", tipo: "select", opciones: ["", ...RESPUESTAS], valor: fila.respuesta });
+      const rie = campo({ id: "pl-riesgo-" + r.n, etiqueta: "Riesgo", tipo: "select", opciones: NIVELES, valor: fila.riesgo });
+      const ref = campo({ id: "pl-ref-" + r.n, etiqueta: "Ref. de P/T", valor: fila.refPT });
+      const com = campo({ id: "pl-com-" + r.n, etiqueta: "Comentarios", tipo: "textarea", valor: fila.comentario });
+      com.ctrl.maxLength = LARGOS.comentario;
+      resp.ctrl.addEventListener("change", () => guardar({ respuesta: resp.valor() }));
+      rie.ctrl.addEventListener("change", () => guardar({ riesgo: rie.valor() }));
+      ref.ctrl.addEventListener("change", () => guardar({ refPT: ref.valor() }));
+      com.ctrl.addEventListener("change", () => guardar({ comentario: com.valor() }));
+      const pie = el("p", "fm-ayuda", fila.hechoPor ? "Hecho por " + fila.hechoPor + " · " + fmt(fila.fecha) : "");
+      t.append(resp.nodo, rie.nodo, ref.nodo, com.nodo, pie);
+      s.append(t);
+    });
+    s.append(el("p", "fm-ayuda", def.notaFinal));
+    return s;
+  };
+
+  /* ---------- AA-09: documentos ---------- */
+  const documentosBloque = () => {
+    const s = sec("Documentos", "documentos");
+    const d = papel.obtener();
+    s.append(el("p", "fm-ayuda", def.descripcion));
+    d.docs.forEach((x, i) => {
+      const t = el("div", "pl-doc");
+      t.dataset.doc = i;
+      t.append(el("strong", null, x.referencia + " · " + x.nombre), el("span", "fm-ayuda", (x.anexo ? "Anexo: " + x.anexo + " · " : "") + (x.fecha ? fmt(x.fecha) : "sin fecha")));
+      const ed = boton("Cambiar", "doc-editar", true);
+      ed.addEventListener("click", () => {
+        f.editDoc = i;
+        pintar();
+      });
+      const q = boton("Quitar", "doc-quitar", true);
+      q.addEventListener("click", async () => {
+        poner(await papel.quitarDoc(i, { por: por() }));
+        pintar();
+      });
+      t.append(ed, q);
+      s.append(t);
+    });
+    if (f.editDoc != null || d.docs.length < def.maxDocs) {
+      const prev = f.editDoc != null && f.editDoc >= 0 ? d.docs[f.editDoc] : { referencia: "", nombre: "", anexo: "", fecha: "" };
+      const form = el("div", "pl-form");
+      form.dataset.seccion = "form-doc";
+      const r = campo({ id: "pl-doc-ref", etiqueta: "Referencia *", valor: prev.referencia });
+      const n = campo({ id: "pl-doc-nombre", etiqueta: "Nombre del documento *", valor: prev.nombre });
+      const a = campo({ id: "pl-doc-anexo", etiqueta: "Documento anexo (nombre o enlace)", valor: prev.anexo });
+      const fe = campo({ id: "pl-doc-fecha", etiqueta: "Fecha", tipo: "date", valor: prev.fecha });
+      const g = boton(f.editDoc != null ? "Guardar el cambio" : "Agregar el documento", "doc-guardar");
+      g.addEventListener("click", async () => {
+        const x = await papel.guardarDoc(f.editDoc != null ? f.editDoc : -1, { referencia: r.valor(), nombre: n.valor(), anexo: a.valor(), fecha: fe.valor() }, { por: por() });
+        poner(x, "Documento guardado.");
+        if (x.ok) f.editDoc = null;
+        pintar();
+      });
+      form.append(r.nodo, n.nodo, a.nodo, fe.nodo, g);
+      if (f.editDoc != null) {
+        const x = boton("Cancelar", "doc-cancelar", true);
+        x.addEventListener("click", () => {
+          f.editDoc = null;
+          pintar();
+        });
+        form.append(x);
+      }
+      s.append(form);
+    } else s.append(el("p", "fm-ayuda", "Ya hay " + def.maxDocs + " documentos, que es el máximo de la hoja original."));
+    const sin = el("label", "fm-check");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.dataset.campo = "pl-sin-otros";
+    cb.checked = d.sinOtros;
+    cb.addEventListener("change", async () => {
+      poner(await papel.marcarSinOtros(cb.checked, { por: por() }));
+      pintar();
+    });
+    sin.append(cb, el("span", null, "No hay otros requerimientos para este encargo"));
+    s.append(sin);
+    return s;
+  };
+
+  /* ---------- riesgos identificados ---------- */
+  const riesgosBloque = () => {
+    const s = sec("Riesgos identificados", "riesgos");
+    const d = papel.obtener();
+    d.riesgos.forEach((x, i) => {
+      const t = el("div", "pl-doc");
+      t.dataset.riesgo = i;
+      t.append(el("strong", null, x.nivel + " · " + x.tipo), el("span", "fm-ayuda", x.descripcion + (x.control ? " — Control: " + x.control + (x.frecuencia ? " (" + x.frecuencia + ")" : "") : "") + (x.refPT ? " · Ref. " + x.refPT : "")));
+      const ed = boton("Cambiar", "riesgo-editar", true);
+      ed.addEventListener("click", () => {
+        f.editRiesgo = i;
+        pintar();
+      });
+      const q = boton("Quitar", "riesgo-quitar", true);
+      q.addEventListener("click", async () => {
+        poner(await papel.quitarRiesgo(i, { por: por() }));
+        pintar();
+      });
+      t.append(ed, q);
+      s.append(t);
+    });
+    if (f.editRiesgo != null || d.riesgos.length < MAX_RIESGOS) {
+      const prev = f.editRiesgo != null && f.editRiesgo >= 0 ? d.riesgos[f.editRiesgo] : { descripcion: "", tipo: "", nivel: "", control: "", frecuencia: "", refPT: "" };
+      const form = el("div", "pl-form");
+      form.dataset.seccion = "form-riesgo";
+      const de = campo({ id: "pl-r-desc", etiqueta: "Descripción del riesgo *", tipo: "textarea", valor: prev.descripcion });
+      const ti = campo({ id: "pl-r-tipo", etiqueta: "Tipo de riesgo *", tipo: "select", opciones: ["", ...TIPOS_RIESGO], valor: prev.tipo });
+      const ni = campo({ id: "pl-r-nivel", etiqueta: "Nivel de riesgo *", tipo: "select", opciones: ["", ...NIVELES], valor: prev.nivel });
+      const co = campo({ id: "pl-r-control", etiqueta: "Control identificado", tipo: "textarea", valor: prev.control });
+      const fr = campo({ id: "pl-r-frec", etiqueta: "Frecuencia del control", tipo: "select", opciones: ["", ...FRECUENCIAS], valor: prev.frecuencia });
+      const rf = campo({ id: "pl-r-ref", etiqueta: "Ref. PT", valor: prev.refPT });
+      const g = boton(f.editRiesgo != null ? "Guardar el cambio" : "Agregar el riesgo", "riesgo-guardar");
+      g.addEventListener("click", async () => {
+        const x = await papel.guardarRiesgo(f.editRiesgo != null ? f.editRiesgo : -1, { descripcion: de.valor(), tipo: ti.valor(), nivel: ni.valor(), control: co.valor(), frecuencia: fr.valor(), refPT: rf.valor() }, { por: por() });
+        poner(x, "Riesgo guardado.");
+        if (x.ok) f.editRiesgo = null;
+        pintar();
+      });
+      form.append(de.nodo, ti.nodo, ni.nodo, co.nodo, fr.nodo, rf.nodo, g);
+      if (f.editRiesgo != null) {
+        const x = boton("Cancelar", "riesgo-cancelar", true);
+        x.addEventListener("click", () => {
+          f.editRiesgo = null;
+          pintar();
+        });
+        form.append(x);
+      }
+      s.append(form);
+    } else s.append(el("p", "fm-ayuda", "Ya hay " + MAX_RIESGOS + " riesgos, que es el máximo de la hoja original."));
+    return s;
+  };
+
+  /* ---------- observaciones finales ---------- */
+  const finalBloque = () => {
+    const s = sec("Observaciones finales", "final");
+    const t = campo({ id: "pl-final", etiqueta: "Observaciones finales", tipo: "textarea", valor: papel.obtener().final });
+    t.ctrl.rows = 4;
+    t.ctrl.maxLength = LARGOS.final;
+    t.ctrl.addEventListener("change", async () => {
+      poner(await papel.guardarFinal(t.valor(), { por: por() }));
+      repintarResumen();
+    });
+    s.append(t.nodo);
+    return s;
+  };
+
+  /* ---------- hoja de Excel ---------- */
+  const hojaBloque = () => {
+    const s = sec("Hoja de Excel «" + def.hoja + "»", "hoja");
+    s.append(el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay aquí. También se actualiza sola al firmar. Si cambió la hoja a mano, al llevar de nuevo se reemplaza con lo del complemento."));
+    const aviso = el("div");
+    const ll = boton("Llevar a la hoja", "llevar-hoja");
+    ll.addEventListener("click", async () => {
+      ll.disabled = true;
+      const r = await papel.llevarAHoja();
+      ll.disabled = false;
+      aviso.textContent = "";
+      aviso.append(r.ok ? mensaje((r.creada ? "Se creó la hoja «" + def.hoja + "» con su plantilla. " : "") + "Hoja actualizada.", "ok") : mensaje(r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir la hoja: " + (r.error || r.motivo), r.motivo === "fuera-de-excel" ? "aviso" : "error"));
+    });
+    const ab = boton("Abrir la hoja", "abrir-hoja", true);
+    ab.addEventListener("click", async () => {
+      const r = await papel.abrirHoja();
+      aviso.textContent = "";
+      aviso.append(r.ok ? mensaje("Hoja abierta.", "ok") : mensaje(r.motivo === "no-existe" ? "La hoja todavía no existe: pulse «Llevar a la hoja»." : r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo abrir la hoja.", "aviso"));
+    });
+    const fila = el("div", "fm-acciones");
+    fila.append(ll, ab);
+    s.append(fila, aviso);
+    return s;
+  };
+
+  const pintar = () => {
+    abajo.textContent = "";
+    abajo.append(selectorUsuario());
+    abajo.append(resumenBloque(), encargoBloque());
+    if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
+    if (def.requerimientos) abajo.append(guiaBloque(), requerimientosBloque());
+    if (def.maxDocs) abajo.append(documentosBloque());
+    abajo.append(riesgosBloque());
+    if (def.observaciones) abajo.append(finalBloque());
+    abajo.append(hojaBloque());
+  };
+
+  const h = enCambios(abajo, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:proyecto-cambio", "auditx:flujo-cambio"]);
+  papel.cargar().then(pintar);
+  return { destruir: () => (ficha.destruir && ficha.destruir(), h.destruir()) };
+};
+
+export const montarAA04 = montarLista("AA-04");
+export const montarAA09 = montarLista("AA-09");

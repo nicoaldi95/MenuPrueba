@@ -35,6 +35,7 @@ import biblioteca from "./biblioteca.js";
 import riesgos from "./riesgos.js";
 import hallazgos from "./hallazgos.js";
 import marcas from "./marcas.js";
+import listas, { cargarListas } from "./papel-lista.js";
 import informes from "./informes.js";
 import firmasHoja from "./firmas-hoja.js";
 import actualizarPT from "./actualizar-pt.js";
@@ -499,6 +500,7 @@ export async function iniciarPanel() {
   window.AuditX.riesgos = riesgos;
   window.AuditX.hallazgos = hallazgos;
   window.AuditX.marcas = marcas;
+  window.AuditX.listas = listas;
   window.AuditX.informes = informes;
   window.AuditX.firmasHoja = firmasHoja;
   window.AuditX.actualizarPT = actualizarPT;
@@ -529,6 +531,7 @@ export async function iniciarPanel() {
     await comentarios.iniciar();
     await aa01.cargar();
     await cargarCuestionarios();
+    await cargarListas();
     await alertas.iniciar();
     hojaTI.vigilar();
   } catch (err) {
