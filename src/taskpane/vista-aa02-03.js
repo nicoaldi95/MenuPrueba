@@ -7,6 +7,7 @@ import { montarFicha } from "./flujo-ficha.js";
 import aa02 from "./aa02.js";
 import aa03 from "./aa03.js";
 import { llevarAHojaAA02, abrirHojaAA02, HOJA_AA02 } from "./aa02-hoja.js";
+import { llevarAHojaAA03, abrirHojaAA03, HOJA_AA03 } from "./aa03-hoja.js";
 import { bloqueHoja } from "./bloque-hoja.js";
 import { el } from "./ui.js";
 
@@ -26,6 +27,6 @@ const fabrica = (id, modulo, hoja) => (c) => {
 };
 
 export const montarAA02 = fabrica("AA-02", aa02, { hoja: HOJA_AA02, llevar: llevarAHojaAA02, abrir: abrirHojaAA02 });
-export const montarAA03 = fabrica("AA-03", aa03, null);
+export const montarAA03 = fabrica("AA-03", aa03, { hoja: HOJA_AA03, llevar: llevarAHojaAA03, abrir: abrirHojaAA03 });
 export const cargarCuestionarios = () => Promise.all([aa02.cargar(), aa03.cargar()]);
 export { aa02, aa03 };
