@@ -22,6 +22,8 @@ import { PAQUETES, AJUSTES, RETIRADOS } from "./botones.config.js";
 import flujo from "./flujo.js";
 import { iniciarTema } from "./tema.js";
 import hojaTI from "./hoja-ti.js";
+import tiempo from "./tiempo.js";
+import sincronia from "./sincronia.js";
 import { montarFicha } from "./flujo-ficha.js";
 import proyecto from "./proyecto.js";
 import nombres from "./nombres.js";
@@ -498,6 +500,8 @@ export async function iniciarPanel() {
   window.AuditX.logo = logo;
   window.AuditX.tareas = tareas;
   window.AuditX.comunicaciones = comunicaciones;
+  window.AuditX.tiempo = tiempo;
+  window.AuditX.sincronia = sincronia;
   window.AuditX.docsCliente = docsCliente;
   window.AuditX.sumarias = sumarias;
   window.AuditX.adjuntos = adjuntos;
@@ -525,6 +529,7 @@ export async function iniciarPanel() {
     await demo.iniciar();
     await tareas.iniciar();
     await comunicaciones.iniciar();
+    await tiempo.iniciar();
     await docsCliente.iniciar();
     await sumarias.iniciar();
     await adjuntos.iniciar();
@@ -544,6 +549,7 @@ export async function iniciarPanel() {
     await cargarListas();
     await alertas.iniciar();
     hojaTI.vigilar();
+    tiempo.vigilar().catch(() => {});
   } catch (err) {
     console.error("AuditX: no se pudo iniciar el flujo", err);
     avisar("No se pudo leer el flujo de trabajo del libro. Revise la consola.", "error");

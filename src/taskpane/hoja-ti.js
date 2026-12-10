@@ -13,6 +13,8 @@
 
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
+import { leerHojaTI } from "./tiempo-hoja.js";
+import sincronia from "./sincronia.js";
 
 /* global Excel, document */
 
@@ -266,6 +268,10 @@ export async function abrirOCrear() {
       h.activate();
       await ctx.sync();
     });
+    if (creada) {
+      document.dispatchEvent(new CustomEvent("auditx:ti-hoja-escrita"));
+      sincronia.vigilar().catch(() => {});
+    }
     return { ok: true, creada, aviso };
   } catch (e) {
     console.error("AuditX: no se pudo crear/abrir la hoja TI", e);
@@ -314,11 +320,79 @@ export async function sincronizar() {
       }
       await ctx.sync();
     });
+    if (existe && agregados > 0) document.dispatchEvent(new CustomEvent("auditx:ti-hoja-escrita"));
     return existe ? { ok: true, agregados, sinLugar } : { ok: false, motivo: "no-existe" };
   } catch (e) {
     console.error("AuditX: no se pudo sincronizar la hoja TI", e);
     return { ok: false, motivo: "error" };
   }
+}
+
+
+/* ---- Lectura y escritura de lo que el equipo registra (horas por mes, presupuesto, actividades) ---- */
+
+/* Lee los auditores (A13:Y22) y las actividades (A25:H166). { ok, datos, avisos } o { ok:false, motivo }. */
+export async function leerHoja() {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  let existe = true;
+  let usuarios = [];
+  let actividades = [];
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    await ctx.sync();
+    if (h.isNullObject) {
+      existe = false;
+      return;
+    }
+    const ru = h.getRange("A" + FILA_USUARIOS + ":Y" + (FILA_USUARIOS + MAX_USUARIOS - 1));
+    const ra = h.getRange("A" + FILA_ACT_1 + ":H" + FILA_ACT_N);
+    ru.load("values");
+    ra.load("values");
+    await ctx.sync();
+    usuarios = ru.values;
+    actividades = ra.values;
+  });
+  if (!existe) return { ok: false, motivo: "no-existe" };
+  const r = leerHojaTI(usuarios, actividades);
+  return { ok: true, datos: r.datos, avisos: r.avisos };
+}
+
+/* Horas por mes (I:T) y presupuesto (X) de los auditores indicados: [{ fila, meses, presupuesto }]. */
+export async function escribirUsuarios(lista) {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  let existe = true;
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    await ctx.sync();
+    if (h.isNullObject) {
+      existe = false;
+      return;
+    }
+    lista.forEach((u) => {
+      h.getRange("I" + u.fila + ":T" + u.fila).values = [u.meses];
+      h.getRange("X" + u.fila).values = [[u.presupuesto]];
+    });
+    await ctx.sync();
+  });
+  return existe ? { ok: true } : { ok: false, motivo: "no-existe" };
+}
+
+/* Una fila del registro de actividades: { fila, b, e, f, g }. */
+export async function escribirActividad(x) {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  let existe = true;
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    await ctx.sync();
+    if (h.isNullObject) {
+      existe = false;
+      return;
+    }
+    h.getRange("B" + x.fila).values = [[x.b]];
+    h.getRange("E" + x.fila + ":G" + x.fila).values = [[x.e, x.f, x.g]];
+    await ctx.sync();
+  });
+  return existe ? { ok: true } : { ok: false, motivo: "no-existe" };
 }
 
 /* Si la hoja ya existe, mantiene el encabezado al día cuando cambia el flujo o el proyecto. */
@@ -337,4 +411,4 @@ export function vigilar() {
   ["auditx:flujo-cambio", "auditx:proyecto-cambio"].forEach((ev) => document.addEventListener(ev, pedir));
 }
 
-export default { HOJA_TI, abrirOCrear, sincronizar, existeHoja, vigilar, codigosUsuarios, datosEncabezado };
+export default { HOJA_TI, abrirOCrear, sincronizar, existeHoja, vigilar, codigosUsuarios, datosEncabezado, leerHoja, escribirUsuarios, escribirActividad };
