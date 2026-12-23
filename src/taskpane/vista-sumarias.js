@@ -323,6 +323,8 @@ export function montarSumariasConfig(c) {
         pintarCarga();
         pintarAsignar();
         pintarResumen();
+        const zb0 = c.querySelector("[data-seccion=borrar]");
+        if (zb0) zb0.replaceWith(armarBorrar()); // para que el corte recién cargado aparezca en «Borrar»
         const z2 = zona("carga").querySelector("[data-zona-aviso]");
         if (z2) ponerAviso(z2, partes.join(" "), r.faltantes || r.sinSumaria ? "aviso" : "ok");
       });
@@ -557,61 +559,65 @@ export function montarSumariasConfig(c) {
     c.append(bh);
 
     /* ---------- borrar ---------- */
-    const bb = bloque("Borrar un balance cargado", "borrar");
-    bb.append(el("p", "fm-ayuda", "Quita el balance de un corte (y vacía su columna en las hojas «Sum»). Si borra todos, vuelve a poder cambiar el nivel."));
-    const cargadosB = sumarias.estado().cortes.filter((k) => k.cargado);
-    if (!cargadosB.length) {
-      bb.append(el("p", "fl-vacio", "No hay balances cargados."));
-    } else {
-      if (!cargadosB.some((k) => k.id === f.borrar)) f.borrar = cargadosB[0].id;
-      const sel = campo({ id: "su-borrar-corte", etiqueta: "Corte a borrar", tipo: "select", opciones: cargadosB.map((k) => k.etiqueta), valor: cargadosB.find((k) => k.id === f.borrar).etiqueta });
-      sel.ctrl.addEventListener("change", () => {
-        f.borrar = cargadosB.find((k) => k.etiqueta === sel.valor()).id;
-        f.confirmarBorrar = false;
-        pintar();
-      });
-      bb.append(sel.nodo);
-      if (!f.confirmarBorrar) {
-        const pedir = boton("Borrar este corte", "borrar-pedir");
-        pedir.addEventListener("click", () => {
-          f.confirmarBorrar = true;
-          pintar();
-        });
-        bb.append(pedir);
+    // se arma aparte porque hay que rehacerlo al cargar un balance
+    function armarBorrar() {
+      const bb = bloque("Borrar un balance cargado", "borrar");
+      bb.append(el("p", "fm-ayuda", "Quita el balance de un corte (y vacía su columna en las hojas «Sum»). Si borra todos, vuelve a poder cambiar el nivel."));
+      const cargadosB = sumarias.estado().cortes.filter((k) => k.cargado);
+      if (!cargadosB.length) {
+        bb.append(el("p", "fl-vacio", "No hay balances cargados."));
       } else {
-        const k = cargadosB.find((x) => x.id === f.borrar);
-        bb.append(mensaje("Se borrarán las " + k.cuentas + " cuentas del corte «" + k.corta + "» y su columna en las hojas «Sum». Esto no se puede deshacer.", "aviso"));
-        const ok = boton("Sí, borrar", "borrar-confirmar", false);
-        const no = boton("Cancelar", "borrar-cancelar");
-        no.addEventListener("click", () => {
+        if (!cargadosB.some((k) => k.id === f.borrar)) f.borrar = cargadosB[0].id;
+        const sel = campo({ id: "su-borrar-corte", etiqueta: "Corte a borrar", tipo: "select", opciones: cargadosB.map((k) => k.etiqueta), valor: cargadosB.find((k) => k.id === f.borrar).etiqueta });
+        sel.ctrl.addEventListener("change", () => {
+          f.borrar = cargadosB.find((k) => k.etiqueta === sel.valor()).id;
           f.confirmarBorrar = false;
           pintar();
         });
-        ok.addEventListener("click", async () => {
-          ok.disabled = true;
-          const r = await sumarias.borrarCorte(f.borrar, { por: yo && yo.id });
-          f.confirmarBorrar = false;
-          let extra = "";
-          if (r.ok) {
-            const h = await hojas.limpiarCorteEnHojas(f.borrar);
-            await hojas.limpiarCorteEEFF(f.borrar);
-            await riesgos.limpiarCorteMatriz(f.borrar);
-            extra = h.ok ? " Se vació la columna en " + h.hojas + " hojas." : h.motivo === "fuera-de-excel" ? " Fuera de Excel no se vaciaron las hojas." : " No se pudo vaciar la columna en algunas hojas (" + (h.fallas || []).join(", ") + ").";
-            f.fecha = "";
-          }
-          pintar();
-          const a = c.querySelector("[data-zona-borrado]");
-          if (a) ponerAviso(a, r.ok ? "Se borró el balance (" + r.n + " cuentas)." + extra + (r.nivelLibre ? " Ya puede elegir otro nivel." : "") : r.error, r.ok ? "ok" : "error");
-        });
-        const fila = el("div", "fm-acciones");
-        fila.append(ok, no);
-        bb.append(fila);
+        bb.append(sel.nodo);
+        if (!f.confirmarBorrar) {
+          const pedir = boton("Borrar este corte", "borrar-pedir");
+          pedir.addEventListener("click", () => {
+            f.confirmarBorrar = true;
+            pintar();
+          });
+          bb.append(pedir);
+        } else {
+          const k = cargadosB.find((x) => x.id === f.borrar);
+          bb.append(mensaje("Se borrarán las " + k.cuentas + " cuentas del corte «" + k.corta + "» y su columna en las hojas «Sum». Esto no se puede deshacer.", "aviso"));
+          const ok = boton("Sí, borrar", "borrar-confirmar", false);
+          const no = boton("Cancelar", "borrar-cancelar");
+          no.addEventListener("click", () => {
+            f.confirmarBorrar = false;
+            pintar();
+          });
+          ok.addEventListener("click", async () => {
+            ok.disabled = true;
+            const r = await sumarias.borrarCorte(f.borrar, { por: yo && yo.id });
+            f.confirmarBorrar = false;
+            let extra = "";
+            if (r.ok) {
+              const h = await hojas.limpiarCorteEnHojas(f.borrar);
+              await hojas.limpiarCorteEEFF(f.borrar);
+              await riesgos.limpiarCorteMatriz(f.borrar);
+              extra = h.ok ? " Se vació la columna en " + h.hojas + " hojas." : h.motivo === "fuera-de-excel" ? " Fuera de Excel no se vaciaron las hojas." : " No se pudo vaciar la columna en algunas hojas (" + (h.fallas || []).join(", ") + ").";
+              f.fecha = "";
+            }
+            pintar();
+            const a = c.querySelector("[data-zona-borrado]");
+            if (a) ponerAviso(a, r.ok ? "Se borró el balance (" + r.n + " cuentas)." + extra + (r.nivelLibre ? " Ya puede elegir otro nivel." : "") : r.error, r.ok ? "ok" : "error");
+          });
+          const fila = el("div", "fm-acciones");
+          fila.append(ok, no);
+          bb.append(fila);
+        }
       }
+      const zb = el("div");
+      zb.dataset.zonaBorrado = "1";
+      bb.append(zb);
+      return bb;
     }
-    const zb = el("div");
-    zb.dataset.zonaBorrado = "1";
-    bb.append(zb);
-    c.append(bb, enlaceVideo());
+    c.append(armarBorrar(), enlaceVideo());
   };
 
   const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:proyecto-cambio"]);

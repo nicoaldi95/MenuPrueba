@@ -70,6 +70,11 @@ function encabezadoPapel(h, ref, titulo, rangoTitulo) {
   h.getRange("D6:D7").format.font.bold = true;
   h.getRange("G5:G6").format.font.bold = true;
 }
+/* Fondo oscuro detrás del título y del logo (el logo de fábrica tiene letras blancas). */
+function fondoEncabezado(h, zona, titulo) {
+  h.getRange(zona).format.fill.color = COLOR;
+  h.getRange(titulo).format.font.color = "#FFFFFF";
+}
 function datosEncargo(h, enc) {
   h.getRange("B5:E5").values = [[enc.entidad || "", enc.nit ? "ID. " + enc.nit : "", enc.desde ? "Período de auditoría de: " + fmt(enc.desde) : "", enc.hasta ? "Hasta: " + fmt(enc.hasta) : ""]];
 }
@@ -120,6 +125,7 @@ function plantillaAA04(h, def) {
   h.getRange("I:I").format.columnWidth = 20;
   h.getRange("J:J").format.columnWidth = 340;
   encabezadoPapel(h, "AA-04", def.tituloHoja, "A1:G4");
+  fondoEncabezado(h, "A1:G4", "A1:G4");
   banda(h, "A9:H9", "OBJETIVO");
   texto(h, "A10:H10", def.objetivo, { alto: 95 });
   texto(h, "A11:H11", "Ver los siguientes modelos:", { negrita: true });
@@ -200,9 +206,7 @@ function plantillaCumplimiento(h, def) {
   const dz = def.diseno;
   [["A", 70], ["B", 380], ["C", 130], ["D", 100], ["E", 110], ["F", 150], ["G", 200], ["H", 20], ["I", 340]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
   encabezadoPapel(h, def.id, def.tituloHoja, "B2:G3");
-  const t = h.getRange("B2:G3");
-  t.format.fill.color = COLOR;
-  t.format.font.color = "#FFFFFF";
+  fondoEncabezado(h, "A1:G3", "B2:G3");
   banda(h, "A9:G9", "OBJETIVO");
   texto(h, "A10:G10", def.objetivo, { alto: 96 });
   banda(h, "A11:G11", "ALCANCE");
@@ -687,6 +691,7 @@ const AA09 = { doc1: 13, nDocs: 5, riesgos: { cab: 21, ini: 22, n: 12 } };
 function plantillaAA09(h, def) {
   [["A", 120], ["B", 205], ["C", 150], ["D", 225], ["E", 115], ["F", 120], ["G", 235]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
   encabezadoPapel(h, "AA-09", def.tituloHoja, "B2:G3");
+  fondoEncabezado(h, "A1:G3", "B2:G3");
   texto(h, "A10:G10", def.descripcion, { alto: 36 });
   h.getRange("A12:G12").values = [["Referencia", "Nombre del documento", "", "", "Documento Anexo", "", "Fecha"]];
   unir(h, "B12:D12");
