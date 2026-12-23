@@ -13,7 +13,7 @@ import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import { HOJAS_EXCLUIDAS } from "./hojas-papeles.js";
 import { LOGO_DEFECTO } from "./logo-defecto.js";
-import { especDe, sinLogo, encajar } from "./logo-hojas.js";
+import { especDe, sinLogo, encajar, ajusteEncabezado } from "./logo-hojas.js";
 
 /* global document, window, Image, FileReader, Excel, Office */
 
@@ -190,6 +190,30 @@ function formatoEncabezado(h, e) {
   t.format.wrapText = true;
 }
 
+/* Los datos del encabezado (entidad, período, responsables) se ven completos: pasan a dos líneas en su misma casilla. */
+const COLUMNAS_ENC = "ABCDEFGH";
+async function ajustarDatos(ctx, h) {
+  const datosEnc = h.getRange("A5:H7");
+  const formatos = [...COLUMNAS_ENC].map((c) => h.getRange(c + "5").format);
+  datosEnc.load("values");
+  formatos.forEach((f) => f.load && f.load("columnWidth"));
+  await ctx.sync();
+  const anchos = formatos.map((f) => f.columnWidth);
+  if (!anchos.every((a) => typeof a === "number" && a > 0)) return;
+  const plan = ajusteEncabezado(datosEnc.values, anchos);
+  Object.entries(plan.anchos).forEach(([c, a]) => {
+    h.getRange(COLUMNAS_ENC[c] + ":" + COLUMNAS_ENC[c]).format.columnWidth = a;
+  });
+  plan.celdas.forEach((x) => {
+    h.getRange(COLUMNAS_ENC[x.col] + x.fila).format.wrapText = x.ajustar;
+  });
+  Object.entries(plan.altos).forEach(([fila, alto]) => {
+    h.getRange("A" + fila).format.rowHeight = alto;
+    h.getRange("A" + fila + ":H" + fila).format.verticalAlignment = "Top";
+  });
+  await ctx.sync();
+}
+
 /* El logo que corresponde a una hoja: el que eligió el usuario o, si no hay, el de fábrica; encajado en la caja de esa hoja. */
 function logoPara(e, elegido) {
   const l = elegido || LOGO_DEFECTO;
@@ -232,6 +256,11 @@ export async function vestirHoja(ctx, hoja, nombre) {
     await ctx.sync();
   } catch (err) {
     console.warn("AuditX: no se pudo dar formato al encabezado de «" + nombre + "»", err);
+  }
+  try {
+    await ajustarDatos(ctx, hoja);
+  } catch (err) {
+    console.warn("AuditX: no se pudo ajustar el texto del encabezado de «" + nombre + "»", err);
   }
   try {
     if (!hoja.shapes || !hoja.shapes.addImage || !admiteImagenes()) return false;
