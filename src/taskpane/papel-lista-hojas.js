@@ -97,8 +97,7 @@ function tablaRiesgos(h, { cab, ini, n }) {
 }
 function llenarRiesgos(h, riesgos, { ini, n }) {
   const fin = ini + n - 1;
-  h.getRange("A" + ini + ":A" + fin).clear("Contents");
-  h.getRange("C" + ini + ":G" + fin).clear("Contents");
+  h.getRange("A" + ini + ":G" + fin).clear("Contents"); // A:B están combinadas; Excel no deja limpiar solo una parte
   riesgos.slice(0, n).forEach((r, i) => {
     h.getRange("A" + (ini + i)).values = [[r.descripcion]];
     h.getRange("C" + (ini + i) + ":G" + (ini + i)).values = [[r.tipo, r.nivel, r.control, r.frecuencia, r.refPT]];
@@ -540,9 +539,6 @@ function plantillaAA08(h, def) {
 function llenarAA08(h, d, def) {
   h.getRange(AA08.ref).values = [[d.refOrganigrama || ""]];
   filasPlan(def).forEach((bl, ci) => {
-    const ini = bl.filas[0];
-    const fin = bl.filas[bl.filas.length - 1];
-    h.getRange("D" + ini + ":M" + fin).clear("Contents");
     bl.filas.forEach((f, t) => {
       const x = d.plan[ci][t];
       h.getRange("D" + f + ":M" + f).values = [[x.aplica ? "X" : "", x.mes, x.anio === "" ? "" : Number(x.anio), x.estado, x.ejMes, x.ejAnio === "" ? "" : Number(x.ejAnio), x.institucion, fmt(x.fechaFin), x.certificado, x.riesgo]];
@@ -714,10 +710,7 @@ function plantillaAA09(h, def) {
 
 function llenarAA09(h, d) {
   const fin = AA09.doc1 + AA09.nDocs - 1;
-  h.getRange("A" + AA09.doc1 + ":A" + fin).clear("Contents");
-  h.getRange("B" + AA09.doc1 + ":B" + fin).clear("Contents");
-  h.getRange("E" + AA09.doc1 + ":E" + fin).clear("Contents");
-  h.getRange("G" + AA09.doc1 + ":G" + fin).clear("Contents");
+  h.getRange("A" + AA09.doc1 + ":G" + fin).clear("Contents"); // B:D y E:F están combinadas
   d.docs.slice(0, AA09.nDocs).forEach((x, i) => {
     const f = AA09.doc1 + i;
     h.getRange("A" + f).values = [[x.referencia]];

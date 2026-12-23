@@ -492,7 +492,7 @@ function plantillaTS(h) {
   h.getRange("D" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).formulas = [["D", "E", "F", "G"].map((c) => "=" + c + "587+" + c + "688+" + c + "1169")];
   h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.font.bold = true;
   h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.fill.color = "#D9E1F2";
-  h.getRange("D14:G" + FILA_TS_N).numberFormat = [["#,##0.00;-#,##0.00"]];
+  h.getRange("D14:G" + FILA_TS_N).numberFormat = "#,##0.00;-#,##0.00";
   h.getRange("A:A").format.columnWidth = 90;
   h.getRange("B:C").format.columnWidth = 190;
   h.getRange("D:G").format.columnWidth = 110;
@@ -679,8 +679,8 @@ export async function subirBalanceAMatriz() {
           if (k in c.saldos) f[i][COLUMNA_CORTE[k].charCodeAt(0) - 65] = c.saldos[k];
         });
       }
-      h.getRange("A" + FILA_TS_1 + ":A" + FILA_TS_N).numberFormat = [["@"]];
-      h.getRange("D" + FILA_TS_1 + ":G" + FILA_TS_N).numberFormat = [["#,##0.00;-#,##0.00"]];
+      h.getRange("A" + FILA_TS_1 + ":A" + FILA_TS_N).numberFormat = "@";
+      h.getRange("D" + FILA_TS_1 + ":G" + FILA_TS_N).numberFormat = "#,##0.00;-#,##0.00";
       bloque.formulas = f;
       // fechas de los cortes en la etiqueta de la columna G (31 de diciembre del año anterior)
       const anio = (sumarias.fecha("apertura") || "").slice(0, 4);

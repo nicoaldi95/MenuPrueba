@@ -205,7 +205,7 @@ function llenar(h, d) {
     h.getRange("C" + f.fila + ":F" + f.fila).values = [[f.respuesta, f.nivel, f.ref, f.com]];
   });
   const E = FILAS.eeff;
-  h.getRange("A" + E.ini + ":A" + (E.ini + E.n - 1)).clear("Contents");
+  h.getRange("A" + E.ini + ":G" + (E.ini + E.n - 1)).clear("Contents"); // cada fila está combinada A:G; Excel no deja limpiar solo una parte
   (d.eeff.riesgos || [])
     .filter((x) => String(x || "").trim())
     .slice(0, E.n)
