@@ -169,6 +169,7 @@ async function aplicarAHojas({ logo, quitar = false, alAvanzar = () => {} } = {}
 export function colocarLogo(hoja) {
   try {
     if (!hoja || !hoja.shapes || !hoja.shapes.addImage || !admiteImagenes()) return false;
+    hoja.getRange("A1:A2").format.rowHeight = 24; // alto suficiente para que el logo no se corte
     const l = datos.logo ? { base64: datos.logo.base64, ancho: datos.logo.ancho, alto: datos.logo.alto, izquierda: 0, arriba: 0 } : LOGO_DEFECTO;
     const f = hoja.shapes.addImage(l.base64);
     f.name = NOMBRE_FIGURA;

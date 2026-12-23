@@ -360,7 +360,7 @@ function crearPapel(def) {
    * Todo se vuelve a validar aquí; lo que no cumple queda vacío y se cuenta en `descartados`. Es un cambio como cualquier otro:
    * el papel vuelve a elaboración y se libera su firma.
    */
-  async function importar(p, { por } = {}) {
+  async function importar(p, { por, deHoja } = {}) {
     const e = noActivo(por);
     if (e) return e;
     const x = p || {};
@@ -425,7 +425,7 @@ function crearPapel(def) {
       datos.refOrganigrama = txt(x.refOrganigrama, 120);
       datos.planTocado = true;
     }
-    await cambio(por, "Se trajo la información de la hoja del archivo anterior.");
+    await cambio(por, deHoja ? "Se trajeron los cambios escritos en la hoja." : "Se trajo la información de la hoja del archivo anterior.");
     return { ok: true, descartados };
   }
 

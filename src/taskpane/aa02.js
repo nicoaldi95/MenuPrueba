@@ -825,7 +825,7 @@ var ID_FLUJO = "AA-02";
         estado.conclusion.decision = ["Aceptar", "Declinar"].indexOf(p.conclusion.decision) >= 0 ? p.conclusion.decision : "";
       }
       if (estado.firma) { registrarHistorial("reapertura"); estado.firma = null; }
-      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: "Se trajo la información de la hoja del archivo anterior." });
+      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: opciones && opciones.deHoja ? "Se trajeron los cambios escritos en la hoja." : "Se trajo la información de la hoja del archivo anterior." });
       if (raiz) { dibujarSecciones(); dibujarListaEEFF(); dibujarRegistro(); pintarBinds(); }
       refrescarTodo(); notificarEstado();
       return guardarYa().then(function () { return { ok: true }; });

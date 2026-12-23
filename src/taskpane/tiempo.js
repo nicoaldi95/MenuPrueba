@@ -103,6 +103,7 @@ export async function importar(d, { por, silencioso = false } = {}) {
 /* Trae al complemento lo que se escribió en la hoja. { ok, avisos } */
 export async function traerCambios({ por } = {}) {
   const r = await sincronia.traer(ID_ENLACE, { por });
+  if (r && r.ok) await ti.resaltarEscritas();
   return r;
 }
 

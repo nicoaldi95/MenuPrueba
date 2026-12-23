@@ -405,6 +405,7 @@ export function montarRiesgos(c) {
     if (!r.ok) {
       aviso = { texto: r.error, tipo: "error" };
       pintar();
+      verAviso();
       return;
     }
     const sig = r.nuevoSignificativo;
@@ -415,6 +416,12 @@ export function montarRiesgos(c) {
     };
     limpiar();
     pintar();
+    verAviso();
+  };
+  /* El mensaje sale arriba y el botón está al final del formulario: se sube hasta él para que se vea. */
+  const verAviso = () => {
+    const n = c.querySelector("[data-aviso-guardar]");
+    if (n && n.scrollIntoView) n.scrollIntoView({ block: "center" });
   };
 
   /* ---- hojas ---- */
@@ -441,7 +448,9 @@ export function montarRiesgos(c) {
     v.rel = "noopener";
     c.append(v);
     if (aviso) {
-      c.append(mensaje(aviso.texto, aviso.tipo));
+      const m = mensaje(aviso.texto, aviso.tipo);
+      m.dataset.avisoGuardar = "1";
+      c.append(m);
       if (aviso.hallazgo) {
         const b = el("button", "fl-btn fl-btn-sec", "Ir a «Agregar un nuevo hallazgo»");
         b.type = "button";

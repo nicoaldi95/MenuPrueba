@@ -449,7 +449,7 @@ async function aplicar(def, hoja, { por, silencioso } = {}) {
   if (!cambios.length) return;
   const persona = flujo.persona(por) || flujo.usuarioActual();
   firmarRespuestas(def.id, parche, cambios, persona);
-  const r = await def.importar(parche, { por: por || (persona && persona.id) });
+  const r = await def.importar(parche, { por: por || (persona && persona.id), deHoja: true });
   if (r && r.ok === false) throw new Error(r.error || "No se pudo cargar lo de la hoja.");
 }
 

@@ -397,6 +397,28 @@ export async function escribirActividad(x) {
   return existe ? { ok: true } : { ok: false, motivo: "no-existe" };
 }
 
+/* Lo escrito a mano en una fila vacía queda con el gris del texto de ayuda: al traerlo se pone en negro, como lo demás. */
+export async function resaltarEscritas() {
+  if (sinExcel()) return;
+  try {
+    await Excel.run(async (ctx) => {
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
+      await ctx.sync();
+      if (h.isNullObject) return;
+      const r = h.getRange("B" + FILA_ACT_1 + ":B" + FILA_ACT_N);
+      r.load("values");
+      await ctx.sync();
+      r.values.forEach((fila, i) => {
+        const t = String(fila[0] == null ? "" : fila[0]).trim();
+        if (t && t !== TEXTO_VACIO) h.getRange("B" + (FILA_ACT_1 + i)).format.font.color = "#000000";
+      });
+      await ctx.sync();
+    });
+  } catch (e) {
+    console.warn("AuditX: no se pudo resaltar lo escrito en la hoja TI", e);
+  }
+}
+
 /* Si la hoja ya existe, mantiene el encabezado al día cuando cambia el flujo o el proyecto. */
 let temporizador = null;
 export function vigilar() {
@@ -413,4 +435,4 @@ export function vigilar() {
   ["auditx:flujo-cambio", "auditx:proyecto-cambio"].forEach((ev) => document.addEventListener(ev, pedir));
 }
 
-export default { HOJA_TI, abrirOCrear, sincronizar, existeHoja, vigilar, codigosUsuarios, datosEncabezado, leerHoja, escribirUsuarios, escribirActividad };
+export default { HOJA_TI, abrirOCrear, sincronizar, existeHoja, vigilar, codigosUsuarios, datosEncabezado, leerHoja, escribirUsuarios, escribirActividad, resaltarEscritas };

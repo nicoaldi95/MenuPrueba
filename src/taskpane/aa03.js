@@ -702,7 +702,7 @@ var ID_FLUJO = "AA-03";
       if (p.registro) estado.registro = limpiarRegistro(p.registro);
       if (p.final) estado.final.comentarios = String(p.final.comentarios || "").trim();
       if (estado.firma) { registrarHistorial("reapertura"); estado.firma = null; }
-      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: "Se trajo la información de la hoja del archivo anterior." });
+      flujo.registrarCambio(ID_FLUJO, { por: opciones && opciones.por, resumen: opciones && opciones.deHoja ? "Se trajeron los cambios escritos en la hoja." : "Se trajo la información de la hoja del archivo anterior." });
       if (raiz) { dibujarEquipo(); dibujarRegistro(); pintarBinds(); }
       refrescarTodo(); notificarEstado();
       return guardarYa().then(function () { return { ok: true }; });
