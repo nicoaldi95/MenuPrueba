@@ -7,7 +7,7 @@
  * la firma del flujo.
  */
 
-import { colocarLogo } from "./logo.js";
+import { vestirHoja } from "./logo.js";
 import aa03 from "./aa03.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
@@ -127,11 +127,11 @@ export async function escribirAA03(datos, { encabezado = {}, activar = true, sil
         h = hojaSegura(ctx.workbook.worksheets.add(HOJA_AA03));
         creada = true;
         plantilla(h);
-        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);
       llenar(h, datos);
+      await vestirHoja(ctx, h, HOJA_AA03);
       if (activar && !silencioso) h.activate();
       await ctx.sync();
     });
@@ -166,6 +166,7 @@ export async function abrirHojaAA03() {
         return;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, HOJA_AA03);
       h.activate();
       await ctx.sync();
     });

@@ -10,6 +10,7 @@
  * Evento: «auditx:riesgos-cambio»  (detail: { accion, tipo, id, significativo, nuevoSignificativo, marca })
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import sumarias, { SUMARIAS } from "./sumarias.js";
@@ -542,6 +543,7 @@ async function escribirNegocio({ forzar = false, activar = true } = {}) {
         a.format.verticalAlignment = "Top";
         h.getRange("AC" + fila + ":AD" + fila).values = [indicesNegocio(r)];
       });
+      await vestirHoja(ctx, h, HOJA_RN);
       if (activar) h.activate();
       await ctx.sync();
     });
@@ -619,6 +621,7 @@ async function escribirTransacciones({ forzar = false, activar = true } = {}) {
           a.format.verticalAlignment = "Top";
         });
       }
+      await vestirHoja(ctx, h, HOJA_TS);
       if (activar) h.activate();
       await ctx.sync();
     });
@@ -686,6 +689,7 @@ export async function subirBalanceAMatriz() {
       // fechas de los cortes en la etiqueta de la columna G (31 de diciembre del año anterior)
       const anio = (sumarias.fecha("apertura") || "").slice(0, 4);
       if (anio && d.cortes.includes("apertura")) h.getRange("G13").values = [["31 de diciembre " + anio]];
+      await vestirHoja(ctx, h, HOJA_TS);
       h.activate();
       await ctx.sync();
     });

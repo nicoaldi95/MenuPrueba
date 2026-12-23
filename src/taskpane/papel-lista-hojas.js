@@ -6,7 +6,7 @@
  * No se tocan el encabezado de firmas (lo escribe la firma) ni la tabla de comentarios (BA:BE).
  */
 
-import { colocarLogo } from "./logo.js";
+import { vestirHoja } from "./logo.js";
 import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
 import { hojaSegura } from "./texto-seguro.js";
 
@@ -745,11 +745,11 @@ export async function escribirHoja(def, datos, { encabezado = {}, activar = true
         h = hojaSegura(ctx.workbook.worksheets.add(def.hoja));
         creada = true;
         k.plantilla(h, def);
-        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);
       k.llenar(h, datos, def);
+      await vestirHoja(ctx, h, def.hoja);
       if (activar && !silencioso) h.activate();
       await ctx.sync();
     });
@@ -772,6 +772,7 @@ export async function abrirHoja(def) {
         return;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, def.hoja);
       h.activate();
       await ctx.sync();
     });

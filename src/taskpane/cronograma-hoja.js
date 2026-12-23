@@ -3,6 +3,7 @@
  * La columna G guarda el identificador de cada evento (no se edita): así se reconoce aunque se mueva o se corrija.
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
@@ -63,6 +64,7 @@ async function escribir({ activar = true } = {}) {
       h.getRange("B:E").format.columnWidth = 110;
       h.getRange("F:F").format.columnWidth = 260;
       h.getRange("G:G").format.columnWidth = 90;
+      await vestirHoja(ctx, h, HOJA_CRONOGRAMA);
       if (activar) h.activate();
       await ctx.sync();
     });

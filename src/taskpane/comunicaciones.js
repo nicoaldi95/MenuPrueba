@@ -9,6 +9,7 @@
  * Evento emitido: «auditx:comunicaciones-cambio»
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { crearAlmacen } from "./almacen.js";
@@ -352,6 +353,7 @@ export async function actualizarHoja() {
       }
       plantilla(h);
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, HOJA_RC);
       h.activate();
       await ctx.sync();
     });

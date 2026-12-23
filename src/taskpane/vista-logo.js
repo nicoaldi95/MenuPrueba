@@ -151,11 +151,11 @@ export function montarLogo(c) {
           return pintar();
         }
         confirmar = "";
-        ejecutar(() => logo.quitar({ por: yo.id, alAvanzar: avance }), "Logo quitado de los papeles.");
+        ejecutar(() => logo.quitar({ por: yo.id, alAvanzar: avance }), "Se quitó su logo; las hojas vuelven al logo de AuditX.");
       });
       a2.append(v, q);
       c.append(a2);
-      if (confirmar === "quitar") c.append(mensaje("Las hojas quedarán sin logo. El logo que traía cada hoja antes no se puede recuperar desde aquí.", "aviso"));
+      if (confirmar === "quitar") c.append(mensaje("Se quitará su logo y las hojas de AuditX volverán al logo de fábrica.", "aviso"));
     }
 
     /* --- historial y ayuda --- */

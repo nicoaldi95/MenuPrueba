@@ -11,6 +11,7 @@
  *   B24:H166  registro de actividades (142 filas): actividad, ref. del usuario, inicio, fin, tiempo total
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { leerHojaTI, TEXTO_VACIO } from "./tiempo-hoja.js";
@@ -266,6 +267,7 @@ export async function abrirOCrear() {
         creada = true;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, HOJA_TI);
       h.activate();
       await ctx.sync();
     });

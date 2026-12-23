@@ -16,6 +16,7 @@
  * Los constructores de datos (datos*) no tocan Excel: se pueden probar solos.
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import alertas from "./alertas.js";
@@ -415,6 +416,7 @@ async function generar(id, info, { activar = true } = {}) {
       creada = r.creada;
       await limpiar(ctx, r.h, id === "tareas" ? 1100 : 600);
       filas = await ESCRITORES[id](ctx, r.h);
+      await vestirHoja(ctx, r.h, info.nombre);
       if (activar || creada) r.h.visibility = "Visible";
       if (activar) r.h.activate();
       await ctx.sync();

@@ -9,6 +9,7 @@
  * Evento: «auditx:marcas-cambio»
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import proyecto from "./proyecto.js";
@@ -289,6 +290,7 @@ async function escribirResumen({ activar = true, sincronizada = false, forzar = 
       bloque.values = v;
       bloque.format.wrapText = true;
       bloque.format.verticalAlignment = "Top";
+      await vestirHoja(ctx, h, HOJA_RESUMEN);
       if (activar) h.activate();
       await ctx.sync();
     });

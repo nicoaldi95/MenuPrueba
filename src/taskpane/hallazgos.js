@@ -9,6 +9,7 @@
  * Evento: «auditx:hallazgos-cambio»  (detail: { accion, id, etapa, numero, por })
  */
 
+import { vestirHoja } from "./logo.js";
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import proyecto from "./proyecto.js";
@@ -349,6 +350,7 @@ async function escribirHoja(e, { forzar = false, activar = true } = {}) {
         r.format.wrapText = true;
         r.format.verticalAlignment = "Top";
       });
+      await vestirHoja(ctx, h, e.hoja);
       if (activar) h.activate();
       await ctx.sync();
     });

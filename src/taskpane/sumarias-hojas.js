@@ -10,6 +10,7 @@
  * una nueva va en la primera fila libre (igual que el original). Máximo 188 cuentas por sumaria (filas 13 a 200).
  */
 
+import { vestirHoja } from "./logo.js";
 import sumarias, { SUMARIAS, CORTES, MAX_FILAS_BALANCE, MAX_FILAS_SUMARIA, textoCuenta, planificarFilas } from "./sumarias.js";
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
@@ -194,6 +195,7 @@ async function escribirSumaria(s, { activar = true } = {}) {
         hoja.getRange("C" + PRIMERA + ":K" + ULTIMA).numberFormat = "#,##0.00;-#,##0.00";
         bloque.formulas = f;
         if (cambiaAjustes) hoja.getRange("I" + PRIMERA + ":J" + ULTIMA).formulas = ajustes;
+        await vestirHoja(ctx, hoja, s.hoja);
         await ctx.sync();
       });
     } catch (e) {
@@ -286,6 +288,7 @@ export async function crearHojas(ids = null) {
             c.numberFormat = [["dd/mm/yyyy"]];
           }
         });
+        await vestirHoja(ctx, hoja, s.hoja);
         await ctx.sync();
         creadas.push(s.id);
       });
@@ -311,6 +314,7 @@ export async function abrirHoja(id) {
         return;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, s.hoja);
       h.activate();
       await ctx.sync();
     });
@@ -453,6 +457,7 @@ export async function escribirEEFF({ activar = false } = {}) {
           h.getRange("C9").numberFormat = [["dd/mm/yyyy"]];
         }
       }
+      await vestirHoja(ctx, h, HOJA_EEFF);
       if (activar) h.activate();
       await ctx.sync();
     });
@@ -498,6 +503,7 @@ export async function abrirEEFF() {
         return;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, HOJA_EEFF);
       h.activate();
       await ctx.sync();
     });

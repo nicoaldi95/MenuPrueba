@@ -13,6 +13,7 @@ import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import { HOJAS_EXCLUIDAS } from "./hojas-papeles.js";
 import { LOGO_DEFECTO } from "./logo-defecto.js";
+import { especDe, sinLogo, encajar } from "./logo-hojas.js";
 
 /* global document, window, Image, FileReader, Excel, Office */
 
@@ -27,6 +28,8 @@ export const MAX_BYTES = 3 * 1024 * 1024;
 export const TIPOS = ["image/png", "image/jpeg", "image/gif"];
 const ESCALA = 4; // píxeles por punto: se guarda nítido aunque se amplíe el zoom
 const POR_LOTE = 10;
+const FRANJA = "#0F1A2C";
+const RAYA = "#196B24";
 
 let datos = { logo: null, aplicado: null, historial: [] };
 let cola = Promise.resolve();
@@ -97,7 +100,7 @@ async function contar() {
       hojas.load("items/name");
       await ctx.sync();
       const fuera = new Set(HOJAS_EXCLUIDAS);
-      const aplican = hojas.items.filter((h) => !fuera.has(h.name)).length;
+      const aplican = hojas.items.filter((h) => !fuera.has(h.name) && !sinLogo(h.name)).length;
       return { aplican, excluidas: hojas.items.length - aplican, total: hojas.items.length };
     });
   } catch (e) {
@@ -116,7 +119,7 @@ async function aplicarAHojas({ logo, quitar = false, alAvanzar = () => {} } = {}
       hojas.load("items/name");
       await ctx.sync();
       const fuera = new Set(HOJAS_EXCLUIDAS);
-      const objetivo = hojas.items.filter((h) => !fuera.has(h.name));
+      const objetivo = hojas.items.filter((h) => !fuera.has(h.name) && !sinLogo(h.name));
       resultado.excluidas = hojas.items.length - objetivo.length;
       if (!objetivo.length) return;
       for (let i = 0; i < objetivo.length; i += POR_LOTE) {
@@ -129,13 +132,17 @@ async function aplicarAHojas({ logo, quitar = false, alAvanzar = () => {} } = {}
               /* nuestro logo anterior, o la imagen que ya estaba en la esquina A1 */
               if (f.name === NOMBRE_FIGURA || (f.type === "Image" && f.left <= 20 && f.top <= 20)) f.delete();
             });
-            if (!quitar) {
-              const f = h.shapes.addImage(logo.base64);
-              f.name = NOMBRE_FIGURA;
-              f.left = 0;
-              f.top = 0;
-              f.width = logo.ancho;
-              f.height = logo.alto;
+            const e = especDe(h.name);
+            if (quitar) {
+              /* en las hojas del complemento vuelve el logo de fábrica, como en el original */
+              if (e) ubicar(h.shapes.addImage(LOGO_DEFECTO.base64), logoPara(e, null));
+              return;
+            }
+            if (e) {
+              formatoEncabezado(h, e);
+              ubicar(h.shapes.addImage(logo.base64), logoPara(e, logo));
+            } else {
+              ubicar(h.shapes.addImage(logo.base64), { izquierda: 0, arriba: 0, ancho: logo.ancho, alto: logo.alto });
             }
           });
           await ctx.sync();
@@ -164,21 +171,65 @@ async function aplicarAHojas({ logo, quitar = false, alAvanzar = () => {} } = {}
   return { ok: true, ...resultado };
 }
 
-/* Pone el logo en la esquina de una hoja que el complemento acaba de crear: el que eligió el usuario o, si no hay, el de fábrica del original.
-   Es síncrona (va dentro del mismo Excel.run que crea la hoja) y no falla si esta versión de Excel no admite imágenes. */
-export function colocarLogo(hoja) {
+/* Franja oscura, título centrado en blanco y alto de filas, como en el libro original. No escribe ni mueve datos. */
+function formatoEncabezado(h, e) {
+  e.filas.forEach((alto, i) => {
+    h.getRange("A" + (i + 1)).format.rowHeight = alto;
+  });
+  h.getRange(e.zona).format.fill.color = FRANJA;
+  if (e.linea) h.getRange(e.linea).format.fill.color = RAYA;
+  const t = h.getRange(e.titulo);
+  if (t.merge) t.merge(false);
+  t.format.font.color = "#FFFFFF";
+  t.format.font.bold = true;
+  t.format.font.size = 14;
+  t.format.horizontalAlignment = "Center";
+  t.format.verticalAlignment = "Center";
+  t.format.wrapText = true;
+}
+
+/* El logo que corresponde a una hoja: el que eligió el usuario o, si no hay, el de fábrica; encajado en la caja de esa hoja. */
+function logoPara(e, elegido) {
+  const l = elegido || LOGO_DEFECTO;
+  return { base64: l.base64, ...encajar(e.logo, l) };
+}
+function ubicar(f, l) {
+  f.name = NOMBRE_FIGURA;
+  f.left = l.izquierda;
+  f.top = l.arriba;
+  f.width = l.ancho;
+  f.height = l.alto;
+}
+
+/*
+ * Deja el encabezado de una hoja del complemento como en el original y con su logo (lo pone si falta; si ya está, lo acomoda).
+ * Se llama al final de cada escritura, cuando anchos y datos ya quedaron: así las hojas creadas antes también se corrigen.
+ * Lo escrito antes se envía primero; si el logo falla, la hoja queda igual de completa.
+ */
+export async function vestirHoja(ctx, hoja, nombre) {
+  const e = especDe(nombre);
+  if (!e || !hoja) return false;
+  await ctx.sync();
   try {
-    if (!hoja || !hoja.shapes || !hoja.shapes.addImage || !admiteImagenes()) return false;
-    hoja.getRange("A1:A2").format.rowHeight = 24; // alto suficiente para que el logo no se corte
-    const l = datos.logo ? { base64: datos.logo.base64, ancho: datos.logo.ancho, alto: datos.logo.alto, izquierda: 0, arriba: 0 } : LOGO_DEFECTO;
-    const f = hoja.shapes.addImage(l.base64);
-    f.name = NOMBRE_FIGURA;
-    f.left = l.izquierda;
-    f.top = l.arriba;
-    f.width = l.ancho;
-    f.height = l.alto;
+    formatoEncabezado(hoja, e);
+    await ctx.sync();
+  } catch (err) {
+    console.warn("AuditX: no se pudo dar formato al encabezado de «" + nombre + "»", err);
+  }
+  try {
+    if (!hoja.shapes || !hoja.shapes.addImage || !admiteImagenes()) return false;
+    if (hoja.shapes.load) {
+      hoja.shapes.load("items/name");
+      await ctx.sync();
+    }
+    /* como en el original, «Cambiar logo» no toca algunas hojas: esas conservan el de AuditX */
+    const l = logoPara(e, HOJAS_EXCLUIDAS.includes(nombre) ? null : datos.logo);
+    const previo = (hoja.shapes.items || []).find((f) => f.name === NOMBRE_FIGURA);
+    ubicar(previo || hoja.shapes.addImage(l.base64), l);
+    await ctx.sync();
     return true;
-  } catch (e) {
+  } catch (err) {
+    console.warn("AuditX: no se pudo poner el logo en «" + nombre + "»", err);
     return false;
   }
 }

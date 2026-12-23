@@ -7,7 +7,7 @@
  * reescriben las respuestas. Las firmas del encabezado (B6:F7) las escribe la firma del flujo; no se tocan aquí.
  */
 
-import { colocarLogo } from "./logo.js";
+import { vestirHoja } from "./logo.js";
 import aa01 from "./aa01.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
@@ -256,11 +256,11 @@ export async function escribirAA01(datos, secciones, { encabezado = {}, activar 
         h = hojaSegura(ctx.workbook.worksheets.add(HOJA_AA01));
         creada = true;
         plantilla(h, secciones);
-        colocarLogo(h);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);
       llenar(h, datos);
+      await vestirHoja(ctx, h, HOJA_AA01);
       if (activar && !silencioso) h.activate();
       await ctx.sync();
     });
@@ -297,6 +297,7 @@ export async function abrirHojaAA01() {
         return;
       }
       h.visibility = "Visible";
+      await vestirHoja(ctx, h, HOJA_AA01);
       h.activate();
       await ctx.sync();
     });
