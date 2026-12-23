@@ -15,6 +15,7 @@ import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
 import { serialExcel } from "./sumarias-hojas.js";
 import { ESCALA } from "./riesgos.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global document, Excel */
 
@@ -327,10 +328,10 @@ async function escribirHoja(e, { forzar = false, activar = true } = {}) {
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(e.hoja);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(e.hoja));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(e.hoja);
+        h = hojaSegura(ctx.workbook.worksheets.add(e.hoja));
         plantilla(h, e);
         creada = true;
       }

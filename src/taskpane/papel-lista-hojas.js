@@ -8,6 +8,7 @@
 
 import { colocarLogo } from "./logo.js";
 import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel */
 
@@ -206,7 +207,7 @@ function plantillaCumplimiento(h, def) {
   const dz = def.diseno;
   [["A", 70], ["B", 380], ["C", 130], ["D", 100], ["E", 110], ["F", 150], ["G", 200], ["H", 20], ["I", 340]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
   encabezadoPapel(h, def.id, def.tituloHoja, "B2:G3");
-  fondoEncabezado(h, "A1:G3", "B2:G3");
+  fondoEncabezado(h, "A1:G4", "B2:G3");
   banda(h, "A9:G9", "OBJETIVO");
   texto(h, "A10:G10", def.objetivo, { alto: 96 });
   banda(h, "A11:G11", "ALCANCE");
@@ -691,7 +692,7 @@ const AA09 = { doc1: 13, nDocs: 5, riesgos: { cab: 21, ini: 22, n: 12 } };
 function plantillaAA09(h, def) {
   [["A", 120], ["B", 205], ["C", 150], ["D", 225], ["E", 115], ["F", 120], ["G", 235]].forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
   encabezadoPapel(h, "AA-09", def.tituloHoja, "B2:G3");
-  fondoEncabezado(h, "A1:G3", "B2:G3");
+  fondoEncabezado(h, "A1:G4", "B2:G3");
   texto(h, "A10:G10", def.descripcion, { alto: 36 });
   h.getRange("A12:G12").values = [["Referencia", "Nombre del documento", "", "", "Documento Anexo", "", "Fecha"]];
   unir(h, "B12:D12");
@@ -738,10 +739,10 @@ export async function escribirHoja(def, datos, { encabezado = {}, activar = true
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(def.hoja);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(def.hoja));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(def.hoja);
+        h = hojaSegura(ctx.workbook.worksheets.add(def.hoja));
         creada = true;
         k.plantilla(h, def);
         colocarLogo(h);
@@ -764,7 +765,7 @@ export async function abrirHoja(def) {
   try {
     let hallada = true;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(def.hoja);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(def.hoja));
       await ctx.sync();
       if (h.isNullObject) {
         hallada = false;

@@ -14,6 +14,7 @@ import proyecto from "./proyecto.js";
 import { crearAlmacen } from "./almacen.js";
 import sincronia from "./sincronia.js";
 import { leerFilasRC, firmaFilas, firmaDatosRC, planificar, escrituraRC } from "./comunicaciones-hoja.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global document, Excel */
 
@@ -176,7 +177,7 @@ export async function existeHoja() {
   if (sinExcel()) return false;
   let existe = false;
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC));
     await ctx.sync();
     existe = !h.isNullObject;
   });
@@ -189,7 +190,7 @@ export async function leerHoja() {
   let existe = true;
   let valores = [];
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC));
     await ctx.sync();
     if (h.isNullObject) {
       existe = false;
@@ -245,7 +246,7 @@ async function listoParaEscribir() {
 async function escribirHoja() {
   const filas = copia(datos.comunicaciones);
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC));
     await ctx.sync();
     if (h.isNullObject) throw new Error("La hoja «" + HOJA_RC + "» no existe.");
     const bloque = "A" + FILA_1 + ":F" + (FILA_1 + MAX_FILAS - 1);
@@ -254,7 +255,10 @@ async function escribirHoja() {
     if (filas.length) {
       const fin = FILA_1 + filas.length - 1;
       h.getRange("A" + FILA_1 + ":A" + fin).numberFormat = filas.map(() => ["dd/mm/yyyy"]);
-      h.getRange("A" + FILA_1 + ":F" + fin).values = escrituraRC(filas);
+      const datosRC = h.getRange("A" + FILA_1 + ":F" + fin);
+      datosRC.values = escrituraRC(filas);
+      datosRC.format.wrapText = true;
+      datosRC.format.verticalAlignment = "Top";
       filas.forEach((c, i) => {
         if (c.enlace && esEnlace(c.enlace)) h.getRange("F" + (FILA_1 + i)).hyperlink = { address: c.enlace, textToDisplay: c.enlace };
       });
@@ -340,10 +344,10 @@ export async function actualizarHoja() {
     if (!g.ok) return { ok: false, motivo: "bloqueada", error: g.error };
     let creada = false;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_RC);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_RC));
         creada = true;
       }
       plantilla(h);

@@ -26,6 +26,7 @@ import { serialExcel } from "./sumarias-hojas.js";
 import { CATALOGO, SECCIONES } from "./catalogo.js";
 import { resumen } from "./vista-estatus.js";
 import { el } from "./ui.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel */
 
@@ -161,11 +162,11 @@ export function datosEstatus() {
 /* ===================================================================== escritura en Excel */
 
 async function obtenerHoja(ctx, nombre) {
-  let h = ctx.workbook.worksheets.getItemOrNullObject(nombre);
+  let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(nombre));
   await ctx.sync();
   let creada = false;
   if (h.isNullObject) {
-    h = ctx.workbook.worksheets.add(nombre);
+    h = hojaSegura(ctx.workbook.worksheets.add(nombre));
     creada = true;
   }
   return { h, creada };

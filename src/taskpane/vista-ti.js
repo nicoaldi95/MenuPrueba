@@ -188,7 +188,7 @@ export const montarTI = (c) => {
   function pintar() {
     abajo.textContent = "";
     pintarBanner();
-    abajo.append(zonaBanner);
+    if (arriba.previousSibling !== zonaBanner) arriba.before(zonaBanner); // el aviso, a la vista
 
     abajo.append(el("h3", "cm-tit", "Hoja de Excel"));
     abajo.append(el("p", "fm-ayuda", "Este papel se trabaja en la hoja «" + HOJA_TI + "»: horas por mes de cada auditor y registro de actividades con inicio y fin. " + (existe === false ? "Todavía no existe en este libro; se crea con la plantilla original." : "El complemento vigila la hoja: si alguien escribe en ella, aparece el aviso para traer los cambios. Lo que registre aquí se escribe en la hoja al instante.")));

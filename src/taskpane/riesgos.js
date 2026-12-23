@@ -15,6 +15,7 @@ import { crearAlmacen } from "./almacen.js";
 import sumarias, { SUMARIAS } from "./sumarias.js";
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global document, Excel */
 
@@ -517,10 +518,10 @@ async function escribirNegocio({ forzar = false, activar = true } = {}) {
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RN);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RN));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_RN);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_RN));
         plantillaRN(h);
         creada = true;
       }
@@ -571,10 +572,10 @@ async function escribirTransacciones({ forzar = false, activar = true } = {}) {
     let actualizadas = 0;
     const sinSitio = [];
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_TS);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_TS));
         plantillaTS(h);
         creada = true;
       }
@@ -643,10 +644,10 @@ export async function subirBalanceAMatriz() {
   const r = { ok: true, creada: false, cuentas: d.filas.length, nuevas: 0, actualizadas: 0, sinSitio: [], sinSumaria: d.sinSumaria, cortes: d.cortes };
   try {
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_TS);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_TS));
         plantillaTS(h);
         r.creada = true;
       }
@@ -705,7 +706,7 @@ export async function limpiarCorteMatriz(corteId) {
   try {
     let limpio = false;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TS));
       await ctx.sync();
       if (h.isNullObject) return;
       SECCIONES_TS.forEach((x) => h.getRange(col + x.ini + ":" + col + x.fin).clear("Contents"));

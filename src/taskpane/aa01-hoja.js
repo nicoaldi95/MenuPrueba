@@ -13,6 +13,7 @@ import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
 import { TEXTOS } from "./aa01-hoja-textos.js";
 import sincronia from "./sincronia.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel, document */
 
@@ -249,10 +250,10 @@ export async function escribirAA01(datos, secciones, { encabezado = {}, activar 
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_AA01);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_AA01));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_AA01);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_AA01));
         creada = true;
         plantilla(h, secciones);
         colocarLogo(h);
@@ -289,7 +290,7 @@ export async function abrirHojaAA01() {
   try {
     let hallada = true;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_AA01);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_AA01));
       await ctx.sync();
       if (h.isNullObject) {
         hallada = false;

@@ -12,6 +12,7 @@
 import { crearAlmacen } from "./almacen.js";
 import flujo from "./flujo.js";
 import { hojaDelPapel } from "./firmas-hoja.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global document, window, Excel */
 
@@ -146,7 +147,7 @@ async function sincronizarHoja(papel) {
   try {
     let res = { ok: true };
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(hoja);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(hoja));
       await ctx.sync();
       if (h.isNullObject) {
         res = { ok: true, omitida: true };

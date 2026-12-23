@@ -14,6 +14,7 @@ import sumarias, { SUMARIAS, CORTES, MAX_FILAS_BALANCE, MAX_FILAS_SUMARIA, texto
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
 import { CAMPOS_NOTA, canonico, notaCanonica } from "./sumarias-sinc.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel */
 
@@ -40,10 +41,10 @@ export async function abrirHojaBalance() {
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
-      let hoja = ctx.workbook.worksheets.getItemOrNullObject(HOJA_BALANCE);
+      let hoja = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_BALANCE));
       await ctx.sync();
       if (hoja.isNullObject) {
-        hoja = ctx.workbook.worksheets.add(HOJA_BALANCE);
+        hoja = hojaSegura(ctx.workbook.worksheets.add(HOJA_BALANCE));
         creada = true;
         const t = hoja.getRange("A1:C1");
         t.values = [["Cuenta", "Descripción", "Saldo"]];
@@ -74,7 +75,7 @@ export async function leerHojaBalance() {
   try {
     let valores = null;
     await Excel.run(async (ctx) => {
-      const hoja = ctx.workbook.worksheets.getItemOrNullObject(HOJA_BALANCE);
+      const hoja = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_BALANCE));
       await ctx.sync();
       if (hoja.isNullObject) return;
       const r = hoja.getRangeByIndexes(1, 0, MAX_FILAS_BALANCE + 1, 3); // una fila de más para saber si se pasó del límite
@@ -126,10 +127,10 @@ async function escribirSumaria(s, { activar = true } = {}) {
     const r = { id: s.id, nombre: s.hoja.trim(), cuentas: filas.length, creada: false, nuevas: 0, actualizadas: 0, sinSitio: [], error: "", ok: true };
     try {
       await Excel.run(async (ctx) => {
-        let hoja = ctx.workbook.worksheets.getItemOrNullObject(s.hoja);
+        let hoja = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(s.hoja));
         await ctx.sync();
         if (hoja.isNullObject) {
-          hoja = ctx.workbook.worksheets.add(s.hoja);
+          hoja = hojaSegura(ctx.workbook.worksheets.add(s.hoja));
           r.creada = true;
           plantilla(hoja, s);
         }
@@ -267,13 +268,13 @@ export async function crearHojas(ids = null) {
     if (ids && !ids.includes(s.id)) continue;
     try {
       await Excel.run(async (ctx) => {
-        let hoja = ctx.workbook.worksheets.getItemOrNullObject(s.hoja);
+        let hoja = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(s.hoja));
         await ctx.sync();
         if (!hoja.isNullObject) {
           yaExistian.push(s.id);
           return;
         }
-        hoja = ctx.workbook.worksheets.add(s.hoja);
+        hoja = hojaSegura(ctx.workbook.worksheets.add(s.hoja));
         plantilla(hoja, s);
         encabezadoEntidad(hoja);
         const celda = { apertura: "C11", c1: "D11", c2: "F11", c3: "H11" };
@@ -303,7 +304,7 @@ export async function abrirHoja(id) {
   try {
     let hallada = true;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(s.hoja);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(s.hoja));
       await ctx.sync();
       if (h.isNullObject) {
         hallada = false;
@@ -420,10 +421,10 @@ export async function escribirEEFF({ activar = false } = {}) {
   if (!d.anterior.length && !d.auditado.length) return { ...r, ok: false, motivo: "sin-datos" };
   try {
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_EEFF);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_EEFF));
         r.creada = true;
         plantillaEEFF(h);
         encabezadoEntidad(h);
@@ -470,7 +471,7 @@ export async function limpiarCorteEEFF(corteId) {
   try {
     let limpio = false;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF));
       await ctx.sync();
       if (h.isNullObject) return;
       h.getRange(b.cols + ULTIMA_EEFF).clear("Contents");
@@ -490,7 +491,7 @@ export async function abrirEEFF() {
   try {
     let hallada = true;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_EEFF));
       await ctx.sync();
       if (h.isNullObject) {
         hallada = false;
@@ -516,7 +517,7 @@ export async function limpiarCorteEnHojas(corteId) {
   for (const s of SUMARIAS) {
     try {
       await Excel.run(async (ctx) => {
-        const hoja = ctx.workbook.worksheets.getItemOrNullObject(s.hoja);
+        const hoja = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(s.hoja));
         await ctx.sync();
         if (hoja.isNullObject) return;
         hoja.getRange(k.col + PRIMERA + ":" + k.col + ULTIMA).clear("Contents");

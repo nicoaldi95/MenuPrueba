@@ -13,8 +13,9 @@
 
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
-import { leerHojaTI } from "./tiempo-hoja.js";
+import { leerHojaTI, TEXTO_VACIO } from "./tiempo-hoja.js";
 import sincronia from "./sincronia.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel, document */
 
@@ -75,7 +76,7 @@ export async function existeHoja() {
   if (sinExcel()) return false;
   let existe = false;
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
     await ctx.sync();
     existe = !h.isNullObject;
   });
@@ -242,12 +243,12 @@ export async function abrirOCrear() {
     let creada = false;
     let aviso = "";
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
       await ctx.sync();
       if (h.isNullObject) {
         const personas = flujo.personas(true);
         if (personas.length > MAX_USUARIOS) aviso = "La plantilla tiene " + MAX_USUARIOS + " filas para auditores; los " + (personas.length - MAX_USUARIOS) + " usuarios restantes no se incluyeron.";
-        h = ctx.workbook.worksheets.add(HOJA_TI);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_TI));
         try {
           construir(ctx, h, codigosUsuarios(personas.slice(0, MAX_USUARIOS)));
           await ctx.sync();
@@ -287,7 +288,7 @@ export async function sincronizar() {
     let sinLugar = 0;
     let existe = true;
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
       await ctx.sync();
       if (h.isNullObject) {
         existe = false;
@@ -338,7 +339,7 @@ export async function leerHoja() {
   let usuarios = [];
   let actividades = [];
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
     await ctx.sync();
     if (h.isNullObject) {
       existe = false;
@@ -362,7 +363,7 @@ export async function escribirUsuarios(lista) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
   let existe = true;
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
     await ctx.sync();
     if (h.isNullObject) {
       existe = false;
@@ -382,13 +383,14 @@ export async function escribirActividad(x) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
   let existe = true;
   await Excel.run(async (ctx) => {
-    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI);
+    const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_TI));
     await ctx.sync();
     if (h.isNullObject) {
       existe = false;
       return;
     }
     h.getRange("B" + x.fila).values = [[x.b]];
+    h.getRange("B" + x.fila).format.font.color = x.b === TEXTO_VACIO ? "#7F7F7F" : "#000000";
     h.getRange("E" + x.fila + ":G" + x.fila).values = [[x.e, x.f, x.g]];
     await ctx.sync();
   });

@@ -13,6 +13,7 @@ import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global document, Excel */
 
@@ -254,10 +255,10 @@ async function escribirResumen({ activar = true, sincronizada = false, forzar = 
     let creada = false;
     let agregadas = 0;
     await Excel.run(async (ctx) => {
-      let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RESUMEN);
+      let h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(HOJA_RESUMEN));
       await ctx.sync();
       if (h.isNullObject) {
-        h = ctx.workbook.worksheets.add(HOJA_RESUMEN);
+        h = hojaSegura(ctx.workbook.worksheets.add(HOJA_RESUMEN));
         plantilla(h);
         creada = true;
       }

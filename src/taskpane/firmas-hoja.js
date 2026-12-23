@@ -12,6 +12,7 @@
 import flujo from "./flujo.js";
 import { PAQUETES } from "./botones.config.js";
 import { CATALOGO } from "./catalogo.js";
+import { hojaSegura } from "./texto-seguro.js";
 
 /* global Excel, document */
 
@@ -73,7 +74,7 @@ async function sincronizar(id) {
   try {
     let res = { ok: true, protegida: false, desprotegida: false };
     await Excel.run(async (ctx) => {
-      const h = ctx.workbook.worksheets.getItemOrNullObject(hoja);
+      const h = hojaSegura(ctx.workbook.worksheets.getItemOrNullObject(hoja));
       await ctx.sync();
       if (h.isNullObject) {
         res = { ok: true, omitida: true, motivo: "La hoja «" + hoja + "» no existe en este libro." };
