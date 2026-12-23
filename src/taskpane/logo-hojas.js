@@ -12,16 +12,15 @@ const cuatro = (a, b = a, c = a, d = a) => [a, b, c, d];
 /* Hojas de una sola fila de encabezado: su tabla empieza en la fila 3 o 4 y no se puede correr. */
 const unaFila = (zona, titulo) => ({ zona, titulo, filas: [56], logo: caja(80, 39, 12, 8) });
 
-const PAPEL_AA = { zona: "A1:G4", titulo: "A1:G4", filas: cuatro(21.6), logo: caja(113.4, 56.7, 22, 15) };
+const PAPEL_AA = { zona: "A1:G4", titulo: "A1:E4", filas: cuatro(21.6), logo: caja(113.4, 56.7, 22, 15) };
 
 const REGLAS = [
-  [/^AA-05/, { ...PAPEL_AA, titulo: "B2:G3" }],
-  [/^AA-09/, { ...PAPEL_AA, titulo: "B2:G3" }],
+  [/^AA-(05|09)/, { ...PAPEL_AA, titulo: "B2:E3" }],
   [/^AA-0\d/, PAPEL_AA],
   [/^Registro Comunicaciones$/, { zona: "A1:F3", titulo: "B1:E3", filas: cuatro(19.2, 19.2, 19.2, 5), linea: "A4:F4", logo: caja(91.8, 42, 17, 7) }],
   [/^TI - Tiempo Invertido$/, { zona: "A1:G4", titulo: "A1:G4", filas: cuatro(15, 18.75, 13.8, 13.8), logo: caja(101.4, 48.5, 17, 6) }],
-  [/^P-AZ - Hallazgos/, { zona: "A1:G4", titulo: "A1:F4", filas: cuatro(15.75), logo: caja(80, 39.2, 16, 12) }],
-  [/^MR-RN /, { zona: "A1:G4", titulo: "B2:G3", filas: cuatro(17.4, 17.4, 13.8, 13.8), logo: caja(79.6, 39, 21, 12) }],
+  [/^P-AZ - Hallazgos/, { zona: "A1:G4", titulo: "A1:E4", filas: cuatro(15.75), logo: caja(80, 39.2, 16, 12) }],
+  [/^MR-RN /, { zona: "A1:G4", titulo: "B2:E3", filas: cuatro(17.4, 17.4, 13.8, 13.8), logo: caja(79.6, 39, 21, 12) }],
   [/^MR-TS /, { zona: "A1:G4", titulo: "A1:G4", filas: cuatro(15), logo: caja(79.9, 39.2, 20, 10) }],
   [/^Sum [A-Z]- /, { zona: "A1:G4", titulo: "B1:F4", filas: cuatro(17.4, 15, 13.8, 15), logo: caja(78.2, 38.3, 22, 11) }],
   [/^EEFF- /, { zona: "A1:G4", titulo: "B2:G3", filas: cuatro(15.75), logo: caja(81, 39.7, 22, 11) }],

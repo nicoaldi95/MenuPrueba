@@ -178,6 +178,8 @@ function formatoEncabezado(h, e) {
   });
   h.getRange(e.zona).format.fill.color = FRANJA;
   if (e.linea) h.getRange(e.linea).format.fill.color = RAYA;
+  const zona = h.getRange(e.zona);
+  if (zona.unmerge) zona.unmerge(); // la hoja puede traer el título combinado de otra forma (versiones anteriores)
   const t = h.getRange(e.titulo);
   if (t.merge) t.merge(false);
   t.format.font.color = "#FFFFFF";
@@ -199,6 +201,21 @@ function ubicar(f, l) {
   f.top = l.arriba;
   f.width = l.ancho;
   f.height = l.alto;
+}
+
+/* Excel deja seleccionada la imagen recién insertada: se marca A1 y se vuelve a la hoja en la que estaba el usuario. */
+async function soltarLogo(ctx, hoja) {
+  try {
+    const activa = ctx.workbook.worksheets.getActiveWorksheet();
+    activa.load("name");
+    await ctx.sync();
+    const antes = activa.name;
+    hoja.getRange("A1").select();
+    if (antes) ctx.workbook.worksheets.getItem(antes).activate();
+    await ctx.sync();
+  } catch (e) {
+    /* la hoja queda igual de completa, solo con el logo seleccionado */
+  }
 }
 
 /*
@@ -227,6 +244,7 @@ export async function vestirHoja(ctx, hoja, nombre) {
     const previo = (hoja.shapes.items || []).find((f) => f.name === NOMBRE_FIGURA);
     ubicar(previo || hoja.shapes.addImage(l.base64), l);
     await ctx.sync();
+    if (!previo) await soltarLogo(ctx, hoja);
     return true;
   } catch (err) {
     console.warn("AuditX: no se pudo poner el logo en «" + nombre + "»", err);

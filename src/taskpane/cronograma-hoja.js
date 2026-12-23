@@ -43,7 +43,7 @@ async function escribir({ activar = true } = {}) {
       }
       if (activar || creada) h.visibility = "Visible";
       const e = proyecto.encabezado();
-      h.getRange("A1").values = [["CRONOGRAMA DE LA AUDITORÍA" + (e.entidad ? " — " + e.entidad : "")]];
+      h.getRange("A1").values = [["CRONOGRAMA DE LA AUDITORÍA" + (e.entidad ? "\n" + e.entidad : "")]];
       h.getRange("A1").format.font.bold = true;
       h.getRange("A1").format.font.size = 14;
       titulos(h, "A3:C3", [["Fecha clave", "Fecha", "Aplica (SI/NO)"]]);
