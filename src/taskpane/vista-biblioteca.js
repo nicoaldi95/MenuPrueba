@@ -6,6 +6,7 @@
 import flujo from "./flujo.js";
 import biblioteca, { INDUSTRIAS, OTRO, HOJA_BIBLIOTECA, LARGOS } from "./biblioteca.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
 
 const URL_VIDEO = "https://www.auditool.org/blog/webinars1/video/ab-biblioteca-de-riesgos";
 const TODAS = "Todas";
@@ -15,12 +16,13 @@ export function montarBiblioteca(c) {
   let aviso = null;
   let avisoHoja = null;
 
+  const hojaAviso = avisoDeHoja("BIBLIOTECA");
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M1-03"), el("span", "fl-nombre", "Biblioteca de Riesgos"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), hojaAviso);
     const yo = flujo.usuarioActual();
     const fijada = biblioteca.industriaDelEncargo();
     if (fijada && !f.industria) f.industria = fijada;
@@ -261,7 +263,7 @@ export function montarBiblioteca(c) {
     p.append(a);
     c.append(p);
   };
-  const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config"]);
+  const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:biblioteca-cambio"]);
   pintar();
   return h;
 }

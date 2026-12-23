@@ -6,6 +6,7 @@
 import flujo from "./flujo.js";
 import marcas, { HOJA_RESUMEN, MAX_MARCAS, MAX_UBICACIONES, LARGO_NOMBRE } from "./marcas.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
 
 /* global window */
 
@@ -149,12 +150,13 @@ export function montarMarcas(c) {
     return t;
   };
 
+  const hojaAviso = avisoDeHoja("MARCAS");
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M1-02"), el("span", "fl-nombre", "Marcas de Auditoría"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), hojaAviso);
     const v = el("a", "fm-enlace", "Ver el video explicativo");
     v.href = URL_VIDEO;
     v.target = "_blank";

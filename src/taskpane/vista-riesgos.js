@@ -10,6 +10,7 @@ import biblioteca, { INDUSTRIAS } from "./biblioteca.js";
 import hallazgos from "./hallazgos.js";
 import { CATALOGO } from "./catalogo.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { avisoHoja as avisoMatriz } from "./vista-sinc.js";
 
 /* global window, document */
 
@@ -26,6 +27,7 @@ export function montarRiesgos(c) {
   const f = { pestana: "negocio", editando: null, b: vacioNegocio(), t: vacioTransaccion(), bib: { industria: biblioteca.industriaDelEncargo() || "", ciclo: "", categoria: "", riesgo: "" }, tocoEval: false, quitando: null };
   let aviso = null;
   let avisoHoja = null;
+  const matrices = [avisoMatriz("MR-RN"), avisoMatriz("MR-TS")]; // avisos «La hoja tiene cambios»
   let ocupado = false;
 
   const dato = () => (f.pestana === "negocio" ? f.b : f.t);
@@ -420,7 +422,7 @@ export function montarRiesgos(c) {
     const x = f.pestana === "negocio" ? await riesgos.llevarANegocio() : await riesgos.llevarATransacciones();
     const hoja = f.pestana === "negocio" ? HOJA_RN : HOJA_TS;
     if (x.ok) avisoHoja = { texto: (x.creada ? "Se creó la hoja «" + hoja + "» con su plantilla. " : "") + "Se llevaron " + x.filas + " fila(s) a la hoja «" + hoja + "»" + (x.nuevas ? " (" + x.nuevas + " nueva(s))" : "") + "." + (x.sinSitio && x.sinSitio.length ? " No cupieron " + x.sinSitio.length + " cuenta(s) en su bloque de la hoja: " + x.sinSitio.slice(0, 5).join(", ") + "." : ""), tipo: x.sinSitio && x.sinSitio.length ? "aviso" : "ok" };
-    else avisoHoja = { texto: x.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir en la hoja: " + (x.error || ""), tipo: "error" };
+    else avisoHoja = { texto: x.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : x.motivo === "bloqueada" ? x.error : "No se pudo escribir en la hoja: " + (x.error || ""), tipo: "error" };
     pintar();
   };
 
@@ -430,7 +432,7 @@ export function montarRiesgos(c) {
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M4-05"), el("span", "fl-nombre", "Asignar Nuevo Riesgo o Transacción Significativa"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), ...matrices);
     const rs = riesgos.resumen();
     c.append(el("p", "fm-ayuda", rs.negocio + " riesgo(s) de negocio · " + rs.transacciones + " transacción(es) significativa(s) · " + rs.significativos + " evaluado(s) como significativo(s)."));
     const v = el("a", "fm-enlace", "Ver el video explicativo");
@@ -497,7 +499,7 @@ export function montarRiesgos(c) {
     const hoja = el("section", "fl-hist");
     hoja.dataset.seccion = "hoja";
     const nombreHoja = f.pestana === "negocio" ? HOJA_RN : HOJA_TS;
-    hoja.append(el("h3", "fl-sub", "Llevar a la hoja"), el("p", "fm-ayuda", "Crea o actualiza la hoja «" + nombreHoja + "» con lo que se ha agregado aquí."));
+    hoja.append(el("h3", "fl-sub", "Llevar a la hoja"), el("p", "fm-ayuda", "Crea o actualiza la hoja «" + nombreHoja + "» con lo que se ha agregado aquí. Después se actualiza sola, y lo que escriba a mano en ella se avisa arriba."));
     const bh = el("button", "fl-btn", "Llevar a la hoja «" + nombreHoja + "»");
     bh.type = "button";
     bh.dataset.accion = "llevar";
@@ -508,5 +510,5 @@ export function montarRiesgos(c) {
   };
 
   pintar();
-  return enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:sumarias-cambio", "auditx:biblioteca-cambio"]);
+  return enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:sumarias-cambio", "auditx:biblioteca-cambio", "auditx:riesgos-cambio"]);
 }

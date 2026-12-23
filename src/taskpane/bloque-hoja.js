@@ -10,7 +10,7 @@ export function bloqueHoja({ hoja, llevar, abrir }) {
   s.dataset.seccion = "hoja";
   s.append(el("strong", "fm-tarjeta-t", "Hoja de Excel «" + hoja + "»"));
   s.append(
-    el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay en el cuestionario. También se actualiza sola al firmar. Si cambió la hoja a mano, al llevar de nuevo se reemplaza con lo del complemento.")
+    el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay en el cuestionario. Desde ahí se actualiza sola con cada cambio. Si alguien escribe en la hoja, aparece arriba el aviso para traerlo; nada se sobrescribe sin que usted lo decida.")
   );
   const aviso = el("div");
   const boton = (txt, accion, sec) => {
@@ -28,7 +28,7 @@ export function bloqueHoja({ hoja, llevar, abrir }) {
     aviso.append(
       r.ok
         ? mensaje((r.creada ? "Se creó la hoja «" + hoja + "» con su plantilla. " : "") + "Hoja actualizada.", "ok")
-        : mensaje(r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir la hoja: " + (r.error || r.motivo), r.motivo === "fuera-de-excel" ? "aviso" : "error")
+        : mensaje(r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : r.motivo === "bloqueada" ? r.error : "No se pudo escribir la hoja: " + (r.error || r.motivo), r.motivo === "error" ? "error" : "aviso")
     );
   });
   const ab = boton("Abrir la hoja", "abrir-hoja", true);

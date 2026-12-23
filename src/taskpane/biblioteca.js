@@ -10,6 +10,7 @@
  */
 
 import flujo from "./flujo.js";
+import sincronia from "./sincronia.js";
 import { crearAlmacen } from "./almacen.js";
 import DATOS from "./biblioteca-datos.js";
 
@@ -25,7 +26,7 @@ export const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/bib
 
 const BASE = DATOS.map((d, i) => ({ id: "B" + (i + 1), riesgo: d[0], categoria: d[1], descripcion: d[2], ciclo: d[3], negocio: d[4], implicaciones: d[5], industria: d[6], propio: false }));
 
-let datos = { propios: [], industria: "" };
+let datos = { propios: [], industria: "", enHoja: [] };
 let cola = Promise.resolve();
 const copia = (o) => JSON.parse(JSON.stringify(o));
 const persistir = () => {
@@ -37,7 +38,7 @@ const avisar = () => document.dispatchEvent(new CustomEvent("auditx:biblioteca-c
 
 export async function iniciar() {
   const g = await Almacen.cargar();
-  datos = { propios: g && Array.isArray(g.propios) ? g.propios : [], industria: g && INDUSTRIAS.includes(g.industria) ? g.industria : "" };
+  datos = { propios: g && Array.isArray(g.propios) ? g.propios : [], industria: g && INDUSTRIAS.includes(g.industria) ? g.industria : "", enHoja: g && Array.isArray(g.enHoja) ? g.enHoja : [] };
 }
 
 const activo = (por) => {
@@ -142,6 +143,34 @@ export async function quitar(id, { por } = {}) {
   return { ok: true };
 }
 
+export const revisar = (campos) => validar(campos);
+/* Cambia un riesgo propio (lo usa la hoja). Los de la plantilla no se tocan. */
+export async function editar(id, campos, { por } = {}) {
+  const x = datos.propios.find((p) => p.id === id);
+  if (!x) return { ok: false, error: "Solo se cambian los riesgos agregados por el equipo." };
+  if (!puedeQuitar({ ...x, propio: true }, por)) return { ok: false, error: "Solo quien agregó el riesgo o quien aprueba puede cambiarlo." };
+  const r = validar(campos);
+  if (r.error) return { ok: false, error: r.error };
+  Object.assign(x, r.v);
+  await persistir();
+  avisar();
+  return { ok: true };
+}
+/* La lista que tiene la hoja: la última que se llevó, más los riesgos propios agregados después. */
+export function listaDeHoja() {
+  const hay = todos();
+  const llevados = datos.enHoja.map((id) => hay.find((x) => x.id === id)).filter(Boolean);
+  return llevados.concat(hay.filter((x) => x.propio && !datos.enHoja.includes(x.id)));
+}
+
+/* Recuerda qué riesgos muestra la hoja (p. ej. una lista filtrada que ya existía), para reescribirla igual. */
+export async function fijarEnHoja(filas) {
+  const clave = (x) => JSON.stringify([x.riesgo, x.categoria, x.descripcion, x.ciclo, x.negocio, x.implicaciones, x.industria].map((v) => String(v || "").trim()));
+  const porClave = new Map(todos().map((x) => [clave(x), x.id]));
+  datos.enHoja = filas.map((f) => porClave.get(clave(f))).filter(Boolean);
+  await persistir();
+}
+
 /* ------------------------------------------------------------------ hoja de Excel «Biblioteca de Riesgos» */
 
 const sinExcel = () => typeof Excel === "undefined" || !Excel.run;
@@ -149,8 +178,12 @@ export const ENCABEZADOS = ["Riesgo ", "Categoría (operacional, estratégico, T
 export const filasDeHoja = (lista) => lista.map((x) => [x.riesgo, x.categoria, x.descripcion, x.ciclo, x.negocio, x.implicaciones, x.industria]);
 
 /* Escribe la lista (la que se esté viendo) en la hoja «Biblioteca de Riesgos» con el mismo orden de columnas del original. */
-export async function llevarAHoja(lista) {
+export async function llevarAHoja(lista, opciones = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  return sincronia.escribirProtegido("BIBLIOTECA", () => escribirHoja(lista || listaDeHoja(), opciones), opciones);
+}
+
+async function escribirHoja(lista, { activar = true } = {}) {
   const filas = filasDeHoja(lista);
   try {
     let creada = false;
@@ -163,7 +196,7 @@ export async function llevarAHoja(lista) {
       } else {
         h.getRange("A2:G" + (Math.max(filas.length, 700) + 1)).clear("Contents");
       }
-      h.visibility = "Visible";
+      if (activar || creada) h.visibility = "Visible";
       const t = h.getRange("A1:G1");
       t.values = [ENCABEZADOS];
       t.format.fill.color = "#0F1A2C";
@@ -183,9 +216,11 @@ export async function llevarAHoja(lista) {
       h.getRange("E:F").format.columnWidth = 320;
       h.getRange("G:G").format.columnWidth = 120;
       h.freezePanes.freezeRows(1);
-      h.activate();
+      if (activar) h.activate();
       await ctx.sync();
     });
+    datos.enHoja = lista.map((x) => x.id);
+    await persistir();
     return { ok: true, creada, filas: filas.length };
   } catch (e) {
     console.error("AuditX: no se pudo escribir la biblioteca en la hoja", e);
@@ -197,4 +232,4 @@ export function _reiniciar() {
   datos = { propios: [], industria: "" };
 }
 
-export default { INDUSTRIAS, OTRO, iniciar, todos, total, totalPropios, obtener, industriaDelEncargo, fijarIndustria, categorias, ciclos, buscar, agregar, quitar, puedeQuitar, llevarAHoja, filasDeHoja };
+export default { fijarEnHoja, revisar, editar, listaDeHoja, INDUSTRIAS, OTRO, iniciar, todos, total, totalPropios, obtener, industriaDelEncargo, fijarIndustria, categorias, ciclos, buscar, agregar, quitar, puedeQuitar, llevarAHoja, filasDeHoja };

@@ -1,6 +1,6 @@
 /*
  * AuditX — Agregar un nuevo hallazgo (M7-01) y Planes de acción (M7-03)
- * Los hallazgos y sus planes se guardan en el complemento; el botón «Llevar a la planilla» crea o actualiza la hoja de la etapa.
+ * Los hallazgos y sus planes se guardan en el complemento; «Llevar a la planilla» crea la hoja de la etapa y desde ahí quedan en los dos sentidos.
  */
 
 import flujo from "./flujo.js";
@@ -8,6 +8,7 @@ import hallazgos, { ETAPAS, NIVELES, INFORMADO, ESTADOS_PLAN, MAX_POR_ETAPA, eta
 import sumarias from "./sumarias.js";
 import { CATALOGO } from "./catalogo.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { avisoHoja as avisoPlanilla } from "./vista-sinc.js";
 
 /* global window, document */
 
@@ -21,6 +22,8 @@ let paraPlan = null; // {etapa, id}: lo deja «Agregar y definir plan de acción
 export const elegirParaPlan = (etapa, id) => (paraPlan = { etapa, id });
 
 const yo = () => flujo.usuarioActual();
+/* Un aviso por planilla; se crean una vez por pantalla para que el mensaje no se pierda al repintar. */
+const avisosPlanillas = () => ETAPAS.map((e) => avisoPlanilla(e.sinc));
 const recorte = (s, n = 90) => (String(s || "").length > n ? String(s).slice(0, n - 1) + "…" : String(s || ""));
 
 function encabezado(c, codigo, nombre) {
@@ -86,6 +89,7 @@ export function montarHallazgo(c) {
   let aviso = b ? { texto: "Se llenaron algunos datos desde el riesgo que acaba de evaluar. Complete el resto.", tipo: "aviso" } : null;
   let avisoHoja = null;
   let ocupado = false;
+  const planillas = avisosPlanillas();
 
   const limpiar = () => {
     f.d = vacioH();
@@ -208,7 +212,7 @@ export function montarHallazgo(c) {
           const r = await hallazgos.quitarHallazgo(h.id, { por: u.id });
           f.quitando = null;
           if (f.editando === h.id) limpiar();
-          aviso = r.ok ? { texto: "Hallazgo quitado. En la planilla se borra la próxima vez que la actualice.", tipo: "ok" } : { texto: r.error, tipo: "error" };
+          aviso = r.ok ? { texto: "Hallazgo quitado. Si la planilla ya existe, se borra sola.", tipo: "ok" } : { texto: r.error, tipo: "error" };
           pintar();
         });
       t.append(acc);
@@ -223,17 +227,18 @@ export function montarHallazgo(c) {
       const x = await hallazgos.llevarAHoja(e);
       avisoHoja = x.ok
         ? { texto: (x.creada ? "Se creó la hoja «" + x.hoja + "» con su plantilla. " : "") + "Se llevaron " + x.filas + " hallazgo(s) a la hoja.", tipo: "ok" }
-        : { texto: x.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir en la hoja: " + (x.error || ""), tipo: "error" };
+        : { texto: x.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : x.motivo === "bloqueada" ? x.error : "No se pudo escribir en la hoja: " + (x.error || ""), tipo: "error" };
       pintar();
     });
     hoja.append(bh);
-    s.append(hoja);
+    s.append(el("p", "fm-ayuda", "Después de crearla, la planilla se actualiza sola; lo que escriba a mano en ella se avisa aquí."), hoja);
     if (avisoHoja) s.append(mensaje(avisoHoja.texto, avisoHoja.tipo));
     return s;
   };
 
   const pintar = () => {
     encabezado(c, "M7-01", "Agregar un nuevo hallazgo");
+    c.append(...planillas);
     if (aviso) c.append(mensaje(aviso.texto, aviso.tipo));
     if (f.editando) c.append(mensaje("Está cambiando un hallazgo que ya existe.", "aviso"));
     c.append(formulario());
@@ -274,6 +279,7 @@ export function montarPlanes(c) {
   }
   let aviso = null;
   let ocupado = false;
+  const planillas = avisosPlanillas();
 
   const elegir = (id) => {
     f.id = id;
@@ -374,6 +380,7 @@ export function montarPlanes(c) {
 
   const pintar = () => {
     encabezado(c, "M7-03", "Planes de acción");
+    c.append(...planillas);
     if (aviso) c.append(mensaje(aviso.texto, aviso.tipo));
     c.append(bloque("¿De qué hallazgo?", etapas(f.etapa, (v) => {
       f.etapa = v;

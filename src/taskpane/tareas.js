@@ -174,6 +174,20 @@ export async function responder(no, campos, { por } = {}) {
   return { ok: true, tarea: copia(t) };
 }
 
+/* Cambia los datos de la asignación (lo usa la hoja «Registro Activ. Ejecucion»): quien la asignó, o quien aprueba. */
+export async function editar(no, campos, { por } = {}) {
+  const t = datos.tareas.find((x) => x.no === no);
+  if (!t) return { ok: false, error: "No se encontró la tarea." };
+  if (t.asigna !== por && !flujo.puedeAdministrar(por)) return { ok: false, error: "Solo quien asignó la tarea puede cambiarla." };
+  ["proceso", "nombre", "detalle", "responsable", "prioridad", "inicio", "vencimiento"].forEach((k) => {
+    if (campos[k] !== undefined) t[k] = String(campos[k]).trim().slice(0, k === "nombre" ? LARGO_NOMBRE : LARGO_DETALLE);
+  });
+  t.actualizada = new Date().toISOString();
+  await persistir();
+  avisar();
+  return { ok: true, tarea: copia(t) };
+}
+
 /* Retira del registro las tareas completadas cuyo vencimiento fue hace 15 días o más (el original lo hacía al abrir la hoja). */
 export async function retirarCompletadas({ por, todas = false } = {}) {
   const quien = flujo.persona(por);
@@ -194,4 +208,4 @@ export const retirables = (pid, todas = false) => {
   return datos.tareas.filter((t) => t.estado === "Completado" && diasEntre(t.vencimiento, hoy) >= DIAS_PARA_RETIRAR && (todas || t.asigna === pid)).length;
 };
 
-export default { DIAS_PARA_RETIRAR, iniciar, lista, asignadasPor, deUsuario, crear, responder, pendientesDe, porAvisar, marcarAvisadas, retirarCompletadas, retirables, esVencida, PROGRESOS_RESPUESTA, responsables, vencimientoSugerido, sumarDias, PRIORIDADES, ESTADOS, ESTADOS_AL_ASIGNAR, PROGRESOS, PROCESOS, MAX_TAREAS };
+export default { editar, LARGO_COMENTARIO, DIAS_PARA_RETIRAR, iniciar, lista, asignadasPor, deUsuario, crear, responder, pendientesDe, porAvisar, marcarAvisadas, retirarCompletadas, retirables, esVencida, PROGRESOS_RESPUESTA, responsables, vencimientoSugerido, sumarDias, PRIORIDADES, ESTADOS, ESTADOS_AL_ASIGNAR, PROGRESOS, PROCESOS, MAX_TAREAS };

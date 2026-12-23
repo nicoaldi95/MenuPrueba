@@ -12,6 +12,8 @@
 
 import sumarias, { SUMARIAS, CORTES, MAX_FILAS_BALANCE, MAX_FILAS_SUMARIA, textoCuenta, planificarFilas } from "./sumarias.js";
 import proyecto from "./proyecto.js";
+import sincronia from "./sincronia.js";
+import { CAMPOS_NOTA, canonico, notaCanonica } from "./sumarias-sinc.js";
 
 /* global Excel */
 
@@ -118,15 +120,10 @@ function encabezadoEntidad(hoja) {
   hoja.getRange("B5:E5").values = [[py.entidad || "", py.nit ? "ID. " + py.nit : "", py.desde ? "Período de auditoría de: " + py.desde : "", py.hasta ? "Hasta: " + py.hasta : ""]];
 }
 
-/* Escribe en las hojas de las sumarias que tengan cuentas asignadas (o solo las de «ids»). */
-export async function escribirEnHojas({ ids = null } = {}) {
-  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
-  const resultado = [];
-  for (const s of SUMARIAS) {
-    if (ids && !ids.includes(s.id)) continue;
-    const filas = sumarias.filasDeSumaria(s.id);
-    if (!filas.length) continue;
-    const r = { id: s.id, nombre: s.hoja.trim(), cuentas: filas.length, creada: false, nuevas: 0, actualizadas: 0, sinSitio: [], error: "" };
+/* Escribe la hoja de una sumaria. */
+async function escribirSumaria(s, { activar = true } = {}) {
+  const filas = sumarias.filasDeSumaria(s.id);
+    const r = { id: s.id, nombre: s.hoja.trim(), cuentas: filas.length, creada: false, nuevas: 0, actualizadas: 0, sinSitio: [], error: "", ok: true };
     try {
       await Excel.run(async (ctx) => {
         let hoja = ctx.workbook.worksheets.getItemOrNullObject(s.hoja);
@@ -136,7 +133,7 @@ export async function escribirEnHojas({ ids = null } = {}) {
           r.creada = true;
           plantilla(hoja, s);
         }
-        hoja.visibility = "Visible";
+        if (activar || r.creada) hoja.visibility = "Visible";
         // Datos de la fila 11 (fechas) y entidad
         const fechaCelda = { apertura: "C11", c1: "D11", c2: "F11", c3: "H11" };
         CORTES.forEach((k) => {
@@ -157,6 +154,8 @@ export async function escribirEnHojas({ ids = null } = {}) {
         // Cuentas actuales de la hoja (A13:H200); se leen las fórmulas para no convertirlas en valores al volver a escribir
         const bloque = hoja.getRange("A" + PRIMERA + ":H" + ULTIMA);
         bloque.load("formulas");
+        const notas = hoja.getRange("A" + PRIMERA + ":J" + ULTIMA);
+        notas.load("formulas, values");
         await ctx.sync();
         if (r.creada || String(b5.values[0][0] || "").trim() === "") encabezadoEntidad(hoja);
         const f = bloque.formulas.map((x) => x.slice());
@@ -173,16 +172,56 @@ export async function escribirEnHojas({ ids = null } = {}) {
           else r.actualizadas++;
         });
         r.sinSitio = sinSitio;
+        // Ref. (E, G) y Ajustes (I, J): solo se escribe la celda que difiere de lo guardado, así no se pierden fórmulas
+        const ajustes = notas.formulas.map((x) => [x[8] == null ? "" : x[8], x[9] == null ? "" : x[9]]);
+        let cambiaAjustes = false;
+        plan.forEach((p) => {
+          const nota = sumarias.notaDe(p.fila.cuenta);
+          const guardado = notaCanonica(nota);
+          CAMPOS_NOTA.forEach((c) => {
+            const enHoja = canonico(c, (notas.values[p.indice] || [])[c.col]);
+            if (enHoja === guardado[c.k] || (p.nueva && guardado[c.k] === "")) return;
+            const v = guardado[c.k] === "" ? "" : nota[c.k];
+            if (c.col < 8) f[p.indice][c.col] = v;
+            else {
+              ajustes[p.indice][c.col - 8] = v;
+              cambiaAjustes = true;
+            }
+          });
+        });
         hoja.getRange("A" + PRIMERA + ":A" + ULTIMA).numberFormat = "@"; // la cuenta como texto
         hoja.getRange("C" + PRIMERA + ":K" + ULTIMA).numberFormat = "#,##0.00;-#,##0.00";
         bloque.formulas = f;
+        if (cambiaAjustes) hoja.getRange("I" + PRIMERA + ":J" + ULTIMA).formulas = ajustes;
         await ctx.sync();
       });
     } catch (e) {
       console.error("AuditX: no se pudo escribir la sumaria " + s.id, e);
       r.error = String(e && e.message ? e.message : e);
+      r.ok = false;
+      r.motivo = "error";
     }
-    resultado.push(r);
+  return r;
+}
+
+/* Como escribirSumaria, pero sin pisar lo escrito a mano que todavía no se ha traído al complemento. */
+export async function escribirUna(id, opciones = {}) {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  const s = SUMARIAS.find((x) => x.id === id);
+  if (!s) return { ok: false, motivo: "no-existe" };
+  return sincronia.escribirProtegido("SUM-" + s.id, () => escribirSumaria(s, opciones), opciones);
+}
+
+/* Escribe en las hojas de las sumarias que tengan cuentas asignadas (o solo las de «ids»). */
+export async function escribirEnHojas({ ids = null } = {}) {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  const resultado = [];
+  for (const s of SUMARIAS) {
+    if (ids && !ids.includes(s.id)) continue;
+    const cuentas = sumarias.filasDeSumaria(s.id).length;
+    if (!cuentas) continue;
+    const r = await escribirUna(s.id);
+    resultado.push(r.hoja !== undefined || r.sinSitio ? r : { id: s.id, nombre: s.hoja.trim(), cuentas, creada: false, nuevas: 0, actualizadas: 0, sinSitio: [], error: r.error || "no se pudo escribir" });
   }
   const hechas = resultado.filter((r) => !r.error);
   if (hechas.length) {
@@ -492,4 +531,4 @@ export async function limpiarCorteEnHojas(corteId) {
   return { ok: fallas.length === 0, hojas: n, fallas };
 }
 
-export default { HOJA_BALANCE, HOJA_EEFF, escribirEEFF, limpiarCorteEEFF, abrirEEFF, abrirHojaBalance, leerHojaBalance, escribirEnHojas, limpiarCorteEnHojas, serialExcel, hojasExistentes, crearHojas, abrirHoja };
+export default { HOJA_BALANCE, HOJA_EEFF, escribirEEFF, limpiarCorteEEFF, abrirEEFF, abrirHojaBalance, leerHojaBalance, escribirEnHojas, escribirUna, limpiarCorteEnHojas, serialExcel, hojasExistentes, crearHojas, abrirHoja };

@@ -9,6 +9,7 @@
 import flujo from "./flujo.js";
 import sumarias, { SUMARIAS, CORTES, NIVELES, MAX_FILAS_BALANCE, MAX_FILAS_SUMARIA, filasDeTexto } from "./sumarias.js";
 import hojas, { HOJA_BALANCE } from "./sumarias-hojas.js";
+import { avisoHoja as avisoSumaria } from "./vista-sinc.js";
 import riesgos from "./riesgos.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 
@@ -178,11 +179,67 @@ export function montarSumariasAgregar(c) {
 export function montarSumariasConfig(c) {
   const f = { nivel: "", corte: "c1", fecha: "", matriz: false, texto: "", soloSin: false, mostrar: 40, borrar: "", confirmarBorrar: false };
 
+  const avisos = SUMARIAS.map((s) => avisoSumaria("SUM-" + s.id)); // «La hoja tiene cambios», solo se ven los que aplican
+  const ref = { sumaria: "", mostrar: 20 };
+
+  /* ---------- Ref. y ajustes por cuenta ---------- */
+  const pintarRefs = (z) => {
+    z.textContent = "";
+    const con = sumarias.resumen().filter((x) => x.cuentas > 0);
+    if (!con.length) return;
+    const b = bloque("Ref. y ajustes por cuenta", "refs");
+    b.append(el("p", "fm-ayuda", "Lo mismo de las columnas Ref., Débitos y Créditos de las hojas «Sum». Se guarda aquí y la hoja se actualiza sola."));
+    const rotulo = (x) => "Sum " + x.id + " · " + x.nombre;
+    if (!con.some((x) => x.id === ref.sumaria)) ref.sumaria = "";
+    const actual = con.find((x) => x.id === ref.sumaria);
+    const sel = campo({ id: "su-ref-sumaria", etiqueta: "Sumaria", tipo: "select", opciones: ["Elija…", ...con.map(rotulo)], valor: actual ? rotulo(actual) : "Elija…" });
+    sel.ctrl.addEventListener("change", () => {
+      const x = con.find((y) => rotulo(y) === sel.valor());
+      ref.sumaria = x ? x.id : "";
+      ref.mostrar = 20;
+      pintarRefs(z);
+    });
+    b.append(sel.nodo);
+    if (actual) {
+      const filas = sumarias.filasDeSumaria(actual.id);
+      filas.slice(0, ref.mostrar).forEach((x) => {
+        const t = el("div", "fm-tarjeta");
+        t.dataset.cuenta = x.cuenta;
+        t.append(el("strong", null, x.cuenta + " · " + (x.descripcion || "")));
+        const n = sumarias.notaDe(x.cuenta);
+        const k = [["ref1", "Ref. (columna E)"], ["ref2", "Ref. (columna G)"], ["debitos", "Ajustes: débitos"], ["creditos", "Ajustes: créditos"]].map(([clave, etiqueta]) => {
+          const ca = campo({ id: "su-" + clave + "-" + x.cuenta, etiqueta, valor: String(n[clave]) });
+          ca.ctrl.dataset.nota = clave;
+          t.append(ca.nodo);
+          return [clave, ca];
+        });
+        const av = el("div");
+        const g = boton("Guardar", "guardar-nota");
+        g.addEventListener("click", async () => {
+          const r = await sumarias.guardarNota(x.cuenta, Object.fromEntries(k.map(([clave, ca]) => [clave, ca.valor()])));
+          ponerAviso(av, r.ok ? "Guardado." : r.error, r.ok ? "ok" : "error");
+        });
+        t.append(g, av);
+        b.append(t);
+      });
+      if (filas.length > ref.mostrar) {
+        const mas = boton("Ver más cuentas (" + (filas.length - ref.mostrar) + ")", "mas-refs");
+        mas.addEventListener("click", () => {
+          ref.mostrar += 20;
+          pintarRefs(z);
+        });
+        b.append(mas);
+      }
+    }
+    z.append(b);
+  };
+
   const pintar = () => {
     cabecera(c, "Configuración de Sumarias", "M5-02");
+    c.append(...avisos);
     const yo = flujo.usuarioActual();
     c.append(el("p", "fm-ayuda", "Aquí se elige el nivel de las cuentas y el corte, se carga el balance, se asigna cada cuenta a su sumaria y se llevan los saldos a las hojas «Sum»."));
-    ["estado", "carga", "asignar", "resumen"].forEach((n) => {
+    ["estado", "carga", "asignar", "resumen", "refs"].forEach((n) => {
       const d = el("div");
       d.dataset.zona = n;
       c.append(d);
@@ -404,6 +461,7 @@ export function montarSumariasConfig(c) {
         b.append(l);
       });
       z.append(b);
+      pintarRefs(zona("refs"));
       if (typeof repintarLista === "function") repintarLista();
     };
     let repintarLista = null;
@@ -468,7 +526,7 @@ export function montarSumariasConfig(c) {
 
     /* ---------- llevar a las hojas ---------- */
     const bh = bloque("4. Llevar a las hojas «Sum»", "hojas");
-    bh.append(el("p", "fm-ayuda", "Crea la hoja de cada sumaria que tenga cuentas (con su plantilla) o la actualiza. No borra lo que usted escribió en Ref. ni en Ajustes. También lleva el balance al papel «EEFF- Paquete de Estados Fros» (año anterior y cierre) y, en los cortes marcados, a la matriz «MR-TS»."));
+    bh.append(el("p", "fm-ayuda", "Crea la hoja de cada sumaria que tenga cuentas (con su plantilla) o la actualiza. Ref. y Ajustes quedan en los dos sentidos: lo que escriba a mano en la hoja se avisa arriba. También lleva el balance al papel «EEFF- Paquete de Estados Fros» (año anterior y cierre) y, en los cortes marcados, a la matriz «MR-TS»."));
     const avisoH = el("div");
     const bEscribir = boton("Escribir en las hojas (sumarias, EEFF y matriz)", "escribir-hojas", false);
     bEscribir.addEventListener("click", async () => {
@@ -557,6 +615,13 @@ export function montarSumariasConfig(c) {
   };
 
   const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:proyecto-cambio"]);
+  // al traer de la hoja se refrescan las casillas
+  const alCambiar = () => {
+    const z = c.querySelector("[data-zona=refs]");
+    if (!z) return document.removeEventListener("auditx:sincronia-cambio", alCambiar);
+    if (!z.contains(document.activeElement)) pintarRefs(z);
+  };
+  document.addEventListener("auditx:sincronia-cambio", alCambiar);
   pintar();
   return h;
 }

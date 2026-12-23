@@ -21,6 +21,8 @@ import proyecto from "./proyecto.js";
 import alertas from "./alertas.js";
 import tareas, { ESTADOS, PRIORIDADES } from "./tareas.js";
 import docsCliente from "./docs-cliente.js";
+import sincronia from "./sincronia.js";
+import { serialExcel } from "./sumarias-hojas.js";
 import { CATALOGO, SECCIONES } from "./catalogo.js";
 import { resumen } from "./vista-estatus.js";
 import { el } from "./ui.js";
@@ -270,8 +272,13 @@ const ESCRITORES = {
   async tareas(ctx, h) {
     const d = datosTareas();
     titulosTabla(h, 1, "A", d.cab);
-    bloque(h, 2, 1, d.filas);
-    if (d.filas.length) h.getRange("K2:K" + (1 + d.filas.length)).numberFormat = d.filas.map(() => ["0%"]);
+    if (d.filas.length) {
+      const fin = 1 + d.filas.length;
+      // formatos antes de los valores: el texto queda como texto y las fechas como fechas en cualquier configuración regional
+      h.getRange("A2:N" + fin).numberFormat = d.filas.map(() => ["General", "@", "@", "@", "@", "@", "@", "dd/mm/yyyy", "dd/mm/yyyy", "@", "0%", "@", "@", "@"]);
+      const porNo = new Map(tareas.lista().map((t) => [t.no, t]));
+      bloque(h, 2, 1, d.filas.map((f) => f.map((v, i) => (i === 7 ? serialExcel(porNo.get(f[0]).inicio) : i === 8 ? serialExcel(porNo.get(f[0]).vencimiento) : v))));
+    }
     h.getRange("A:A").format.columnWidth = 45;
     h.getRange("B:C").format.columnWidth = 130;
     h.getRange("D:E").format.columnWidth = 220;
@@ -389,20 +396,26 @@ const ESCRITORES = {
 };
 
 /* Lleva los datos de hoy a la hoja de la opción. Devuelve { ok, creada, filas } o { ok:false, motivo }. */
-export async function llevarAHoja(id) {
+export async function llevarAHoja(id, opciones = {}) {
   const info = HOJAS[id];
   if (!info || !ESCRITORES[id]) return { ok: false, motivo: "error", error: "No hay hoja para esa opción." };
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  // el registro de tareas va en los dos sentidos: no se regenera encima de cambios hechos a mano sin traer
+  if (id === "tareas") return sincronia.escribirProtegido("TAREAS", () => generar(id, info, opciones), opciones);
+  return generar(id, info, opciones);
+}
+
+async function generar(id, info, { activar = true } = {}) {
   try {
     let creada = false;
     let filas = 0;
     await Excel.run(async (ctx) => {
       const r = await obtenerHoja(ctx, info.nombre);
       creada = r.creada;
-      await limpiar(ctx, r.h);
+      await limpiar(ctx, r.h, id === "tareas" ? 1100 : 600);
       filas = await ESCRITORES[id](ctx, r.h);
-      r.h.visibility = "Visible";
-      r.h.activate();
+      if (activar || creada) r.h.visibility = "Visible";
+      if (activar) r.h.activate();
       await ctx.sync();
     });
     return { ok: true, creada, filas, nombre: info.nombre };
@@ -431,7 +444,7 @@ export function botonHoja(id, texto) {
       msg.textContent = "Hoja «" + info.nombre + "» " + (r.creada ? "creada" : "actualizada") + ".";
     } else {
       msg.dataset.tipo = "error";
-      msg.textContent = r.motivo === "fuera-de-excel" ? "Esta función solo funciona dentro de Excel." : "No se pudo escribir la hoja: " + (r.error || "error desconocido");
+      msg.textContent = r.motivo === "fuera-de-excel" ? "Esta función solo funciona dentro de Excel." : r.motivo === "bloqueada" ? r.error : "No se pudo escribir la hoja: " + (r.error || "error desconocido");
     }
   });
   caja.append(b, msg);

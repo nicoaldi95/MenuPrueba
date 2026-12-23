@@ -48,6 +48,8 @@ import demo from "./demo.js";
 import empresas from "./empresas.js";
 import alertas from "./alertas.js";
 import { VISTAS } from "./vistas.js";
+import sincPapel from "./sincronia-papel.js";
+import { avisoHoja } from "./vista-sinc.js";
 import comentarios from "./comentarios.js";
 import aa01 from "./aa01.js";
 import { cargarCuestionarios, aa02, aa03 } from "./vista-aa02-03.js";
@@ -421,7 +423,9 @@ function abrirVista(id, montar, { apilar = false, _restaurar: restaurar = false 
     } else cerrarVista();
   });
   const cuerpo = el("div");
-  vista.append(atras, cuerpo);
+  vista.append(atras);
+  if (sincPapel.esPapel(id)) vista.append(avisoHoja(id)); // cambios hechos a mano en la hoja del papel
+  vista.append(cuerpo);
   raiz.querySelector("#tp-aviso").after(vista);
   actual = { id, montar };
   fichaActiva = montar(cuerpo, id);
@@ -502,6 +506,7 @@ export async function iniciarPanel() {
   window.AuditX.comunicaciones = comunicaciones;
   window.AuditX.tiempo = tiempo;
   window.AuditX.sincronia = sincronia;
+  window.AuditX.sincPapel = sincPapel;
   window.AuditX.docsCliente = docsCliente;
   window.AuditX.sumarias = sumarias;
   window.AuditX.adjuntos = adjuntos;
@@ -548,8 +553,9 @@ export async function iniciarPanel() {
     await cargarCuestionarios();
     await cargarListas();
     await alertas.iniciar();
+    await sincPapel.iniciar();
     hojaTI.vigilar();
-    tiempo.vigilar().catch(() => {});
+    tiempo.vigilar().catch(() => {}); // vigila todas las hojas enlazadas (tiempo, comunicaciones y papeles AA)
   } catch (err) {
     console.error("AuditX: no se pudo iniciar el flujo", err);
     avisar("No se pudo leer el flujo de trabajo del libro. Revise la consola.", "error");

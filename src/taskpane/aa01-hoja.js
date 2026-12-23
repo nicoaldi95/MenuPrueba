@@ -12,6 +12,7 @@ import aa01 from "./aa01.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
 import { TEXTOS } from "./aa01-hoja-textos.js";
+import sincronia from "./sincronia.js";
 
 /* global Excel, document */
 
@@ -272,11 +273,15 @@ export async function escribirAA01(datos, secciones, { encabezado = {}, activar 
 /* Lleva lo que hay en el cuestionario a la hoja. */
 export async function llevarAHojaAA01(opciones = {}) {
   await aa01.cargar();
-  const datos = construirDatos(aa01.obtenerEstado(), aa01.calcularRiesgo(), aa01.secciones);
-  // el encabezado sale de los datos del cuestionario (que parten de la información del proyecto y pueden ajustarse aquí)
-  const encabezado = { ...proyecto.encabezado() };
-  ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
-  return escribirAA01(datos, aa01.secciones, { encabezado, ...opciones });
+  // los datos se toman en el momento de escribir (después de comprobar que no se pisa nada en la hoja)
+  const escribir = () => {
+    const datos = construirDatos(aa01.obtenerEstado(), aa01.calcularRiesgo(), aa01.secciones);
+    // el encabezado sale de los datos del cuestionario (que parten de la información del proyecto y pueden ajustarse aquí)
+    const encabezado = { ...proyecto.encabezado() };
+    ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
+    return escribirAA01(datos, aa01.secciones, { encabezado, ...opciones });
+  };
+  return sincronia.escribirProtegido("AA-01", escribir, opciones);
 }
 
 export async function abrirHojaAA01() {

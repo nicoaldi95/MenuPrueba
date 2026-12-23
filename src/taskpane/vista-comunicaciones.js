@@ -8,6 +8,8 @@ import flujo from "./flujo.js";
 import comunicaciones, { HOJA_RC } from "./comunicaciones.js";
 import { el, campo, mensaje, selectorUsuario, enCambios, fmtFecha } from "./ui.js";
 
+/* global document */
+
 export function montarComunicaciones(c) {
   let aviso = null;
   let edicion = null; // null | "nueva" | número de la comunicación en edición
@@ -16,12 +18,52 @@ export function montarComunicaciones(c) {
   const filtros = { texto: "", desde: "", hasta: "" };
   const fecha = (iso) => iso.split("-").reverse().join("/");
 
+  const bloqueTraer = () => {
+    const p = comunicaciones.cambiosPendientes();
+    if (!p) return null;
+    const b = el("div", "fm-tarjeta ti-cambios");
+    b.dataset.zona = "cambios-hoja";
+    b.append(el("strong", null, "La hoja tiene cambios"));
+    b.append(el("p", "fm-ayuda", "Alguien escribió en «" + HOJA_RC + "» y el complemento todavía no lo tiene. Mientras no los traiga, el complemento no escribe en esa hoja."));
+    if (p.avisos.length) {
+      const d = el("details");
+      d.append(el("summary", null, p.avisos.length + " aviso(s) sobre lo que se leyó"));
+      const ul = el("ul", "fm-ayuda");
+      p.avisos.slice(0, 15).forEach((x) => ul.append(el("li", null, x)));
+      if (p.avisos.length > 15) ul.append(el("li", null, "… y " + (p.avisos.length - 15) + " más."));
+      d.append(ul);
+      b.append(d);
+    }
+    const traer = el("button", "fl-btn", "Traer cambios de la hoja");
+    traer.type = "button";
+    traer.dataset.accion = "traer-hoja";
+    traer.addEventListener("click", async () => {
+      traer.disabled = true;
+      const yo = flujo.usuarioActual();
+      const r = await comunicaciones.traerCambios({ por: yo ? yo.id : undefined });
+      const partes = r.ok ? [r.nuevas && r.nuevas + " nueva(s)", r.corregidas && r.corregidas + " corregida(s)", r.quitadas && r.quitadas + " quitada(s)"].filter(Boolean) : [];
+      aviso = r.ok ? { texto: "Listo: el registro ya tiene lo que decía la hoja" + (partes.length ? " (" + partes.join(", ") + ")" : "") + ".", tipo: "ok" } : { texto: r.error || "No se pudo leer la hoja.", tipo: "aviso" };
+      pintar();
+    });
+    b.append(traer);
+    return b;
+  };
+
+  const zonaBanner = el("div");
+  const pintarBanner = () => {
+    zonaBanner.textContent = "";
+    const alerta = bloqueTraer();
+    if (alerta) zonaBanner.append(alerta);
+  };
+
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M2-11"), el("span", "fl-nombre", "Registro de comunicaciones"));
     c.append(h, selectorUsuario());
+    c.append(zonaBanner);
+    pintarBanner();
     const yo = flujo.usuarioActual();
     c.append(el("p", "fm-ayuda", "Registre aquí las comunicaciones del encargo. Del archivo (carta, correo, acta) se guarda su enlace o nombre; el archivo no se copia desde el complemento."));
     if (aviso) c.append(mensaje(aviso.texto, aviso.tipo));
@@ -115,8 +157,8 @@ export function montarComunicaciones(c) {
     /* --- hoja de Excel --- */
     const hj = el("section", "fl-hist");
     hj.append(el("h3", null, "Hoja de Excel (papel RC)"));
-    hj.append(el("p", "fm-ayuda", "Lleva el registro a la hoja «" + HOJA_RC + "» para imprimirla o firmarla. Cada vez reemplaza las filas de la hoja con el registro actual; lo que se escriba directamente en ella no se conserva."));
-    const bh = el("button", "fl-btn fl-btn-sec", "Actualizar hoja");
+    hj.append(el("p", "fm-ayuda", "Una vez creada la hoja «" + HOJA_RC + "», lo que registre aquí se escribe en ella al instante, y lo que alguien escriba directamente en la hoja aparece aquí como aviso para traerlo. El botón la crea con la plantilla (o la deja al día con el registro)."));
+    const bh = el("button", "fl-btn fl-btn-sec", "Crear / actualizar hoja");
     bh.type = "button";
     bh.dataset.accion = "actualizar-hoja";
     bh.addEventListener("click", async () => {
@@ -124,7 +166,7 @@ export function montarComunicaciones(c) {
       const r = await comunicaciones.actualizarHoja();
       aviso = r.ok
         ? { texto: (r.creada ? "Hoja «" + HOJA_RC + "» creada y " : "Hoja «" + HOJA_RC + "» ") + "actualizada con " + r.filas + " comunicación(es).", tipo: "ok" }
-        : { texto: r.motivo === "fuera-de-excel" ? "Fuera de Excel no se puede actualizar la hoja." : "No se pudo actualizar la hoja. " + (r.error || ""), tipo: "aviso" };
+        : { texto: r.motivo === "fuera-de-excel" ? "Fuera de Excel no se puede actualizar la hoja." : r.motivo === "bloqueada" ? r.error : "No se pudo actualizar la hoja. " + (r.error || ""), tipo: "aviso" };
       pintar();
     });
     hj.append(bh);
@@ -187,6 +229,9 @@ export function montarComunicaciones(c) {
   };
 
   const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:comunicaciones-cambio"]);
+  // Un aviso de la hoja no debe borrar lo que la persona está escribiendo: si está en el formulario, solo se actualiza el aviso.
+  const escribiendo = () => c.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const h2 = enCambios(c, () => (escribiendo() ? pintarBanner() : pintar()), ["auditx:sincronia-cambio"]);
   pintar();
-  return h;
+  return { actualizar: h.actualizar, destruir: () => (h.destruir(), h2.destruir()) };
 }

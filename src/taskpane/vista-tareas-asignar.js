@@ -6,17 +6,19 @@
 import flujo from "./flujo.js";
 import tareas from "./tareas.js";
 import { el, campo, mensaje, selectorUsuario, enCambios, fmtFecha } from "./ui.js";
+import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
 
 export function montarAsignarTareas(c) {
   let aviso = null;
   let borrador = null; // se conserva lo escrito si hay un error
 
+  const hojaAviso = avisoDeHoja("TAREAS");
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M8-02"), el("span", "fl-nombre", "Asignar Tareas"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), hojaAviso);
     const yo = flujo.usuarioActual();
     const otros = tareas.responsables().filter((p) => p.id !== yo.id);
     c.append(el("p", "fm-ayuda", "Asigne una tarea a otro usuario del proyecto. Quien la recibe la verá en «Consultar y Responder Tareas»."));

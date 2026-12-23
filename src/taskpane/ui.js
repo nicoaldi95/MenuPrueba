@@ -77,6 +77,9 @@ export function enCambios(contenedor, pintar, eventos = ["auditx:flujo-usuario",
 
 export const fmtFecha = (iso) => {
   if (!iso) return "";
+  // una fecha sin hora (un vencimiento) es del día local: leerla como universal la mostraría un día antes
+  const solo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (solo) return new Date(+solo[1], solo[2] - 1, +solo[3]).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
   const d = new Date(iso);
   return d.toLocaleDateString("es-CO", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
 };

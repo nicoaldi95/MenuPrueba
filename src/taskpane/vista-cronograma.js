@@ -7,7 +7,9 @@
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import alertas from "./alertas.js";
+import { llevarCronograma } from "./cronograma-hoja.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
 
 /* global document */
 
@@ -26,13 +28,15 @@ export function montarCronograma(c) {
   let edicion = null; // null | "nuevo" | id
   let borrador = null;
   let verPasados = false;
+  let avisoCr = null;
+  const hojaCr = avisoDeHoja("CRONOGRAMA");
 
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M8-07"), el("span", "fl-nombre", "CR-Cronograma de la auditoría"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), hojaCr);
     const yo = flujo.usuarioActual();
     const puede = flujo.puedeAsignar(yo.id);
     if (!puede) c.append(mensaje("Solo supervisores y socios modifican el cronograma. Usted puede consultarlo.", "aviso"));
@@ -151,6 +155,16 @@ export function montarCronograma(c) {
       sec.append(it);
     });
     c.append(sec);
+    const llevar = el("button", "fl-btn", "Llevar a la hoja «Cronograma de Auditoría»");
+    llevar.type = "button";
+    llevar.dataset.accion = "llevar-cronograma";
+    llevar.addEventListener("click", async () => {
+      const r = await llevarCronograma();
+      avisoCr = r.ok ? { t: "Cronograma llevado a la hoja. Desde ahora se actualiza solo.", k: "ok" } : { t: r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : r.error || "No se pudo escribir la hoja.", k: "error" };
+      pintar();
+    });
+    c.append(llevar);
+    if (avisoCr) c.append(mensaje(avisoCr.t, avisoCr.k));
     c.append(el("p", "fm-ayuda", "Los vencimientos de los papeles se toman de la ficha de cada papel. La sincronización con el calendario de Teams y Outlook queda para una fase posterior."));
     const enlace = el("a", "fm-ayuda", "Ver la herramienta BA-12 (tiempo invertido y cronograma) en Auditool");
     enlace.href = "https://www.auditool.org/auditoria-externa/planificacion-auditoria/ba-12-herramienta-de-tiempo-invertido-y-cronograma-de-actividades";
@@ -201,7 +215,7 @@ export function montarCronograma(c) {
     return f;
   };
 
-  const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:flujo-cambio"]);
+  const h = enCambios(c, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:flujo-cambio", "auditx:proyecto-cambio"]);
   pintar();
   return h;
 }

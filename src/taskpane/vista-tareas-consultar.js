@@ -8,6 +8,7 @@ import { botonHoja } from "./informes.js";
 import flujo from "./flujo.js";
 import tareas from "./tareas.js";
 import { el, campo, mensaje, selectorUsuario, enCambios, fmtFecha } from "./ui.js";
+import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
 
 export function montarConsultarTareas(c) {
   let aviso = null;
@@ -20,12 +21,13 @@ export function montarConsultarTareas(c) {
   const nombreDe = (pid) => (flujo.persona(pid) ? flujo.persona(pid).nombre : "—");
   const resumen = (t) => [nombreDe(t.responsable), t.prioridad, "vence " + fmtFecha(t.vencimiento) + (tareas.esVencida(t) ? " (vencida)" : ""), t.estado + " " + t.progreso + "%"].join(" · ");
 
+  const hojaAviso = avisoDeHoja("TAREAS");
   const pintar = () => {
     c.textContent = "";
     c.classList.add("fl");
     const h = el("div", "fl-tit");
     h.append(el("span", "fl-codigo", "M8-03"), el("span", "fl-nombre", "Consultar y Responder Tareas"));
-    c.append(h, selectorUsuario());
+    c.append(h, selectorUsuario(), hojaAviso);
     c.append(botonHoja("tareas", "Llevar el registro a la hoja de Excel"));
     const yo = flujo.usuarioActual();
     if (aviso) c.append(mensaje(aviso.texto, aviso.tipo));

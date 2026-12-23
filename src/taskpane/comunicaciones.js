@@ -12,6 +12,8 @@
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { crearAlmacen } from "./almacen.js";
+import sincronia from "./sincronia.js";
+import { leerFilasRC, firmaFilas, firmaDatosRC, planificar, escrituraRC } from "./comunicaciones-hoja.js";
 
 /* global document, Excel */
 
@@ -22,8 +24,10 @@ export const FILA_TITULOS = 14;
 export const FILA_1 = 15;
 export const MAX_FILAS = 144; // filas 15–158 de la plantilla original
 export const LARGOS = { texto: 120, observaciones: 1000, enlace: 500 };
+const ID_ENLACE = "rc";
+const TEXTO_BLOQUEO = "La hoja «Registro Comunicaciones» tiene cambios que el complemento todavía no trae. Tráigalos primero (botón «Traer cambios de la hoja»).";
 
-let datos = { comunicaciones: [] };
+let datos = { comunicaciones: [], firmaHoja: null };
 let cola = Promise.resolve();
 const copia = (o) => JSON.parse(JSON.stringify(o));
 const persistir = () => {
@@ -35,7 +39,24 @@ const avisar = () => document.dispatchEvent(new CustomEvent("auditx:comunicacion
 
 export async function iniciar() {
   const g = await Almacen.cargar();
-  datos = { comunicaciones: g && Array.isArray(g.comunicaciones) ? g.comunicaciones : [] };
+  datos = {
+    comunicaciones: g && Array.isArray(g.comunicaciones) ? g.comunicaciones : [],
+    firmaHoja: g && typeof g.firmaHoja === "string" ? g.firmaHoja : null,
+  };
+  sincronia.registrar({
+    id: ID_ENLACE,
+    etiqueta: "Registro de comunicaciones",
+    hoja: HOJA_RC,
+    leer: leerParaEnlace,
+    firmar: firmaDatosRC,
+    ultima: () => datos.firmaHoja,
+    fijarUltima: (f) => {
+      datos.firmaHoja = f;
+      persistir();
+    },
+    vacio: (d) => !d.filas.length,
+    aplicar: (d, op) => importar(d, op),
+  });
 }
 
 const esFecha = (s) => {
@@ -91,9 +112,8 @@ export async function crear(campos, { por } = {}) {
   if (datos.comunicaciones.length >= MAX_FILAS) return { ok: false, error: "El registro ya tiene " + MAX_FILAS + " comunicaciones (el máximo de la hoja RC)." };
   const no = datos.comunicaciones.reduce((m, c) => Math.max(m, c.no), 0) + 1;
   const c = { no, ...r.v, registro: { por: quien(por), fecha: new Date().toISOString() }, modificaciones: [] };
-  datos.comunicaciones.push(c);
-  await persistir();
-  avisar();
+  const w = await cambiar(() => datos.comunicaciones.push(c));
+  if (!w.ok) return w;
   return { ok: true, comunicacion: copia(c) };
 }
 
@@ -109,10 +129,11 @@ export async function editar(no, campos, { por } = {}) {
   if (r.error) return { ok: false, error: r.error };
   const cambios = Object.keys(r.v).filter((k) => r.v[k] !== c[k]);
   if (!cambios.length) return { ok: false, error: "No hay cambios por guardar." };
-  c.modificaciones.push({ fecha: new Date().toISOString(), por: quien(por), campos: cambios });
-  Object.assign(c, r.v);
-  await persistir();
-  avisar();
+  const w = await cambiar(() => {
+    c.modificaciones.push({ fecha: new Date().toISOString(), por: quien(por), campos: cambios });
+    Object.assign(c, r.v);
+  });
+  if (!w.ok) return w;
   return { ok: true, comunicacion: copia(c) };
 }
 
@@ -120,7 +141,26 @@ export async function eliminar(no, { por } = {}) {
   if (!puedeEliminar(por)) return { ok: false, error: "Solo quien aprueba puede eliminar comunicaciones del registro." };
   const i = datos.comunicaciones.findIndex((x) => x.no === no);
   if (i < 0) return { ok: false, error: "No se encontró la comunicación." };
-  datos.comunicaciones.splice(i, 1);
+  const w = await cambiar(() => datos.comunicaciones.splice(i, 1));
+  if (!w.ok) return w;
+  return { ok: true };
+}
+
+/* Aplica un cambio en memoria; si la hoja existe lo escribe ahí y la deja sincronizada (si la hoja falla, se deshace). */
+async function cambiar(hacer) {
+  const g = await listoParaEscribir();
+  if (!g.ok) return g;
+  const antes = copia(datos.comunicaciones);
+  hacer();
+  if (g.existe) {
+    try {
+      await escribirHoja();
+      await sincronia.alinear(ID_ENLACE);
+    } catch (e) {
+      datos.comunicaciones = antes;
+      return { ok: false, error: "No se pudo escribir en la hoja «" + HOJA_RC + "»; no se guardó el cambio." };
+    }
+  }
   await persistir();
   avisar();
   return { ok: true };
@@ -141,6 +181,123 @@ export async function existeHoja() {
     existe = !h.isNullObject;
   });
   return existe;
+}
+
+/* Lee las filas de la hoja (A15:F158). { ok, datos:{filas}, avisos, ilegibles } o { ok:false, motivo }. */
+export async function leerHoja() {
+  if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  let existe = true;
+  let valores = [];
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+    await ctx.sync();
+    if (h.isNullObject) {
+      existe = false;
+      return;
+    }
+    const r = h.getRange("A" + FILA_1 + ":F" + (FILA_1 + MAX_FILAS - 1));
+    r.load("values");
+    await ctx.sync();
+    valores = r.values;
+  });
+  if (!existe) return { ok: false, motivo: "no-existe" };
+  return { ok: true, ...leerFilasRC(valores) };
+}
+
+/* Lectura para el motor de sincronización. La primera vez que se enlaza una hoja ya existente: si está vacía se le lleva
+ * el registro; si ya trae exactamente el registro, solo se toma su orden. Si trae otra cosa, queda para «traer cambios». */
+async function leerParaEnlace() {
+  let r = await leerHoja();
+  if (!r.ok || datos.firmaHoja != null) return r;
+  if (!r.datos.filas.length && !r.ilegibles && datos.comunicaciones.length) {
+    await escribirHoja();
+    r = await leerHoja();
+    if (r.ok) datos.firmaHoja = firmaDatosRC(r.datos);
+    await persistir();
+    return r;
+  }
+  const plan = planificar(datos.comunicaciones, r.datos.filas);
+  const mismos = !r.ilegibles && !plan.nuevas.length && !plan.editadas.length && !plan.quitadas.length;
+  if (mismos) {
+    datos.comunicaciones = plan.lista.map((x) => x.previa);
+    datos.firmaHoja = firmaDatosRC(r.datos);
+    await persistir();
+  }
+  return r;
+}
+
+async function listoParaEscribir() {
+  if (sinExcel()) return { ok: true, existe: false };
+  if (!(await existeHoja())) return { ok: true, existe: false };
+  if (datos.firmaHoja == null) await sincronia.revisar(ID_ENLACE); // hoja que ya existía sin enlazar: se compara antes de escribir
+  if (sincronia.bloqueado(ID_ENLACE)) return { ok: false, error: TEXTO_BLOQUEO };
+  const r = await leerHoja();
+  if (!r.ok) return { ok: true, existe: false };
+  if (r.ilegibles) return { ok: false, error: "La hoja «" + HOJA_RC + "» tiene " + r.ilegibles + " fila(s) que el complemento no pudo leer (revise las fechas). Corríjalas en la hoja o bórrelas para poder seguir." };
+  if (datos.firmaHoja != null && firmaDatosRC(r.datos) !== datos.firmaHoja) {
+    await sincronia.revisar(ID_ENLACE);
+    return { ok: false, error: TEXTO_BLOQUEO };
+  }
+  return { ok: true, existe: true };
+}
+
+/* Escribe en la hoja el registro completo, en su orden. No toca encabezado ni plantilla. */
+async function escribirHoja() {
+  const filas = copia(datos.comunicaciones);
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
+    await ctx.sync();
+    if (h.isNullObject) throw new Error("La hoja «" + HOJA_RC + "» no existe.");
+    const bloque = "A" + FILA_1 + ":F" + (FILA_1 + MAX_FILAS - 1);
+    h.getRange("F" + FILA_1 + ":F" + (FILA_1 + MAX_FILAS - 1)).clear("Hyperlinks");
+    h.getRange(bloque).clear("Contents");
+    if (filas.length) {
+      const fin = FILA_1 + filas.length - 1;
+      h.getRange("A" + FILA_1 + ":A" + fin).numberFormat = filas.map(() => ["dd/mm/yyyy"]);
+      h.getRange("A" + FILA_1 + ":F" + fin).values = escrituraRC(filas);
+      filas.forEach((c, i) => {
+        if (c.enlace && esEnlace(c.enlace)) h.getRange("F" + (FILA_1 + i)).hyperlink = { address: c.enlace, textToDisplay: c.enlace };
+      });
+    }
+    await ctx.sync();
+  });
+}
+
+export const cambiosPendientes = () => sincronia.pendiente(ID_ENLACE);
+export const vigilar = () => sincronia.vigilar();
+export const revisarAhora = () => sincronia.revisar(ID_ENLACE);
+
+/* Aplica al registro lo que dice la hoja: empareja cada fila con su comunicación (ver comunicaciones-hoja.js). */
+export async function importar(d, { por } = {}) {
+  const quienTrae = por || (flujo.usuarioActual() ? flujo.usuarioActual().id : undefined);
+  const plan = planificar(datos.comunicaciones, d.filas);
+  const ahora = new Date().toISOString();
+  let no = datos.comunicaciones.reduce((m, c) => Math.max(m, c.no), 0);
+  const edit = new Map(plan.editadas.map((e) => [e.antes.no, e.campos]));
+  datos.comunicaciones = plan.lista.map((x) => {
+    const f = x.campos;
+    const campos = { fecha: f.fecha, remitente: f.remitente, destinatario: f.destinatario, asunto: f.asunto, observaciones: f.observaciones, enlace: f.enlace };
+    if (!x.previa) return { no: ++no, ...campos, registro: { por: quien(quienTrae), fecha: ahora }, modificaciones: [] };
+    const c = copia(x.previa);
+    if (edit.has(c.no)) c.modificaciones.push({ fecha: ahora, por: quien(quienTrae), campos: edit.get(c.no) });
+    return Object.assign(c, campos);
+  });
+  await persistir();
+  avisar();
+}
+
+/* Trae al registro lo que se escribió en la hoja. Respeta quién puede corregir o quitar comunicaciones. */
+export async function traerCambios({ por } = {}) {
+  const r = await leerHoja();
+  if (!r.ok) return { ok: false, error: "No se pudo leer la hoja «" + HOJA_RC + "»." };
+  const plan = planificar(datos.comunicaciones, r.datos.filas);
+  if (plan.nuevas.length && !activo(por)) return { ok: false, error: "Su usuario no está activo; no puede traer comunicaciones nuevas." };
+  const noEdita = plan.editadas.filter((e) => !puedeEditar(e.antes, por));
+  if (noEdita.length) return { ok: false, error: "La hoja corrige " + noEdita.length + " comunicación(es) que usted no registró; solo quien las registró o quien aprueba puede traer esos cambios." };
+  if (plan.quitadas.length && !puedeEliminar(por)) return { ok: false, error: "La hoja ya no incluye " + plan.quitadas.length + " comunicación(es); solo quien aprueba puede traer un cambio que las quita del registro." };
+  if (datos.comunicaciones.length - plan.quitadas.length + plan.nuevas.length > MAX_FILAS) return { ok: false, error: "El registro no admite más de " + MAX_FILAS + " comunicaciones." };
+  const t = await sincronia.traer(ID_ENLACE, { por });
+  return { ...t, nuevas: plan.nuevas.length, corregidas: plan.editadas.length, quitadas: plan.quitadas.length, ilegibles: r.ilegibles };
 }
 
 function plantilla(h) {
@@ -179,8 +336,9 @@ function plantilla(h) {
 export async function actualizarHoja() {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
   try {
+    const g = await listoParaEscribir();
+    if (!g.ok) return { ok: false, motivo: "bloqueada", error: g.error };
     let creada = false;
-    const filas = copia(datos.comunicaciones).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.no - b.no);
     await Excel.run(async (ctx) => {
       let h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_RC);
       await ctx.sync();
@@ -189,23 +347,18 @@ export async function actualizarHoja() {
         creada = true;
       }
       plantilla(h);
-      h.getRange("A" + FILA_1 + ":F" + (FILA_1 + MAX_FILAS - 1)).clear("Contents");
-      if (filas.length) {
-        const r = h.getRange("A" + FILA_1 + ":F" + (FILA_1 + filas.length - 1));
-        r.values = filas.map((c) => [fmt(c.fecha), c.remitente, c.destinatario, c.asunto, c.observaciones, c.enlace]);
-        filas.forEach((c, i) => {
-          if (c.enlace && esEnlace(c.enlace)) h.getRange("F" + (FILA_1 + i)).hyperlink = { address: c.enlace, textToDisplay: c.enlace };
-        });
-      }
       h.visibility = "Visible";
       h.activate();
       await ctx.sync();
     });
-    return { ok: true, creada, filas: filas.length };
+    await escribirHoja();
+    await sincronia.alinear(ID_ENLACE);
+    sincronia.vigilar().catch(() => {});
+    return { ok: true, creada, filas: datos.comunicaciones.length };
   } catch (e) {
     console.error("AuditX: no se pudo actualizar la hoja RC", e);
     return { ok: false, motivo: "error", error: e && e.message ? e.message : String(e) };
   }
 }
 
-export default { iniciar, lista, total, crear, editar, eliminar, puedeEditar, puedeEliminar, actualizarHoja, existeHoja, HOJA_RC, MAX_FILAS };
+export default { iniciar, lista, total, crear, editar, eliminar, puedeEditar, puedeEliminar, actualizarHoja, existeHoja, leerHoja, traerCambios, cambiosPendientes, vigilar, revisarAhora, importar, HOJA_RC, MAX_FILAS };

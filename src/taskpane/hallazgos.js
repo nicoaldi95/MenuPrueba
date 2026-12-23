@@ -12,15 +12,16 @@
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import proyecto from "./proyecto.js";
+import sincronia from "./sincronia.js";
 import { serialExcel } from "./sumarias-hojas.js";
 import { ESCALA } from "./riesgos.js";
 
 /* global document, Excel */
 
 export const ETAPAS = [
-  { id: "Planificación", hoja: "P-AZ - Hallazgos Planif", ref: "GP-AZ-PL", visita: "Visita de Planificación", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - PLANIFICACIÓN" },
-  { id: "Precierre", hoja: "P-AZ - Hallazgos Precierre", ref: "GP-AZ-PC", visita: "Visita de Pre-cierre", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - PRECIERRE" },
-  { id: "Cierre", hoja: "P-AZ - Hallazgos Cierre", ref: "GP-AZ-C", visita: "Visita Final", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - CIERRE" },
+  { id: "Planificación", hoja: "P-AZ - Hallazgos Planif", ref: "GP-AZ-PL", sinc: "HZ-PL", visita: "Visita de Planificación", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - PLANIFICACIÓN" },
+  { id: "Precierre", hoja: "P-AZ - Hallazgos Precierre", ref: "GP-AZ-PC", sinc: "HZ-PC", visita: "Visita de Pre-cierre", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - PRECIERRE" },
+  { id: "Cierre", hoja: "P-AZ - Hallazgos Cierre", ref: "GP-AZ-C", sinc: "HZ-C", visita: "Visita Final", titulo: "PLANILLA DE HALLAZGOS Y RECOMENDACIONES CONSTRUCTIVAS - CIERRE" },
 ];
 export const NOMBRES_ETAPAS = ETAPAS.map((e) => e.id);
 export const etapaDe = (id) => ETAPAS.find((e) => e.id === id) || null;
@@ -215,6 +216,36 @@ export async function quitarHallazgo(id, { por } = {}) {
   return { ok: true };
 }
 
+/* ---------- lo que viene de la hoja ---------- */
+export const revisarHallazgo = (campos, previo) => validarHallazgo(campos, previo);
+export const revisarPlan = (campos, h) => validarPlan(campos, h);
+export const porQuitar = (etapa) => (datos.limpiar[etapa] || []).slice();
+
+/* Aplica lo que se escribió a mano en una planilla (ya validado). El renglón manda el número, salvo que ya esté ocupado. */
+export async function importarFilas(etapa, ops, { por } = {}) {
+  if (!activo(por)) return { ok: false, error: "Su usuario no está activo." };
+  const ahora = new Date().toISOString();
+  const ocupado = (n) => datos.lista.some((x) => x.etapa === etapa && x.numero === n);
+  [...ops]
+    .sort((a, b) => ocupado(a.n) - ocupado(b.n))
+    .forEach((o) => {
+      const h = o.id ? datos.lista.find((x) => x.id === o.id) : null;
+      if (h) {
+        Object.assign(h, o.campos);
+        if (o.cambiaPlan) h.plan = o.plan;
+        h.registro = { ...h.registro, modificado: { por: quien(por), fecha: ahora } };
+        return;
+      }
+      const n = ocupado(o.n) ? numeroLibre(etapa) : o.n;
+      if (!n) return;
+      datos.lista.push({ id: "H-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), numero: n, usuario: o.usuario || quien(por).nombre, ...o.campos, plan: o.plan, registro: { por: quien(por), fecha: ahora } });
+      datos.limpiar[etapa] = (datos.limpiar[etapa] || []).filter((x) => x !== n);
+    });
+  await persistir();
+  avisar({ accion: "hoja", etapa, por });
+  return { ok: true };
+}
+
 /* ---------- hojas ---------- */
 const sinExcel = () => typeof Excel === "undefined" || !Excel.run;
 const fechaHoja = (iso) => (iso ? serialExcel(iso) : "");
@@ -281,13 +312,18 @@ function plantilla(h, e) {
   h.getRange("S:W").format.columnWidth = 120;
 }
 
-/* Lleva los hallazgos de una etapa a su planilla: la crea con su plantilla si no existe y reescribe la fila de cada hallazgo. */
-export async function llevarAHoja(etapaId) {
+/* Lleva los hallazgos de una etapa a su planilla: la crea con su plantilla si no existe y reescribe la fila de cada hallazgo.
+ * Si la planilla tiene cambios escritos a mano que aún no se han traído, no la toca. */
+export async function llevarAHoja(etapaId, opciones = {}) {
   const e = etapaDe(etapaId);
   if (!e) return { ok: false, motivo: "etapa" };
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
-  const lista = deEtapa(etapaId);
-  const limpiar = (datos.limpiar[etapaId] || []).slice();
+  return sincronia.escribirProtegido(e.sinc, () => escribirHoja(e, opciones), opciones);
+}
+
+async function escribirHoja(e, { forzar = false, activar = true } = {}) {
+  const lista = deEtapa(e.id);
+  const limpiar = porQuitar(e.id);
   try {
     let creada = false;
     await Excel.run(async (ctx) => {
@@ -298,7 +334,9 @@ export async function llevarAHoja(etapaId) {
         plantilla(h, e);
         creada = true;
       }
-      h.visibility = "Visible";
+      if (activar || creada) h.visibility = "Visible";
+      // «Dejar lo del complemento»: también se borran los renglones escritos a mano que no son hallazgos
+      if (forzar && !creada) h.getRange("A" + FILA_1 + ":W" + (FILA_1 + MAX_POR_ETAPA - 1)).clear("Contents");
       limpiar.forEach((n) => h.getRange("A" + (FILA_1 + n - 1) + ":W" + (FILA_1 + n - 1)).clear("Contents"));
       lista.forEach((x) => {
         const fila = FILA_1 + x.numero - 1;
@@ -310,11 +348,11 @@ export async function llevarAHoja(etapaId) {
         r.format.wrapText = true;
         r.format.verticalAlignment = "Top";
       });
-      h.activate();
+      if (activar) h.activate();
       await ctx.sync();
     });
     if (limpiar.length) {
-      datos.limpiar[etapaId] = [];
+      datos.limpiar[e.id] = (datos.limpiar[e.id] || []).filter((n) => !limpiar.includes(n));
       await persistir();
     }
     return { ok: true, creada, filas: lista.length, hoja: e.hoja };
@@ -332,4 +370,5 @@ export function _reiniciar() {
 export default {
   ETAPAS, NOMBRES_ETAPAS, etapaDe, MAX_POR_ETAPA, NIVELES, INFORMADO, TIPOS, ESTADOS_PLAN, DIAS_REVISION, iniciar, todos, deEtapa, obtener, porNumero, numeroLibre, resumen,
   puedeQuitar, estadosPara, prepararDesde, tomarBorrador, fechaValida, sumarDias, hoy, guardarHallazgo, guardarPlan, quitarHallazgo, filaHoja, llevarAHoja,
+  porQuitar, importarFilas, revisarHallazgo, revisarPlan,
 };

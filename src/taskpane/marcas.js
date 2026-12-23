@@ -12,6 +12,7 @@
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import proyecto from "./proyecto.js";
+import sincronia from "./sincronia.js";
 
 /* global document, Excel */
 
@@ -207,6 +208,15 @@ export async function registrarCeldaSeleccionada({ por } = {}) {
   }
 }
 
+export async function quitarUbicaciones(id, claves) {
+  const m = datos.marcas.find((x) => x.id === id);
+  if (!m) return { ok: false, error: "Esa marca no existe." };
+  m.ubicaciones = m.ubicaciones.filter((u) => !claves.includes(u));
+  await persistir();
+  avisar({ accion: "ubicacion", id });
+  return { ok: true };
+}
+
 /* ---------- hoja de resumen ---------- */
 export const letraColumna = (n) => {
   let s = "";
@@ -233,8 +243,12 @@ function plantilla(h) {
 }
 
 /* Crea (si no existe) y actualiza la hoja de resumen: nombres, símbolos, conteo y ubicaciones. No borra lo que ya hubiera en las ubicaciones. */
-export async function llevarAHoja() {
+export async function llevarAHoja(opciones = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  return sincronia.escribirProtegido("MARCAS", () => escribirResumen(opciones), opciones);
+}
+
+async function escribirResumen({ activar = true, sincronizada = false, forzar = false } = {}) {
   const marcas = copia(datos.marcas);
   try {
     let creada = false;
@@ -247,7 +261,7 @@ export async function llevarAHoja() {
         plantilla(h);
         creada = true;
       }
-      h.visibility = "Visible";
+      if (activar || creada) h.visibility = "Visible";
       h.getRange("B6:AA6").values = [marcas.map((m) => m.nombre)];
       h.getRange("B7:AA7").values = [marcas.map((m) => m.simbolo)];
       h.getRange("B8:AA8").formulas = [marcas.map((_, i) => "=COUNTA(" + colMarca(i) + FILA_1 + ":" + colMarca(i) + (FILA_1 + MAX_UBICACIONES - 1) + ")")];
@@ -256,6 +270,11 @@ export async function llevarAHoja() {
       await ctx.sync();
       const v = bloque.values.map((f) => f.slice());
       marcas.forEach((m, i) => {
+        // la hoja ya enlazada refleja el complemento: se quitan las ubicaciones que aquí ya no están
+        if (sincronizada || forzar || !m.simbolo) {
+          const quedan = v.map((f) => String(f[i] == null ? "" : f[i])).filter((u) => m.ubicaciones.includes(u));
+          v.forEach((f, j) => (f[i] = quedan[j] || ""));
+        }
         const ya = new Set(v.map((f) => String(f[i] == null ? "" : f[i])).filter(Boolean));
         m.ubicaciones.forEach((u) => {
           if (ya.has(u)) return;
@@ -269,7 +288,7 @@ export async function llevarAHoja() {
       bloque.values = v;
       bloque.format.wrapText = true;
       bloque.format.verticalAlignment = "Top";
-      h.activate();
+      if (activar) h.activate();
       await ctx.sync();
     });
     return { ok: true, creada, agregadas, total: totalUbicaciones() };
@@ -285,5 +304,5 @@ export function _reiniciar() {
 
 export default {
   HOJA_RESUMEN, MAX_MARCAS, MAX_UBICACIONES, PREDEFINIDAS, iniciar, lista, definidas, obtener, porSimbolo, libres, totalUbicaciones, clave, guardarMarca, quitarMarca,
-  registrarUbicacion, ponerEnCelda, registrarCeldaSeleccionada, letraColumna, llevarAHoja,
+  registrarUbicacion, quitarUbicaciones, ponerEnCelda, registrarCeldaSeleccionada, letraColumna, llevarAHoja,
 };

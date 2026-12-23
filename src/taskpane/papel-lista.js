@@ -9,6 +9,7 @@
  * basta con agregar su definición. Eventos: «auditx:papel-lista-cambio» {id}  y  «auditx:estado-papel» {id, estado, avance}.
  */
 
+import sincronia from "./sincronia.js";
 import { crearAlmacen } from "./almacen.js";
 import flujo from "./flujo.js";
 import proyecto from "./proyecto.js";
@@ -429,7 +430,8 @@ function crearPapel(def) {
   }
 
   /* ---------------------------------------------------------------- hoja de Excel */
-  const llevarAHoja = (opciones) => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones });
+  // pasa por el motor de sincronización para no pisar lo que se haya escrito a mano en la hoja
+  const llevarAHoja = (opciones) => sincronia.escribirProtegido(def.id, () => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones }), opciones);
   function responsables() {
     const f = flujo.ficha(def.id);
     const nom = (id) => {

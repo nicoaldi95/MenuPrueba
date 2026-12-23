@@ -12,6 +12,7 @@ import aa03 from "./aa03.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
 import { TEXTOS } from "./aa03-hoja-textos.js";
+import sincronia from "./sincronia.js";
 
 /* global Excel, document */
 
@@ -142,10 +143,14 @@ export async function escribirAA03(datos, { encabezado = {}, activar = true, sil
 
 export async function llevarAHojaAA03(opciones = {}) {
   await aa03.cargar();
-  const datos = construirDatos(aa03.obtenerEstado());
-  const encabezado = { ...proyecto.encabezado() };
-  ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
-  return escribirAA03(datos, { encabezado, ...opciones });
+  // los datos se toman en el momento de escribir (después de comprobar que no se pisa nada en la hoja)
+  const escribir = () => {
+    const datos = construirDatos(aa03.obtenerEstado());
+    const encabezado = { ...proyecto.encabezado() };
+    ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
+    return escribirAA03(datos, { encabezado, ...opciones });
+  };
+  return sincronia.escribirProtegido("AA-03", escribir, opciones);
 }
 
 export async function abrirHojaAA03() {

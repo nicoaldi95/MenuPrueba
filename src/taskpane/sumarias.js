@@ -75,6 +75,7 @@ const vacio = () => ({
   saldos: { apertura: {}, c1: {}, c2: {}, c3: {} }, // corte -> cuenta -> saldo
   fechas: { apertura: "", c1: "", c2: "", c3: "" }, // fechas escritas aquí (si no, salen del cronograma)
   asignaciones: {}, // cuenta -> id de sumaria
+  notas: {}, // cuenta -> { ref1, ref2, debitos, creditos } (columnas E, G, I, J de las hojas «Sum»)
   aMatriz: false, // «subir también a la matriz de transacciones significativas» (true si algún corte quedó marcado)
   matrizCortes: { apertura: false, c1: false, c2: false, c3: false }, // qué cortes suben a la matriz (el original solo recordaba el último clic)
   eeff: { apertura: [], c3: [] }, // balance completo (todos los niveles) para el papel «EEFF- Paquete de Estados Fros»
@@ -107,7 +108,7 @@ export async function iniciar() {
   datos = vacio();
   if (g && typeof g === "object") {
     datos.nivel = NIVELES.includes(g.nivel) ? g.nivel : 0;
-    ["cuentas", "asignaciones"].forEach((k) => {
+    ["cuentas", "asignaciones", "notas"].forEach((k) => {
       if (g[k] && typeof g[k] === "object") datos[k] = g[k];
     });
     CORTES.forEach((c) => {
@@ -366,6 +367,32 @@ export async function sugerirTodas({ por } = {}) {
   return { ok: true, n, sinSugerencia: Object.keys(datos.cuentas).filter((c) => !datos.asignaciones[c]).length };
 }
 
+/* ===================================================================== Ref. y ajustes de cada cuenta */
+
+/* Van por cuenta: si la cuenta cambia de sumaria, sus Ref. y ajustes la siguen. */
+export const notaDe = (cuenta) => ({ ref1: "", ref2: "", debitos: "", creditos: "", ...(datos.notas[cuenta] || {}) });
+export const existeCuenta = (cuenta) => cuenta in datos.cuentas;
+
+export async function guardarNota(cuenta, campos) {
+  if (!(cuenta in datos.cuentas)) return { ok: false, error: "Esa cuenta no está en el balance cargado." };
+  const nota = {};
+  for (const k of ["ref1", "ref2"]) {
+    const t = String(campos[k] == null ? "" : campos[k]).trim().slice(0, 150);
+    if (t) nota[k] = t;
+  }
+  for (const k of ["debitos", "creditos"]) {
+    if (String(campos[k] == null ? "" : campos[k]).trim() === "") continue;
+    const n = leerSaldo(campos[k]);
+    if (Number.isNaN(n)) return { ok: false, error: (k === "debitos" ? "Débitos" : "Créditos") + ": «" + campos[k] + "» no es un número." };
+    nota[k] = n;
+  }
+  if (Object.keys(nota).length) datos.notas[cuenta] = nota;
+  else delete datos.notas[cuenta];
+  await persistir();
+  avisar();
+  return { ok: true };
+}
+
 /* ===================================================================== consultas por sumaria */
 
 export function resumen() {
@@ -486,5 +513,5 @@ export function _reiniciar() {
 
 export default {
   SUMARIAS, CORTES, NIVELES, iniciar, leerSaldo, filasDeTexto, analizarBalance, fijarPegado, hayPegado, limpiarPegado, analisisPegado, filasPegadas, fecha, estado,
-  cargarBalance, cuentas, asignar, sugerencia, sugerirTodas, resumen, filasDeSumaria, paraMatriz, paraEEFF, planificarFilas, borrarCorte, historial, sumariaPorId, corteDe,
+  cargarBalance, cuentas, asignar, notaDe, guardarNota, existeCuenta, sugerencia, sugerirTodas, resumen, filasDeSumaria, paraMatriz, paraEEFF, planificarFilas, borrarCorte, historial, sumariaPorId, corteDe,
 };

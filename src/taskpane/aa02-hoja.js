@@ -12,6 +12,7 @@ import aa02 from "./aa02.js";
 import proyecto from "./proyecto.js";
 import { AYUDAS } from "./papel-lista-hojas.js";
 import { TEXTOS } from "./aa02-hoja-textos.js";
+import sincronia from "./sincronia.js";
 
 /* global Excel, document */
 
@@ -247,10 +248,14 @@ export async function escribirAA02(datos, secciones, { encabezado = {}, activar 
 
 export async function llevarAHojaAA02(opciones = {}) {
   await aa02.cargar();
-  const datos = construirDatos(aa02.obtenerEstado(), aa02.calcularRiesgo(), aa02.secciones);
-  const encabezado = { ...proyecto.encabezado() };
-  ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
-  return escribirAA02(datos, aa02.secciones, { encabezado, ...opciones });
+  // los datos se toman en el momento de escribir (después de comprobar que no se pisa nada en la hoja)
+  const escribir = () => {
+    const datos = construirDatos(aa02.obtenerEstado(), aa02.calcularRiesgo(), aa02.secciones);
+    const encabezado = { ...proyecto.encabezado() };
+    ["entidad", "nit", "desde", "hasta"].forEach((k) => String(datos.meta[k] || "").trim() && (encabezado[k] = datos.meta[k]));
+    return escribirAA02(datos, aa02.secciones, { encabezado, ...opciones });
+  };
+  return sincronia.escribirProtegido("AA-02", escribir, opciones);
 }
 
 export async function abrirHojaAA02() {

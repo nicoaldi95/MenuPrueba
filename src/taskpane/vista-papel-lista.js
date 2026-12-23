@@ -327,7 +327,7 @@ export const montarLista = (id) => (c) => {
   /* ---------- hoja de Excel ---------- */
   const hojaBloque = () => {
     const s = sec("Hoja de Excel «" + def.hoja + "»", "hoja");
-    s.append(el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay aquí. También se actualiza sola al firmar. Si cambió la hoja a mano, al llevar de nuevo se reemplaza con lo del complemento."));
+    s.append(el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay aquí. Desde ahí se actualiza sola con cada cambio. Si alguien escribe en la hoja, aparece arriba el aviso para traerlo; nada se sobrescribe sin que usted lo decida."));
     const aviso = el("div");
     const ll = boton("Llevar a la hoja", "llevar-hoja");
     ll.addEventListener("click", async () => {
@@ -335,7 +335,7 @@ export const montarLista = (id) => (c) => {
       const r = await papel.llevarAHoja();
       ll.disabled = false;
       aviso.textContent = "";
-      aviso.append(r.ok ? mensaje((r.creada ? "Se creó la hoja «" + def.hoja + "» con su plantilla. " : "") + "Hoja actualizada.", "ok") : mensaje(r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : "No se pudo escribir la hoja: " + (r.error || r.motivo), r.motivo === "fuera-de-excel" ? "aviso" : "error"));
+      aviso.append(r.ok ? mensaje((r.creada ? "Se creó la hoja «" + def.hoja + "» con su plantilla. " : "") + "Hoja actualizada.", "ok") : mensaje(r.motivo === "fuera-de-excel" ? "Esto solo funciona dentro de Excel." : r.motivo === "bloqueada" ? r.error : "No se pudo escribir la hoja: " + (r.error || r.motivo), r.motivo === "error" ? "error" : "aviso"));
     });
     const ab = boton("Abrir la hoja", "abrir-hoja", true);
     ab.addEventListener("click", async () => {

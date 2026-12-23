@@ -14,6 +14,7 @@ import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
 import sumarias, { SUMARIAS } from "./sumarias.js";
 import proyecto from "./proyecto.js";
+import sincronia from "./sincronia.js";
 
 /* global document, Excel */
 
@@ -90,7 +91,7 @@ export function evaluar(prob, impacto) {
 export const sugerirEvaluacion = (resultado) => (indiceEscala(resultado) >= 4 ? "Significativo" : "Normal");
 
 /* ---------- estado ---------- */
-let datos = { negocio: [], transacciones: [], limpiarRN: [] };
+let datos = { negocio: [], transacciones: [], limpiarRN: [], limpiarTS: [] };
 let cola = Promise.resolve();
 const copia = (o) => JSON.parse(JSON.stringify(o));
 const persistir = () => {
@@ -106,6 +107,7 @@ export async function iniciar() {
     negocio: g && Array.isArray(g.negocio) ? g.negocio : [],
     transacciones: g && Array.isArray(g.transacciones) ? g.transacciones : [],
     limpiarRN: g && Array.isArray(g.limpiarRN) ? g.limpiarRN : [],
+    limpiarTS: g && Array.isArray(g.limpiarTS) ? g.limpiarTS : [],
   };
 }
 
@@ -225,7 +227,7 @@ function marca(por, previo) {
 }
 
 /* Agrega un riesgo de negocio (o, con «id», cambia uno que ya existe). */
-export async function guardarNegocio(campos, { por, id = "" } = {}) {
+export async function guardarNegocio(campos, { por, id = "", numero = 0 } = {}) {
   if (!activo(por)) return { ok: false, error: "Su usuario no está activo." };
   const { v, error } = validarNegocio(campos || {});
   if (error) return { ok: false, error };
@@ -238,7 +240,7 @@ export async function guardarNegocio(campos, { por, id = "" } = {}) {
     antes = r.evaluacion;
     Object.assign(r, v, { registro: marca(por, r.registro) });
   } else {
-    const n = numeroLibre();
+    const n = numero && !datos.negocio.some((x) => x.numero === numero) ? numero : numeroLibre(); // lo escrito en la hoja conserva su renglón
     if (!n) return { ok: false, error: "La matriz de riesgos de negocio está llena (" + MAX_NEGOCIO + " riesgos, como en la hoja original)." };
     r = { id: "RN-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), numero: n, ...v, registro: { por: quien(por), fecha: ahora } };
     datos.negocio.push(r);
@@ -275,6 +277,7 @@ export async function guardarTransaccion(campos, { por } = {}) {
     r = { id: "TS-" + v.cuenta, ...v, registro: { por: quien(por), fecha: ahora } };
     datos.transacciones.push(r);
   }
+  datos.limpiarTS = (datos.limpiarTS || []).filter((x) => x !== v.cuenta);
   const nuevoSig = v.evaluacion === "Significativo" && antes !== "Significativo";
   await persistir();
   avisar({ accion: nueva ? "agregar" : "cambiar", tipo: "transaccion", id: r.id, cuenta: v.cuenta, significativo: v.evaluacion === "Significativo", nuevoSignificativo: nuevoSig, marca: ahora, descripcion: v.cuenta + " " + v.cuentaNombre, por });
@@ -286,10 +289,17 @@ export async function quitarTransaccion(cuenta, { por } = {}) {
   if (!r) return { ok: false, error: "Esa cuenta no tiene evaluación." };
   if (!puedeQuitar(r, por)) return { ok: false, error: "Solo quien la agregó, o quien aprueba, puede quitarla." };
   datos.transacciones = datos.transacciones.filter((x) => x.cuenta !== r.cuenta);
+  datos.limpiarTS = [...new Set([...(datos.limpiarTS || []), r.cuenta])];
   await persistir();
   avisar({ accion: "quitar", tipo: "transaccion", id: r.id, cuenta: r.cuenta, significativo: false, nuevoSignificativo: false, por });
   return { ok: true };
 }
+
+/* ---------- lo que viene de la hoja ---------- */
+export const revisarNegocio = (campos) => validarNegocio(campos);
+export const revisarTransaccion = (campos) => validarTransaccion(campos);
+export const porQuitarRN = () => datos.limpiarRN.slice();
+export const porQuitarTS = () => (datos.limpiarTS || []).slice();
 
 /* ---------- hojas ---------- */
 const X = (b) => (b ? "X" : "");
@@ -497,8 +507,12 @@ function plantillaTS(h) {
 }
 
 /* Lleva los riesgos de negocio a «MR-RN»: crea la hoja con su plantilla si no existe; reescribe las filas de cada riesgo. */
-export async function llevarANegocio() {
+export async function llevarANegocio(opciones = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  return sincronia.escribirProtegido("MR-RN", () => escribirNegocio(opciones), opciones);
+}
+
+async function escribirNegocio({ forzar = false, activar = true } = {}) {
   const lista = negocio();
   try {
     let creada = false;
@@ -510,7 +524,9 @@ export async function llevarANegocio() {
         plantillaRN(h);
         creada = true;
       }
-      h.visibility = "Visible";
+      if (activar || creada) h.visibility = "Visible";
+      // «Dejar lo del complemento»: se borra lo escrito a mano (la columna AB «Conclusión» se respeta)
+      if (forzar && !creada) ["A" + FILA_RN_1 + ":AA" + (FILA_RN_1 + MAX_NEGOCIO - 1), "AC" + FILA_RN_1 + ":AD" + (FILA_RN_1 + MAX_NEGOCIO - 1)].forEach((x) => h.getRange(x).clear("Contents"));
       datos.limpiarRN.forEach((n) => {
         const fila = FILA_RN_1 + n - 1;
         h.getRange("A" + fila + ":AA" + fila).clear("Contents");
@@ -525,7 +541,7 @@ export async function llevarANegocio() {
         a.format.verticalAlignment = "Top";
         h.getRange("AC" + fila + ":AD" + fila).values = [indicesNegocio(r)];
       });
-      h.activate();
+      if (activar) h.activate();
       await ctx.sync();
     });
     const limpiadas = datos.limpiarRN.length;
@@ -541,9 +557,14 @@ export async function llevarANegocio() {
 }
 
 /* Lleva las transacciones significativas a «MR-TS»: busca cada cuenta en la columna A (filas 16–2000); si no está, la agrega en la primera fila libre. */
-export async function llevarATransacciones() {
+export async function llevarATransacciones(opciones = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  return sincronia.escribirProtegido("MR-TS", () => escribirTransacciones(opciones), opciones);
+}
+
+async function escribirTransacciones({ forzar = false, activar = true } = {}) {
   const lista = transacciones();
+  const quitadas = porQuitarTS();
   try {
     let creada = false;
     let nuevas = 0;
@@ -557,11 +578,21 @@ export async function llevarATransacciones() {
         plantillaTS(h);
         creada = true;
       }
-      h.visibility = "Visible";
-      const col = h.getRange("A" + FILA_TS_1 + ":A" + FILA_TS_N);
+      if (activar || creada) h.visibility = "Visible";
+      const col = h.getRange("A" + FILA_TS_1 + ":AN" + FILA_TS_N);
       col.load("values");
       await ctx.sync();
       const vistas = col.values.map((f) => String(f[0] == null ? "" : f[0]).trim());
+      // evaluaciones que sobran en la hoja: las quitadas y, con «Dejar lo del complemento», las escritas a mano
+      const vigentes = new Set(lista.map((r) => r.cuenta));
+      col.values.forEach((v, i) => {
+        const cuenta = vistas[i];
+        if (!cuenta || vigentes.has(cuenta)) return;
+        const escrito = v.slice(7, 40).some((x, j) => j !== 19 && j !== 20 && x !== "" && x != null);
+        if (!quitadas.includes(cuenta) && !(forzar && escrito)) return;
+        const fila = FILA_TS_1 + i;
+        ["H" + fila + ":Z" + fila, "AC" + fila + ":AN" + fila].forEach((x) => h.getRange(x).clear("Contents"));
+      });
       for (const r of lista) {
         const u = ubicarEnMatriz(vistas, claseDeCuenta(r.cuenta, r.sumaria), r.cuenta);
         if (u.sinSitio) {
@@ -576,14 +607,24 @@ export async function llevarATransacciones() {
           h.getRange("A" + fila + ":C" + fila).values = [[r.cuenta, r.sumaria, r.cuentaNombre]];
         } else actualizadas++;
         const f = filaTransaccion(r);
-        const a = h.getRange("H" + fila + ":AN" + fila);
-        a.values = [f];
-        a.format.wrapText = true;
-        a.format.verticalAlignment = "Top";
+        // AA y AB las escribe el auditor en la hoja: no se tocan
+        [
+          ["H" + fila + ":Z" + fila, f.slice(0, 19)],
+          ["AC" + fila + ":AN" + fila, f.slice(21)],
+        ].forEach(([rango, v]) => {
+          const a = h.getRange(rango);
+          a.values = [v];
+          a.format.wrapText = true;
+          a.format.verticalAlignment = "Top";
+        });
       }
-      h.activate();
+      if (activar) h.activate();
       await ctx.sync();
     });
+    if (quitadas.length) {
+      datos.limpiarTS = porQuitarTS().filter((x) => !quitadas.includes(x));
+      await persistir();
+    }
     return { ok: true, creada, filas: lista.length, nuevas, actualizadas, sinSitio };
   } catch (e) {
     console.error("AuditX: no se pudo escribir la matriz de transacciones significativas", e);
@@ -647,6 +688,8 @@ export async function subirBalanceAMatriz() {
       h.activate();
       await ctx.sync();
     });
+    await sincronia.vigilarEnlace("MR-TS"); // hoja recién creada: queda vigilada y enlazada
+    sincronia.pedirRevision("MR-TS");
     return r;
   } catch (e) {
     console.error("AuditX: no se pudo subir el balance a la matriz de transacciones significativas", e);
@@ -683,5 +726,5 @@ export function _reiniciar() {
 export default {
   HOJA_RN, HOJA_TS, ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO,
   iniciar, evaluar, sugerirEvaluacion, indiceEscala, negocio, obtenerNegocio, transacciones, obtenerTransaccion, numeroLibre, resumen, puedeQuitar, hayCuentas, buscarCuenta,
-  sugerirCuentas, guardarNegocio, quitarNegocio, guardarTransaccion, quitarTransaccion, filaNegocio, filaTransaccion, llevarANegocio, llevarATransacciones, subirBalanceAMatriz, limpiarCorteMatriz, ubicarEnMatriz, claseDeCuenta, SECCIONES_TS,
+  sugerirCuentas, guardarNegocio, quitarNegocio, guardarTransaccion, quitarTransaccion, revisarNegocio, revisarTransaccion, porQuitarRN, porQuitarTS, filaNegocio, filaTransaccion, llevarANegocio, llevarATransacciones, subirBalanceAMatriz, limpiarCorteMatriz, ubicarEnMatriz, claseDeCuenta, SECCIONES_TS,
 };

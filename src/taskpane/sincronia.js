@@ -21,6 +21,8 @@ const enlaces = new Map();
 const estado = new Map(); // id → { pendiente: null | { datos, avisos, firma, cuando } }
 const vigilados = new Set();
 const temporizadores = new Map();
+const ocupados = new Set(); // enlaces que el complemento está escribiendo en este momento
+let guardian = null; // quien protege las escrituras de los papeles (sincronia-papel.js)
 const ESPERA_MS = 1000;
 
 const avisar = (id) => document.dispatchEvent(new CustomEvent("auditx:sincronia-cambio", { detail: { id } }));
@@ -49,10 +51,22 @@ const fijarPendiente = (id, p) => {
   if (antes !== !!p || p) avisar(id);
 };
 
+export const fijarGuardian = (fn) => (guardian = fn);
+export const ocupar = (id) => ocupados.add(id);
+export const liberar = (id) => ocupados.delete(id);
+export const fijarAlDia = (id) => fijarPendiente(id, null);
+
+/* Toda escritura de un papel pasa por aquí: si su hoja está enlazada, se comprueba que no se vaya a pisar nada. */
+export const escribirProtegido = (id, escribir, opciones) => (guardian && enlaces.has(id) ? guardian(id, escribir, opciones) : escribir());
+
 /* Lee la hoja y la compara con lo último sincronizado. */
-export async function revisar(id) {
+export async function revisar(id, { interno = false } = {}) {
   const def = enlaces.get(id);
   if (!def) return { ok: false, motivo: "sin-enlace" };
+  if (!interno && ocupados.has(id)) {
+    pedirRevision(id);
+    return { ok: false, motivo: "ocupado" };
+  }
   let r;
   try {
     r = await def.leer();
@@ -68,17 +82,17 @@ export async function revisar(id) {
   const ultima = def.ultima();
   if (ultima === firma) {
     fijarPendiente(id, null);
-    return { ok: true, alDia: true };
+    return { ok: true, alDia: true, avisos: r.avisos || [] };
   }
   if (ultima == null && def.vacio && def.vacio(r.datos)) {
     // primera vez y la hoja no trae nada propio: se enlaza sin preguntar
     await def.aplicar(r.datos, { silencioso: true });
     def.fijarUltima(firma);
     fijarPendiente(id, null);
-    return { ok: true, alDia: true, primera: true };
+    return { ok: true, alDia: true, primera: true, avisos: r.avisos || [] };
   }
   fijarPendiente(id, { datos: r.datos, avisos: r.avisos || [], firma, cuando: new Date().toISOString() });
-  return { ok: true, alDia: false };
+  return { ok: true, alDia: false, avisos: r.avisos || [] };
 }
 
 /* Trae al complemento lo que hay en la hoja. */
@@ -127,6 +141,17 @@ async function vigilarUno(def) {
   });
 }
 
+/* Engancha el evento de cambios a la hoja de un enlace (por ejemplo, recién creada). */
+export async function vigilarEnlace(id) {
+  const def = enlaces.get(id);
+  if (!def || !dentroDeExcel()) return;
+  try {
+    await vigilarUno(def);
+  } catch (e) {
+    console.warn("AuditX: no se pudo vigilar la hoja «" + def.hoja + "»", e);
+  }
+}
+
 /* Engancha el evento de cambios a cada hoja enlazada que exista y hace una primera revisión. */
 export async function vigilar() {
   if (!dentroDeExcel()) return;
@@ -145,8 +170,10 @@ export function _reiniciar() {
   enlaces.clear();
   estado.clear();
   vigilados.clear();
+  ocupados.clear();
+  guardian = null;
   temporizadores.forEach((t) => clearTimeout(t));
   temporizadores.clear();
 }
 
-export default { registrar, enlace, pendiente, bloqueado, revisar, traer, alinear, pedirRevision, vigilar, _reiniciar };
+export default { registrar, enlace, pendiente, bloqueado, revisar, traer, alinear, pedirRevision, vigilar, vigilarEnlace, fijarGuardian, ocupar, liberar, fijarAlDia, escribirProtegido, _reiniciar };
