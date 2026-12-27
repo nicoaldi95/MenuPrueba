@@ -54,11 +54,13 @@ export function evaluar(def, d) {
   const bloqueos = [];
   const avisos = [];
   if (def.requerimientos) {
+    const porN = Object.fromEntries(def.requerimientos.map((r) => [r.n, r]));
+    const et = (f) => (porN[f.n] && porN[f.n].etq) || f.n; // el nombre con que se ve el requerimiento en el panel
     const sin = d.filas.filter((f) => !f.respuesta);
-    if (sin.length) bloqueos.push({ grupo: "Requerimientos", texto: "Falta responder " + (sin.length === 1 ? "el requerimiento " + sin[0].n : sin.length + " requerimientos (" + sin.slice(0, 6).map((f) => f.n).join(", ") + (sin.length > 6 ? "…" : "") + ")") + ".", destino: { n: sin[0].n } });
+    if (sin.length) bloqueos.push({ grupo: "Requerimientos", texto: "Falta responder " + (sin.length === 1 ? "el requerimiento " + et(sin[0]) : sin.length + " requerimientos (" + sin.slice(0, 6).map(et).join(", ") + (sin.length > 6 ? "…" : "") + ")") + ".", destino: { n: sin[0].n } });
     const justificar = def.justificar || ["NO", "N/A"];
     const noSin = d.filas.filter((f) => justificar.includes(f.respuesta) && !f.comentario.trim());
-    if (noSin.length) avisos.push(noSin.length + " respuestas " + justificar.map((x) => "«" + x + "»").join(" o ") + " no tienen comentario que las justifique (requerimiento " + noSin.slice(0, 6).map((f) => f.n).join(", ") + ").");
+    if (noSin.length) avisos.push(noSin.length + " respuestas " + justificar.map((x) => "«" + x + "»").join(" o ") + " no tienen comentario que las justifique (requerimiento " + noSin.slice(0, 6).map(et).join(", ") + ").");
     const negativas = def.negativas || ["NO"];
     const nos = d.filas.filter((f) => negativas.includes(f.respuesta));
     if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
@@ -228,7 +230,7 @@ function crearPapel(def) {
       f.hechoPor = "";
       f.fecha = "";
     }
-    await cambio(por, "Se respondió el requerimiento " + n + ".");
+    await cambio(por, "Se respondió el requerimiento " + (((def.requerimientos || []).find((r) => r.n === n) || {}).etq || n) + ".");
     return { ok: true, fila: copia(f) };
   }
 
@@ -642,6 +644,7 @@ export const DIFERIDOS = {
   "BA-07": { hoja: "BA-07 Resumen Correspondencia", contenido: () => import(/* webpackChunkName: "papel-ba-07" */ "./papel-ba07-def.js") },
   "BA-09": { hoja: "BA-09 Resumen de Estatutos", contenido: () => import(/* webpackChunkName: "papel-ba-09" */ "./papel-ba09-def.js") },
   "BA-10": { hoja: "BA-10 Uso Trabajo de Terceros", contenido: () => import(/* webpackChunkName: "papel-ba-10" */ "./papel-ba10-def.js") },
+  "BA-12": { hoja: "BA-13 Checklist Control Interno", contenido: () => import(/* webpackChunkName: "papel-ba-12" */ "./papel-ba12-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

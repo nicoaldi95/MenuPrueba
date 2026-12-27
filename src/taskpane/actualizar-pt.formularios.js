@@ -69,4 +69,5 @@ export const FORMULARIOS = {
   "BA-07 Resumen Correspondencia": deLista("BA-07", "A1:G69"),
   "BA-09 Resumen de Estatutos": deLista("BA-09", "A1:G59"),
   "BA-10 Uso Trabajo de Terceros": deLista("BA-10", "A1:I67"),
+  "BA-13 Checklist Control Interno": deLista("BA-12", "A1:G143"),
 };

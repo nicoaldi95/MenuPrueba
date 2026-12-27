@@ -132,45 +132,84 @@ export const montarLista = (id) => (c) => {
   };
 
   /* ---------- AA-04: requerimientos ---------- */
+  const ponerRequerimiento = (s, r) => {
+    const d = papel.obtener();
+    const fila = d.filas.find((x) => x.n === r.n);
+    if (r.contexto) s.append(el("p", "fm-ayuda pl-req-ctx", r.contexto));
+    const t = el("div", "pl-req");
+    t.dataset.req = r.n;
+    t.dataset.respuesta = fila.respuesta || "";
+    t.append(el("p", "pl-req-t", (r.etq ? r.etq + " · " : r.n + ". ") + r.texto.replace(/^•\s*/, "")));
+    const guardar = async (campos) => {
+      const x = await papel.responder(r.n, campos, { por: por() });
+      if (!x.ok) {
+        poner(x);
+        return pintar();
+      }
+      t.dataset.respuesta = x.fila.respuesta || "";
+      pie.textContent = x.fila.hechoPor ? "Hecho por " + x.fila.hechoPor + " · " + fmt(x.fila.fecha) : "";
+      f.aviso = null;
+      repintarResumen();
+      const n = abajo.querySelector("[data-cuenta='" + r.seccion + "']");
+      if (n) n.textContent = cuentaReq(r.seccion);
+    };
+    const resp = campo({ id: "pl-resp-" + r.n, etiqueta: "Respuesta", tipo: "select", opciones: ["", ...escalaDe(def)], valor: fila.respuesta });
+    const rie = def.sinRiesgos ? null : campo({ id: "pl-riesgo-" + r.n, etiqueta: "Riesgo", tipo: "select", opciones: NIVELES, valor: fila.riesgo });
+    const ref = campo({ id: "pl-ref-" + r.n, etiqueta: "Ref. de P/T", valor: fila.refPT });
+    const com = campo({ id: "pl-com-" + r.n, etiqueta: "Comentarios", tipo: "textarea", valor: fila.comentario });
+    com.ctrl.maxLength = LARGOS.comentario;
+    resp.ctrl.addEventListener("change", () => guardar({ respuesta: resp.valor() }));
+    if (rie) rie.ctrl.addEventListener("change", () => guardar({ riesgo: rie.valor() }));
+    ref.ctrl.addEventListener("change", () => guardar({ refPT: ref.valor() }));
+    com.ctrl.addEventListener("change", () => guardar({ comentario: com.valor() }));
+    const pie = el("p", "fm-ayuda", fila.hechoPor ? "Hecho por " + fila.hechoPor + " · " + fmt(fila.fecha) : "");
+    t.append(resp.nodo, ...(rie ? [rie.nodo] : []), ref.nodo, com.nodo, pie);
+    s.append(t);
+    if (r.nota) s.append(el("p", "fm-ayuda pl-req-ctx", r.nota));
+  };
+  const cuentaReq = (seccion) => {
+    const d = papel.obtener();
+    const de = def.requerimientos.filter((r) => r.seccion === seccion);
+    const hechos = de.filter((r) => (d.filas.find((x) => x.n === r.n) || {}).respuesta).length;
+    return " · " + hechos + " de " + de.length + " respondidos";
+  };
+  /* En las listas largas (BA-12) cada sección va plegada y sus casillas se arman al abrirla. */
+  const requerimientosPlegados = () =>
+    [...new Set(def.requerimientos.map((r) => r.seccion))].map((g, i) => {
+      const s = el("details", "fm-tarjeta pl-grupo");
+      s.dataset.seccion = "requerimientos-" + (i + 1);
+      const titulo = el("summary", "fm-tarjeta-t", g);
+      const cuenta = el("span", "fm-ayuda", cuentaReq(g));
+      cuenta.dataset.cuenta = g;
+      titulo.append(cuenta);
+      s.append(titulo);
+      const abrir = () => {
+        if (s.dataset.lleno) return;
+        s.dataset.lleno = "1";
+        def.requerimientos.filter((r) => r.seccion === g).forEach((r) => ponerRequerimiento(s, r));
+      };
+      if (f.abiertos.has(g)) {
+        s.open = true;
+        abrir();
+      }
+      s.addEventListener("toggle", () => {
+        if (!s.isConnected) return;
+        if (s.open) {
+          f.abiertos.add(g);
+          abrir();
+        } else f.abiertos.delete(g);
+      });
+      return s;
+    });
   const requerimientosBloque = () => {
     const s = sec(def.tituloRequerimientos || "Requerimientos", "requerimientos");
-    const d = papel.obtener();
     let ultimaSeccion = "";
     def.requerimientos.forEach((r) => {
-      const fila = d.filas.find((x) => x.n === r.n);
       if (r.seccion && r.seccion !== ultimaSeccion) {
         ultimaSeccion = r.seccion;
         s.append(el("h4", "pl-req-sec", r.seccion));
       }
-      if (r.contexto) s.append(el("p", "fm-ayuda pl-req-ctx", r.contexto));
-      const t = el("div", "pl-req");
-      t.dataset.req = r.n;
-      t.dataset.respuesta = fila.respuesta || "";
-      t.append(el("p", "pl-req-t", r.n + ". " + r.texto.replace(/^•\s*/, "")));
-      const guardar = async (campos) => {
-        const x = await papel.responder(r.n, campos, { por: por() });
-        if (!x.ok) {
-          poner(x);
-          return pintar();
-        }
-        t.dataset.respuesta = x.fila.respuesta || "";
-        pie.textContent = x.fila.hechoPor ? "Hecho por " + x.fila.hechoPor + " · " + fmt(x.fila.fecha) : "";
-        f.aviso = null;
-        repintarResumen();
-      };
-      const resp = campo({ id: "pl-resp-" + r.n, etiqueta: "Respuesta", tipo: "select", opciones: ["", ...escalaDe(def)], valor: fila.respuesta });
-      const rie = campo({ id: "pl-riesgo-" + r.n, etiqueta: "Riesgo", tipo: "select", opciones: NIVELES, valor: fila.riesgo });
-      const ref = campo({ id: "pl-ref-" + r.n, etiqueta: "Ref. de P/T", valor: fila.refPT });
-      const com = campo({ id: "pl-com-" + r.n, etiqueta: "Comentarios", tipo: "textarea", valor: fila.comentario });
-      com.ctrl.maxLength = LARGOS.comentario;
-      resp.ctrl.addEventListener("change", () => guardar({ respuesta: resp.valor() }));
-      rie.ctrl.addEventListener("change", () => guardar({ riesgo: rie.valor() }));
-      ref.ctrl.addEventListener("change", () => guardar({ refPT: ref.valor() }));
-      com.ctrl.addEventListener("change", () => guardar({ comentario: com.valor() }));
-      const pie = el("p", "fm-ayuda", fila.hechoPor ? "Hecho por " + fila.hechoPor + " · " + fmt(fila.fecha) : "");
-      t.append(resp.nodo, rie.nodo, ref.nodo, com.nodo, pie);
-      s.append(t);
-      if (r.nota) s.append(el("p", "fm-ayuda pl-req-ctx", r.nota));
+      ponerRequerimiento(s, r);
     });
     s.append(el("p", "fm-ayuda", def.notaFinal));
     return s;
@@ -502,12 +541,12 @@ export const montarLista = (id) => (c) => {
     abajo.append(selectorUsuario());
     abajo.append(resumenBloque(), encargoBloque());
     if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
-    if (def.requerimientos) abajo.append(guiaBloque(), requerimientosBloque());
+    if (def.requerimientos) abajo.append(guiaBloque(), ...(def.plegable ? [...requerimientosPlegados(), el("p", "fm-ayuda", def.notaFinal)] : [requerimientosBloque()]));
     if (def.tablas) abajo.append(guiaBloque(), ...tablasBloques());
     if (def.compuestos) abajo.append(...cuadrosBloques());
     if (def.clasificacion) abajo.append(conclusionBloque());
     if (def.maxDocs) abajo.append(documentosBloque());
-    if (!def.compuestos) abajo.append(riesgosBloque()); // el diagrama no lleva tabla de riesgos
+    if (!def.compuestos && !def.sinRiesgos) abajo.append(riesgosBloque()); // el diagrama y el checklist BA-12 no llevan tabla de riesgos
     if (def.observaciones) abajo.append(finalBloque());
     abajo.append(hojaBloque());
   };

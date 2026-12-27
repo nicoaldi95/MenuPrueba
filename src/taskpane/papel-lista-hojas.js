@@ -839,6 +839,58 @@ const PANEL_DERECHO = { descripcion: ["I1:I2", "I3:I10"], instrucciones: ["I11",
 /* Las listas de calificación (1 a 5) quedan como número en la hoja, no como texto. */
 const esNota = (c) => c.tipo === "opciones" && c.opciones.every((o) => /^\d+$/.test(o));
 
+/* Bandas, textos y encabezados fijos, con los colores del original. */
+function celdasFijas(h, celdas) {
+  celdas.forEach(([rango, valor, e]) => {
+    // «1.», «2.»… son rótulos: sin formato de texto, Excel los convierte en 1, 2
+    if (/^\d+\.$/.test(valor || "")) h.getRange(rango.split(":")[0]).numberFormat = [["@"]];
+    if (valor !== null) h.getRange(rango.split(":")[0]).values = [[valor]];
+    if (rango.includes(":")) unir(h, rango);
+    const g = h.getRange(rango);
+    if (e.i) g.format.font.italic = true;
+    if (e.f) g.format.fill.color = e.f;
+    if (e.c) g.format.font.color = e.c;
+    g.format.font.bold = !!e.b;
+    if (e.s) g.format.font.size = e.s;
+    if (e.h) g.format.horizontalAlignment = e.h;
+    if (e.w) g.format.wrapText = true;
+  });
+}
+
+/* Panel de la derecha: descripción, instrucciones y preguntas de ayuda. */
+function panelAyuda(h, def) {
+  const dz = def.diseno;
+  const color = dz.colorPanel || "#156082";
+  const panel = (rango, valor, extra = {}) => {
+    texto(h, rango, valor);
+    const g = h.getRange(rango);
+    g.format.fill.color = color;
+    g.format.font.color = "#FFFFFF";
+    Object.entries(extra).forEach(([k, v]) => (k === "negrita" ? (g.format.font.bold = v) : k === "tam" ? (g.format.font.size = v) : (g.format[k] = v)));
+  };
+  const zona = dz.panel || PANEL_DERECHO;
+  const [rotuloInstr, textos] = zona.instrucciones;
+  panel(zona.descripcion[0], "DESCRIPCIÓN", { negrita: true, tam: 14, horizontalAlignment: "Center", verticalAlignment: "Center" });
+  panel(zona.descripcion[1], def.descripcion);
+  panel(rotuloInstr, "INSTRUCCIONES DE USO", { negrita: true, tam: 14 });
+  textos.forEach((r, i) => panel(r, def.instrucciones[i]));
+  if (!def.preguntas.length) return; // BA-02-5 no trae lista de preguntas
+  const celdaPregunta = zona.preguntas.split(":")[0];
+  panel(zona.preguntas, "PREGUNTAS", { negrita: true, horizontalAlignment: "Center", verticalAlignment: "Center" });
+  const nq = def.preguntas.length + 1;
+  lista(h, celdaPregunta, "=$BG$1:$BG$" + nq);
+  h.getRange("BG1:BH1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
+  def.preguntas.forEach((p, i) => (h.getRange("BG" + (2 + i) + ":BH" + (2 + i)).values = [[p.q, p.a]]));
+  h.getRange(zona.respuesta.split(":")[0]).formulas = [["=+VLOOKUP(" + celdaPregunta + ",$BG$1:$BH$" + nq + ",2,FALSE)"]];
+  unir(h, zona.respuesta);
+  const r = h.getRange(zona.respuesta);
+  r.format.wrapText = true;
+  r.format.verticalAlignment = "Center";
+  r.format.horizontalAlignment = "Center";
+  r.format.fill.color = color;
+  r.format.font.color = "#FFFFFF";
+}
+
 function plantillaFormulario(h, def) {
   const dz = def.diseno;
   const ultima = +dz.final.split(":")[1].replace(/\D/g, "");
@@ -853,21 +905,7 @@ function plantillaFormulario(h, def) {
   h.getRange("G6").format.font.size = 14;
   const cuerpo = h.getRange("A9:" + (def.compuestos ? "N" : ancha > "I" ? "H" : ancha) + ultima); // el diagrama ocupa hasta la N
   cuerpo.format.verticalAlignment = "Center";
-  // bandas, textos y encabezados de cada tabla, con los colores del original
-  dz.celdas.forEach(([rango, valor, e]) => {
-    // «1.», «2.»… son rótulos: sin formato de texto, Excel los convierte en 1, 2
-    if (/^\d+\.$/.test(valor || "")) h.getRange(rango.split(":")[0]).numberFormat = [["@"]];
-    if (valor !== null) h.getRange(rango.split(":")[0]).values = [[valor]];
-    if (rango.includes(":")) unir(h, rango);
-    const g = h.getRange(rango);
-    if (e.i) g.format.font.italic = true;
-    if (e.f) g.format.fill.color = e.f;
-    if (e.c) g.format.font.color = e.c;
-    g.format.font.bold = !!e.b;
-    if (e.s) g.format.font.size = e.s;
-    if (e.h) g.format.horizontalAlignment = e.h;
-    if (e.w) g.format.wrapText = true;
-  });
+  celdasFijas(h, dz.celdas);
   (dz.uniones || []).forEach((r) => unir(h, r));
   // cuadros que se llenan con lo de otros papeles (BA-02-5)
   (def.compuestos || []).forEach((x) => {
@@ -962,35 +1000,7 @@ function plantillaFormulario(h, def) {
   h.getRange(dz.final).format.verticalAlignment = def.compuestos ? "Center" : "Top";
   if (def.compuestos || dz.finalCentro) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
   dz.cuadros.forEach((rango) => bordes(h, rango));
-  // Panel de la derecha
-  const panel = (rango, valor, extra = {}) => {
-    texto(h, rango, valor);
-    const g = h.getRange(rango);
-    g.format.fill.color = "#156082";
-    g.format.font.color = "#FFFFFF";
-    Object.entries(extra).forEach(([k, v]) => (k === "negrita" ? (g.format.font.bold = v) : k === "tam" ? (g.format.font.size = v) : (g.format[k] = v)));
-  };
-  const zona = dz.panel || PANEL_DERECHO;
-  const [rotuloInstr, textos] = zona.instrucciones;
-  panel(zona.descripcion[0], "DESCRIPCIÓN", { negrita: true, tam: 14, horizontalAlignment: "Center", verticalAlignment: "Center" });
-  panel(zona.descripcion[1], def.descripcion);
-  panel(rotuloInstr, "INSTRUCCIONES DE USO", { negrita: true, tam: 14 });
-  textos.forEach((r, i) => panel(r, def.instrucciones[i]));
-  if (!def.preguntas.length) return; // BA-02-5 no trae lista de preguntas
-  const celdaPregunta = zona.preguntas.split(":")[0];
-  panel(zona.preguntas, "PREGUNTAS", { negrita: true, horizontalAlignment: "Center", verticalAlignment: "Center" });
-  const nq = def.preguntas.length + 1;
-  lista(h, celdaPregunta, "=$BG$1:$BG$" + nq);
-  h.getRange("BG1:BH1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
-  def.preguntas.forEach((p, i) => (h.getRange("BG" + (2 + i) + ":BH" + (2 + i)).values = [[p.q, p.a]]));
-  h.getRange(zona.respuesta.split(":")[0]).formulas = [["=+VLOOKUP(" + celdaPregunta + ",$BG$1:$BH$" + nq + ",2,FALSE)"]];
-  unir(h, zona.respuesta);
-  const r = h.getRange(zona.respuesta);
-  r.format.wrapText = true;
-  r.format.verticalAlignment = "Center";
-  r.format.horizontalAlignment = "Center";
-  r.format.fill.color = "#156082";
-  r.format.font.color = "#FFFFFF";
+  panelAyuda(h, def);
 }
 
 /* Organigrama del original: cuadros y líneas que se pueden mover y editar en la hoja. */
@@ -1056,6 +1066,61 @@ function llenarFormulario(h, datos, def) {
   if (def.compuestos) llenarCuadros(h, datos, def);
 }
 
+/* ---------------------------------------------------------------- lista de chequeo sin nivel de riesgo (BA-12)
+   Columnas del original: A número · B:C requerimiento · D cumplimiento · E hecho por · F ref. de P/T · G comentarios. */
+
+function plantillaChecklist(h, def) {
+  const dz = def.diseno;
+  const ultima = +dz.final.split(":")[1].replace(/\D/g, "");
+  h.getRange("A1:I" + ultima).format.font.name = "Arial"; // la letra de las hojas originales
+  dz.columnas.forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
+  Object.entries(dz.altos).forEach(([f, alto]) => (h.getRange("A" + f).format.rowHeight = alto));
+  encabezadoPapel(h, def.referencia || def.id, def.tituloHoja, "A1:G4");
+  fondoEncabezado(h, "A1:G4", "A1:G4");
+  h.getRange("G5:G7").format.horizontalAlignment = "Center";
+  h.getRange("G6").format.font.color = "#FF0000";
+  h.getRange("G6").format.font.size = 14;
+  h.getRange("A9:G" + ultima).format.verticalAlignment = "Center";
+  celdasFijas(h, dz.celdas);
+  (dz.uniones || []).forEach((r) => unir(h, r));
+  def.requerimientos.forEach((r) => {
+    const g = h.getRange("D" + r.fila + ":G" + r.fila);
+    h.getRange("E" + r.fila + ":G" + r.fila).numberFormat = [["@", "@", "@"]]; // referencias como «1.2» quedan como se escriben
+    g.format.font.name = "Arial";
+    g.format.font.size = 11;
+    g.format.verticalAlignment = "Center";
+    g.format.wrapText = true;
+    h.getRange("D" + r.fila + ":E" + r.fila).format.horizontalAlignment = "Center";
+    lista(h, "D" + r.fila, def.respuestas.join(","));
+  });
+  unir(h, dz.final);
+  h.getRange(dz.final).format.wrapText = true;
+  h.getRange(dz.final).format.verticalAlignment = "Top";
+  dz.cuadros.forEach((rango) => bordes(h, rango));
+  panelAyuda(h, def);
+  const [celda, normas] = dz.normas;
+  texto(h, celda, normas);
+  h.getRange(celda).format.fill.color = dz.colorPanel;
+  h.getRange(celda).format.font.color = "#FFFFFF";
+}
+
+function llenarChecklist(h, d, def) {
+  const dz = def.diseno;
+  const ancho = Object.fromEntries(dz.columnas);
+  const lineas = (t, w) => String(t || "").split("\n").reduce((s, p) => s + Math.max(1, Math.ceil(p.length / Math.max(8, Math.floor((w - 8) / 5.8)))), 0);
+  def.requerimientos.forEach((r) => {
+    const f = d.filas.find((x) => x.n === r.n);
+    h.getRange("D" + r.fila + ":G" + r.fila).values = [[f.respuesta, f.hechoPor ? f.hechoPor + " · " + fmt(f.fecha) : "", f.refPT, f.comentario]];
+    // el renglón crece si el comentario no cabe en el alto del original
+    h.getRange("A" + r.fila).format.rowHeight = Math.min(400, Math.max(dz.altos[r.fila] || 27, lineas(f.comentario, ancho.G) * 14.5 + 6));
+  });
+  h.getRange(dz.final.split(":")[0]).values = [[d.final]];
+  const [ini, fin] = dz.final.split(":").map((x) => +x.replace(/\D/g, ""));
+  const cuantas = fin - ini + 1;
+  const falta = lineas(d.final, dz.columnas.slice(0, 7).reduce((s, [, w]) => s + w, 0)) * 14.5 + 6;
+  for (let f = ini; f <= fin; f++) h.getRange("A" + f).format.rowHeight = Math.max(15, Math.ceil(falta / cuantas));
+}
+
 /* Cuadros del diagrama (BA-02-5): se escribe lo que hay en los otros papeles y cada fila crece para que se lea completo. */
 function llenarCuadros(h, datos, def) {
   const ancho = Object.fromEntries(def.diseno.columnas);
@@ -1085,6 +1150,7 @@ function llenarCuadros(h, datos, def) {
 const PLANTILLAS = {
   planificacion: { plantilla: plantillaPlanificacion, llenar: llenarCumplimiento },
   formulario: { plantilla: plantillaFormulario, llenar: llenarFormulario },
+  checklist: { plantilla: plantillaChecklist, llenar: llenarChecklist },
 };
 
 /* ---------------------------------------------------------------- API */

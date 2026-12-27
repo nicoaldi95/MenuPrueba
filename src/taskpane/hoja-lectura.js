@@ -109,8 +109,8 @@ function leerFilas(def, v, filaDe, cols, avisos) {
     const [cR, cN, cRef, cH, cC] = cols;
     const bruta = t(v, f, cR);
     const respuesta = bruta ? respuestaSN(bruta, escala) || coincide(bruta, escala) : "";
-    if (bruta && !respuesta) avisos.push("Requerimiento " + r.n + ": la respuesta «" + bruta + "» no es válida; quedó sin responder.");
-    const nb = t(v, f, cN);
+    if (bruta && !respuesta) avisos.push("Requerimiento " + (r.etq || r.n) + ": la respuesta «" + bruta + "» no es válida; quedó sin responder.");
+    const nb = cN ? t(v, f, cN) : "";
     const riesgo = coincide(nb, NIVELES);
     if (nb && !riesgo) avisos.push("Requerimiento " + r.n + ": el nivel de riesgo «" + nb + "» no está en la lista; quedó «" + (def.riesgoPorDefecto || "MEDIO") + "».");
     const hf = hechoYFecha(t(v, f, cH));
@@ -265,10 +265,18 @@ function leerFormulario(def, v, avisos) {
   return { tablas, riesgos: dz.riesgos ? leerRiesgos(v, dz.riesgos, avisos) : [], final: t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") };
 }
 
+/* BA-12: cumplimiento en D, hecho por en E, referencia en F y comentarios en G; sin nivel de riesgo. */
+const checklist = (def, v, avisos) => ({
+  filas: leerFilas(def, v, (r) => r.fila, ["D", null, "F", "E", "G"], avisos),
+  riesgos: [],
+  final: t(v, +def.diseno.final.split(":")[0].replace(/\D/g, ""), "A"),
+});
+
 export function leerPapelLista(def, v) {
   const avisos = [];
   let datos;
   if (def.tablas) datos = leerFormulario(def, v, avisos);
+  else if (def.diseno && def.diseno.plantilla === "checklist") datos = checklist(def, v, avisos);
   else if (def.id === "AA-04") datos = leerAA04(def, v, avisos);
   else if (def.id === "AA-06") datos = leerAA06(def, v, avisos);
   else if (def.id === "AA-09") datos = leerAA09(def, v, avisos);
