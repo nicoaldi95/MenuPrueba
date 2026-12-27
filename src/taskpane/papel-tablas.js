@@ -76,7 +76,7 @@ export function revisarTablas(def, tablas) {
     if (t.minimo) {
       total += t.minimo;
       hechas += Math.min(t.minimo, llenas.filter((f) => f[t.principal]).length);
-      if (!llenas.length) falta("Registre al menos un renglón en «" + t.titulo + "» (" + t.grupo.replace(/^[a-z]\. /, "") + ").", 1);
+      if (!llenas.length || (t.fija && !llenas.some((f) => f[t.principal]))) falta("Registre al menos un renglón en «" + t.titulo + "» (" + t.grupo.replace(/^[a-z]\. /, "") + ").", 1);
     }
     if (t.fija) {
       (t.exige || []).forEach((k) => {

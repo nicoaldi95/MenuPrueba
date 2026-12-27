@@ -237,7 +237,7 @@ function crearPapel(def) {
     if (c.tipo === "sino") return valor === "" || SINO.includes(valor) ? valor : null;
     if (c.tipo === "opciones") return valor === "" || c.opciones.includes(valor) ? valor : null;
     if (CIFRAS.includes(c.tipo)) return aNumero(valor);
-    return txt(valor, c.tipo === "area" ? LARGOS.comentario : LARGOS.texto);
+    return txt(valor, c.largo || (c.tipo === "area" ? LARGOS.comentario : LARGOS.texto));
   };
   async function guardarCelda(tabla, n, campos, { por } = {}) {
     const e = noActivo(por);
@@ -634,6 +634,8 @@ export const DIFERIDOS = {
   "BA-02-4": { hoja: "BA-02-4 Políticas Contables", contenido: () => import(/* webpackChunkName: "papel-ba-02-4" */ "./papel-ba024-def.js") },
   "BA-02-5": { hoja: "BA-02-5 Modelo de Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-5" */ "./papel-ba025-def.js") },
   "BA-02-6": { hoja: "BA-02-6 Checklist Entorno Trib", contenido: () => import(/* webpackChunkName: "papel-ba-02-6" */ "./papel-ba026-def.js") },
+  "BA-03-1": { hoja: "BA-03-1 Discusión Inicial", contenido: () => import(/* webpackChunkName: "papel-ba-03-1" */ "./papel-ba031-def.js") },
+  "BA-03-2": { hoja: "BA-03-2 Discusión Final", contenido: () => import(/* webpackChunkName: "papel-ba-03-2" */ "./papel-ba032-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

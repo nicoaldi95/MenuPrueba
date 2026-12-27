@@ -187,8 +187,8 @@ export const PAQUETES = [
           {
             tipo: "menu", id: "planif-ba03", etiqueta: "BA-03 Discusión del equipo de auditoría",
             hijos: [
-              { tipo: "boton", id: "BA-03-1", etiqueta: "BA-03-1 Discusión inicial", accion: "pendiente", ayuda: "Al inicio de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
-              { tipo: "boton", id: "BA-03-2", etiqueta: "BA-03-2 Discusión final", accion: "pendiente", ayuda: "Al final de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
+              { tipo: "boton", id: "BA-03-1", etiqueta: "BA-03-1 Discusión inicial", accion: "flujo", hoja: "BA-03-1 Discusión Inicial", codigo: "BA-03-1", enFlujo: true, ayuda: "Al inicio de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
+              { tipo: "boton", id: "BA-03-2", etiqueta: "BA-03-2 Discusión final", accion: "flujo", hoja: "BA-03-2 Discusión Final", codigo: "BA-03-2", enFlujo: true, ayuda: "Al final de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
             ],
           },
           { tipo: "boton", id: "BA-05", etiqueta: "BA-05 Resumen de actas", accion: "pendiente", grupo: "Resúmenes", ayuda: "Documentar las actas de forma resumida y efectuar un seguimiento a las acciones tomadas por la administración para dar cumplimiento a lo ordenado por la Asamblea de Acciónistas (aplica para S.A.), Junta de Socios (aplica para Ltda.), y Junta Directiva" },

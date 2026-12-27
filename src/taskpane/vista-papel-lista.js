@@ -191,7 +191,7 @@ export const montarLista = (id) => (c) => {
       const cifra = CIFRAS.includes(c.tipo);
       const ver = (v) => (cifra ? verNumero(v) : v);
       const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.tipo === "porcentaje" ? c.etiqueta + " (%)" : c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: ver(fila[c.k]) });
-      if (!opciones) x.ctrl.maxLength = c.tipo === "area" ? LARGOS.comentario : LARGOS.texto;
+      if (!opciones) x.ctrl.maxLength = c.largo || (c.tipo === "area" ? LARGOS.comentario : LARGOS.texto);
       if (cifra) x.ctrl.inputMode = "decimal";
       x.ctrl.addEventListener("change", async () => {
         const r = await papel.guardarCelda(t.id, fila.n, { [c.k]: x.valor() }, { por: por() });

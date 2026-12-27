@@ -853,6 +853,8 @@ function plantillaFormulario(h, def) {
   cuerpo.format.verticalAlignment = "Center";
   // bandas, textos y encabezados de cada tabla, con los colores del original
   dz.celdas.forEach(([rango, valor, e]) => {
+    // «1.», «2.»… son rótulos: sin formato de texto, Excel los convierte en 1, 2
+    if (/^\d+\.$/.test(valor || "")) h.getRange(rango.split(":")[0]).numberFormat = [["@"]];
     if (valor !== null) h.getRange(rango.split(":")[0]).values = [[valor]];
     if (rango.includes(":")) unir(h, rango);
     const g = h.getRange(rango);
