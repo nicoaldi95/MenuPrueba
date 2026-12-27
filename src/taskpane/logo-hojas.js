@@ -17,6 +17,7 @@ const PAPEL_AA = { zona: "A1:G4", titulo: "A1:E4", filas: cuatro(21.6), logo: ca
 const REGLAS = [
   [/^AA-(05|09)/, { ...PAPEL_AA, titulo: "B2:E3" }],
   [/^AA-0\d/, PAPEL_AA],
+  [/^BA-\d/, { ...PAPEL_AA, titulo: "A1:G4" }],
   [/^Registro Comunicaciones$/, { zona: "A1:F3", titulo: "B1:E3", filas: cuatro(19.2, 19.2, 19.2, 5), linea: "A4:F4", logo: caja(91.8, 42, 17, 7) }],
   [/^TI - Tiempo Invertido$/, { zona: "A1:G4", titulo: "A1:G4", filas: cuatro(15, 18.75, 13.8, 13.8), logo: caja(101.4, 48.5, 17, 6) }],
   [/^P-AZ - Hallazgos/, { zona: "A1:G4", titulo: "A1:E4", filas: cuatro(15.75), logo: caja(80, 39.2, 16, 12) }],

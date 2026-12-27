@@ -41,7 +41,8 @@ import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
 import { montarMarcas } from "./vista-marcas.js";
 import { montarAdjuntar } from "./vista-adjuntos.js";
 import { montarSumariasAgregar, montarSumariasConfig } from "./vista-sumarias.js";
-import { montarAA04, montarAA09, montarAA051, montarAA052, montarAA06, montarAA07 } from "./vista-papel-lista.js";
+import { montarAA04, montarAA09, montarAA051, montarAA052, montarAA06, montarAA07, montarLista } from "./vista-papel-lista.js";
+import { cargarPapel } from "./papel-lista.js";
 
 /* global document, window */
 
@@ -540,4 +541,5 @@ export const VISTAS = {
   "AA-05-2": montarAA052,
   "AA-06": montarAA06,
   "AA-07": montarAA07,
+  "BA-01": alAbrir(() => cargarPapel("BA-01"), montarLista("BA-01")),
 };

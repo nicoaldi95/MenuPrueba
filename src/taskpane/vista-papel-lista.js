@@ -97,7 +97,9 @@ export const montarLista = (id) => (c) => {
   /* ---------- AA-04: lectura, modelos, preguntas ---------- */
   const guiaBloque = () => {
     const s = sec("Objetivo y alcance", "guia");
-    s.append(detalle("Objetivo", def.objetivo), detalle("Alcance", def.alcance), detalle("Descripción del papel", def.descripcion), detalle("Instrucciones de uso", def.instrucciones.join("\n\n")));
+    s.append(detalle("Objetivo", def.objetivo), detalle("Alcance", def.alcance));
+    if (def.contenido) s.append(detalle("Contenido", def.contenido.join("\n\n")));
+    s.append(detalle("Descripción del papel", def.descripcion), detalle("Instrucciones de uso", def.instrucciones.join("\n\n")));
     const l = el("div", "pl-enlaces");
     if ((def.enlaces || []).length) l.append(el("span", "fm-ayuda", "Modelos:"));
     (def.enlaces || []).forEach((x) => {
@@ -124,7 +126,7 @@ export const montarLista = (id) => (c) => {
 
   /* ---------- AA-04: requerimientos ---------- */
   const requerimientosBloque = () => {
-    const s = sec("Requerimientos", "requerimientos");
+    const s = sec(def.tituloRequerimientos || "Requerimientos", "requerimientos");
     const d = papel.obtener();
     let ultimaSeccion = "";
     def.requerimientos.forEach((r) => {
@@ -312,8 +314,8 @@ export const montarLista = (id) => (c) => {
 
   /* ---------- observaciones finales ---------- */
   const finalBloque = () => {
-    const s = sec("Observaciones finales", "final");
-    const t = campo({ id: "pl-final", etiqueta: "Observaciones finales", tipo: "textarea", valor: papel.obtener().final });
+    const s = sec(def.etiquetaFinal || "Observaciones finales", "final");
+    const t = campo({ id: "pl-final", etiqueta: def.etiquetaFinal || "Observaciones finales", tipo: "textarea", valor: papel.obtener().final });
     t.ctrl.rows = 4;
     t.ctrl.maxLength = LARGOS.final;
     t.ctrl.addEventListener("change", async () => {

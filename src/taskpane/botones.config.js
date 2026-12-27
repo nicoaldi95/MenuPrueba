@@ -172,7 +172,7 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-pt", etiqueta: "PT de Planificación",
         hijos: [
-          { tipo: "boton", id: "BA-01", etiqueta: "BA-01 Actividades Preliminares", accion: "pendiente", grupo: "Etapa Inicial", ayuda: "Verificar el cumplimiento de las actividades que deben ejecutarse antes de abordar algún trabajo, de manera que se atiendan debidamente las principales normas profesionales" },
+          { tipo: "boton", id: "BA-01", etiqueta: "BA-01 Actividades Preliminares", accion: "flujo", hoja: "BA-01 Actividades Preliminares", codigo: "BA-01", enFlujo: true, grupo: "Etapa Inicial", ayuda: "Verificar el cumplimiento de las actividades que deben ejecutarse antes de abordar algún trabajo, de manera que se atiendan debidamente las principales normas profesionales" },
           {
             tipo: "menu", id: "planif-ba02", etiqueta: "BA-02 Entendimiento de la entidad",
             hijos: [

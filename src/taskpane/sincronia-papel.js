@@ -12,7 +12,7 @@
 import sincronia from "./sincronia.js";
 import flujo from "./flujo.js";
 import { crearAlmacen } from "./almacen.js";
-import PAPELES from "./papel-lista.js";
+import PAPELES, { DIFERIDOS, cargarPapel } from "./papel-lista.js";
 import aa01 from "./aa01.js";
 import aa02 from "./aa02.js";
 import aa03 from "./aa03.js";
@@ -139,22 +139,35 @@ function firmarRespuestas(id, parche, cambios, persona) {
 
 /* ------------------------------------------------------------------ definiciones */
 
+const existeHoja = async (nombre) => {
+  let existe = false;
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(nombre);
+    await ctx.sync();
+    existe = !h.isNullObject;
+  });
+  return existe;
+};
 const deLista = (id) => {
-  const p = PAPELES[id];
+  const diferido = DIFERIDOS[id];
+  const hoja = diferido ? diferido.hoja : PAPELES[id].def.hoja;
   return {
     id,
-    hoja: p.def.hoja,
-    cargar: () => p.cargar(),
+    hoja,
+    // el contenido diferido solo se descarga si el papel ya se usó o si su hoja está en el libro
+    cargar: async () => {
+      if (!diferido || PAPELES[id] || (await existeHoja(hoja))) await cargarPapel(id);
+    },
     leer: (v) => {
-      const r = leerPapelLista(p.def, v);
+      const r = leerPapelLista(PAPELES[id].def, v);
       (r.datos.riesgos || []).forEach((x) => {
         if (!x.tipo || !x.nivel) r.avisos.push("Riesgo «" + x.descripcion.slice(0, 40) + "»: complete el tipo y el nivel en la hoja.");
       });
       return r;
     },
-    actual: () => p.obtener(),
-    importar: (parche, op) => p.importar(parche, op),
-    escribir: (op) => p.llevarAHoja(op),
+    actual: () => (PAPELES[id] ? PAPELES[id].obtener() : {}),
+    importar: async (parche, op) => (await cargarPapel(id)).importar(parche, op),
+    escribir: async (op) => (await cargarPapel(id)).llevarAHoja(op),
   };
 };
 
@@ -386,7 +399,7 @@ export const DEFINICIONES = [
   propio("AA-01", aa01, HOJA_AA01, (v) => leerAA01(aa01.secciones, v), llevarAHojaAA01, ["meta", "r", "eeff", "registro", "conclusion"]),
   propio("AA-02", aa02, HOJA_AA02, (v) => leerAA02(aa02.secciones, v), llevarAHojaAA02, ["previo", "r", "eeff", "registro", "conclusion"]),
   propio("AA-03", aa03, HOJA_AA03, (v) => leerAA03(v), llevarAHojaAA03, ["equipo", "registro", "final"]),
-  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09"].map(deLista),
+  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01"].map(deLista),
   ...ETAPAS.map(deHallazgos),
   ...RIESGOS,
   ...SUMARIAS.map(deSumaria),

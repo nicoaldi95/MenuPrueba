@@ -1,12 +1,12 @@
 /*
- * AuditX — Papeles de Pre-planificación que viven en formularios del complemento.
+ * AuditX — Papeles de Pre-planificación y Planificación que viven en formularios del complemento.
  *
  * Esos papeles ya no se copian de hoja a hoja: lo que está en la hoja del archivo anterior se lee, se carga en el formulario
  * del papel y la hoja de este libro se vuelve a generar desde el formulario con la plantilla del original.
  * Clave = nombre de la hoja en el archivo anterior (el mismo de la lista de «Actualizar información de los papeles»).
  */
 
-import PAPELES from "./papel-lista.js";
+import { cargarPapel } from "./papel-lista.js";
 import aa01 from "./aa01.js";
 import aa02 from "./aa02.js";
 import aa03 from "./aa03.js";
@@ -21,8 +21,7 @@ export const RANGO_LECTURA = "A1:M260";
 const deLista = (id) => ({
   id,
   async traer(valores, { por }) {
-    const p = PAPELES[id];
-    await p.cargar();
+    const p = await cargarPapel(id);
     const { datos, avisos } = leerPapelLista(p.def, valores);
     const r = await p.importar(datos, { por });
     if (!r.ok) throw new Error(r.error || "No se pudo cargar el papel.");
@@ -55,4 +54,5 @@ export const FORMULARIOS = {
   "AA-07 Control de Calidad": deLista("AA-07"),
   "AA-08 Est. Equipo": deLista("AA-08"),
   "AA-09 Otros Requerimientos": deLista("AA-09"),
+  "BA-01 Actividades Preliminares": deLista("BA-01"),
 };

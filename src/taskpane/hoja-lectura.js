@@ -82,7 +82,8 @@ export function leerRiesgos(v, { ini, n }, avisos = []) {
     const f = ini + i;
     const d = t(v, f, "A");
     const resto = ["C", "D", "E", "F", "G"].map((c) => t(v, f, c));
-    if (!d && resto.every((x) => !x)) continue;
+    // una fila con solo el nivel no es un riesgo (la plantilla original de BA-01 trae niveles sueltos en filas vacías)
+    if (!d && resto.every((x, k) => k === 1 || !x)) continue;
     if (!d) {
       avisos.push("Riesgo de la fila " + f + ": no tiene descripción; no se trajo.");
       continue;

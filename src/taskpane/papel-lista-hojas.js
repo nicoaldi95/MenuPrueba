@@ -730,11 +730,99 @@ function llenarAA09(h, d) {
 
 const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-07": { plantilla: plantillaAA07, llenar: llenarCumplimiento }, "AA-08": { plantilla: plantillaAA08, llenar: llenarAA08 }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
 
+/* ---------------------------------------------------------------- Papeles de Planificación */
+/* La hoja sale de la definición del papel (def.diseno: anchos y altos medidos en el original; def.filasHoja: secciones,
+   encabezados, subtítulos y procedimientos en su misma fila). Las respuestas van en C:G, como las lee hoja-lectura.js. */
+
+function plantillaPlanificacion(h, def) {
+  const dz = def.diseno;
+  const centrado = (rango) => (h.getRange(rango).format.horizontalAlignment = "Center");
+  const titulo = (rango, t) => {
+    banda(h, rango, t);
+    centrado(rango);
+  };
+  dz.columnas.forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
+  Object.entries(dz.altos).forEach(([f, alto]) => (h.getRange("A" + f).format.rowHeight = alto));
+  encabezadoPapel(h, def.id, def.tituloHoja, "A1:G4");
+  fondoEncabezado(h, "A1:G4", "A1:G4");
+  centrado("G5:G7");
+  h.getRange("G6").format.font.color = "#FF0000";
+  h.getRange("G6").format.font.size = 14;
+  titulo("A9:G9", "OBJETIVO");
+  texto(h, "A10:G10", def.objetivo);
+  titulo("A11:G11", "ALCANCE");
+  texto(h, "A12:G12", def.alcance);
+  titulo("A13:G13", "CONTENIDO");
+  def.contenido.forEach((t, i) => texto(h, "A" + (14 + i) + ":B" + (14 + i), t));
+  const reqPorN = Object.fromEntries(def.requerimientos.map((r) => [r.n, r]));
+  const escala = (def.respuestas || ["SI", "NO", "N/A"]).join(",");
+  const primera = def.filasHoja[0].fila;
+  const ultima = def.filasHoja[def.filasHoja.length - 1].fila;
+  const cuerpo = h.getRange("A" + primera + ":G" + ultima);
+  cuerpo.format.wrapText = true;
+  cuerpo.format.verticalAlignment = "Center";
+  centrado("A" + primera + ":A" + ultima);
+  centrado("C" + primera + ":E" + ultima);
+  def.filasHoja.forEach((x) => {
+    const f = x.fila;
+    if (x.tipo === "seccion") titulo("A" + f + ":G" + f, x.texto);
+    else if (x.tipo === "cab") {
+      h.getRange("A" + f + ":G" + f).values = [["No.", "PROCEDIMIENTOS", def.etiquetaRespuesta || "RESPUESTA", "RIESGO", "REF. de P/T", "HECHO POR Y FECHA", "COMENTARIOS"]];
+      const g = h.getRange("A" + f + ":G" + f);
+      g.format.fill.color = COLOR;
+      g.format.font.color = "#FFFFFF";
+      g.format.font.bold = true;
+      g.format.horizontalAlignment = "Center";
+    } else if (x.tipo === "sub") {
+      h.getRange("A" + f).values = [[x.texto]];
+      unir(h, "A" + f + ":G" + f);
+      const g = h.getRange("A" + f + ":G" + f);
+      g.format.fill.color = "#F2F2F2";
+      g.format.font.bold = true;
+      g.format.horizontalAlignment = "Center";
+    } else {
+      h.getRange("A" + f + ":B" + f).values = [[x.n, reqPorN[x.n].texto]];
+      lista(h, "C" + f, escala);
+      lista(h, "D" + f, NIVELES_LISTA);
+    }
+  });
+  bordes(h, "A" + primera + ":G" + ultima);
+  titulo("A" + dz.band + ":G" + dz.band, "RIESGOS IDENTIFICADOS");
+  tablaRiesgos(h, dz.riesgos);
+  const cab = h.getRange("A" + dz.riesgos.cab + ":G" + dz.riesgos.cab);
+  cab.format.fill.color = "#E7E9EF";
+  cab.format.font.color = COLOR;
+  cab.format.horizontalAlignment = "Center";
+  titulo("A" + dz.bandFinal + ":G" + dz.bandFinal, def.bandaFinal);
+  unir(h, dz.final);
+  h.getRange(dz.final).format.wrapText = true;
+  h.getRange(dz.final).format.verticalAlignment = "Top";
+  bordes(h, dz.final);
+  texto(h, "A" + dz.nota + ":G" + dz.nota, def.notaFinal, { alto: 30 });
+  // Panel de la derecha
+  titulo("I1:I2", "DESCRIPCIÓN");
+  texto(h, "I3:I10", def.descripcion);
+  titulo("I11", "INSTRUCCIONES DE USO");
+  ["I12:I13", "I14:I20", "I21:I22", "I23:I24"].forEach((rg, i) => texto(h, rg, def.instrucciones[i]));
+  h.getRange("I25").values = [["PREGUNTAS"]];
+  h.getRange("I25").format.fill.color = "#D9E1F2";
+  h.getRange("I25").format.font.bold = true;
+  h.getRange("I25").format.wrapText = true;
+  const nq = def.preguntas.length + 1;
+  lista(h, "I25", "=$BG$1:$BG$" + nq);
+  h.getRange("BG1:BH1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
+  def.preguntas.forEach((p, i) => (h.getRange("BG" + (2 + i) + ":BH" + (2 + i)).values = [[p.q, p.a]]));
+  h.getRange("I26").formulas = [["=+VLOOKUP(I25,$BG$1:$BH$" + nq + ",2,FALSE)"]];
+  unir(h, "I26:I27");
+  h.getRange("I26:I27").format.wrapText = true;
+  h.getRange("I26:I27").format.verticalAlignment = "Top";
+}
+
 /* ---------------------------------------------------------------- API */
 
 export async function escribirHoja(def, datos, { encabezado = {}, activar = true, silencioso = false } = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
-  const k = HOJAS[def.id];
+  const k = HOJAS[def.id] || (def.diseno && def.diseno.plantilla === "planificacion" ? { plantilla: plantillaPlanificacion, llenar: llenarCumplimiento } : null);
   if (!k) return { ok: false, motivo: "sin-plantilla" };
   try {
     let creada = false;

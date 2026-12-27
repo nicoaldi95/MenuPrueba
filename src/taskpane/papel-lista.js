@@ -11,7 +11,7 @@
 
 import sincronia from "./sincronia.js";
 import { crearAlmacen } from "./almacen.js";
-import flujo from "./flujo.js";
+import flujo, { ESTADO } from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { DEFS } from "./papeles-lista-defs.js";
 import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
@@ -520,5 +520,56 @@ function crearPapel(def) {
 }
 
 export const PAPELES = Object.fromEntries(Object.values(DEFS).map((d) => [d.id, crearPapel(d)]));
-export const cargarListas = () => Promise.all(Object.values(PAPELES).map((p) => p.cargar()));
+
+/*
+ * Papeles cuyo contenido (textos y filas de la hoja) se descarga solo cuando se usan. Aquí va únicamente lo necesario para ubicarlos.
+ * Se cargan al abrirlos, al arrancar si ya tienen movimiento en el flujo, o cuando su hoja está en el libro.
+ */
+export const DIFERIDOS = {
+  "BA-01": { hoja: "BA-01 Actividades Preliminares", contenido: () => import(/* webpackChunkName: "papel-ba-01" */ "./papel-ba01-def.js") },
+};
+const enCarga = {};
+export function cargarPapel(id) {
+  if (enCarga[id]) return enCarga[id];
+  if (PAPELES[id]) return PAPELES[id].cargar().then(() => PAPELES[id]);
+  if (!DIFERIDOS[id]) return Promise.reject(new Error("Papel desconocido: " + id));
+  enCarga[id] = DIFERIDOS[id]
+    .contenido()
+    .then(async ({ default: def }) => {
+      PAPELES[id] = crearPapel(def);
+      await PAPELES[id].cargar();
+      delete enCarga[id];
+      return PAPELES[id];
+    })
+    .catch((e) => {
+      delete enCarga[id];
+      delete PAPELES[id];
+      throw e;
+    });
+  return enCarga[id];
+}
+const sinContenido = (id) => (e) => console.warn("AuditX: no se pudo cargar el contenido de " + id, e);
+const conMovimiento = (id) => {
+  try {
+    const f = flujo.ficha(id);
+    return f.estado !== ESTADO.PENDIENTE || f.historial.length > 0;
+  } catch (e) {
+    return false;
+  }
+};
+let escuchandoFlujo = false;
+export function cargarListas() {
+  if (!escuchandoFlujo) {
+    escuchandoFlujo = true;
+    // alguien lo movió desde el estatus o desde «Firmar»: se carga para que sus pendientes bloqueen la firma
+    document.addEventListener("auditx:flujo-cambio", (e) => {
+      const id = e.detail && e.detail.id;
+      if (DIFERIDOS[id] && !PAPELES[id]) cargarPapel(id).catch(sinContenido(id));
+    });
+  }
+  return Promise.all([
+    ...Object.values(PAPELES).map((p) => p.cargar()),
+    ...Object.keys(DIFERIDOS).filter(conMovimiento).map((id) => cargarPapel(id).catch(sinContenido(id))),
+  ]);
+}
 export default PAPELES;
