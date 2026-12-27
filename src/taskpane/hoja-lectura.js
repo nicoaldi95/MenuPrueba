@@ -242,6 +242,12 @@ function leerFormulario(def, v, avisos) {
           const r = coincide(bruto, c.opciones);
           if (bruto && !r) avisos.push(donde() + ": «" + bruto + "» no está en la lista de «" + c.etiqueta + "».");
           fila[c.k] = r;
+        } else if (c.noCol) {
+          // «SI» y «NO» son dos columnas: vale cualquier marca; si escribieron la palabra, manda la palabra
+          const no = t(v, enFila, c.noCol);
+          const dice = respuestaSN(bruto, ["SI", "NO"]) || respuestaSN(no, ["SI", "NO"]);
+          if (bruto && no) avisos.push(donde() + ": «" + c.etiqueta + "» está marcado en SI y en NO; deje una sola marca.");
+          fila[c.k] = bruto && no ? "" : dice || (bruto ? "SI" : no ? "NO" : "");
         } else if (c.tipo === "sino") {
           const r = bruto ? respuestaSN(bruto, ["SI", "NO"]) : "";
           if (bruto && !r) avisos.push(donde() + ": escriba SI o NO (dice «" + bruto + "»).");

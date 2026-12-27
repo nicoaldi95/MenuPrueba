@@ -68,4 +68,5 @@ export const FORMULARIOS = {
   "BA-06 Resumen de contratos": deLista("BA-06", "A1:G80"),
   "BA-07 Resumen Correspondencia": deLista("BA-07", "A1:G69"),
   "BA-09 Resumen de Estatutos": deLista("BA-09", "A1:G59"),
+  "BA-10 Uso Trabajo de Terceros": deLista("BA-10", "A1:I67"),
 };

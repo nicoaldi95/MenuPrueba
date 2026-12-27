@@ -9,7 +9,7 @@
 import { vestirHoja } from "./logo.js";
 import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
 import { hojaSegura } from "./texto-seguro.js";
-import { altoDeRenglon, filasDe, CIFRAS } from "./papel-tablas.js";
+import { altoDeRenglon, conDatos, filasDe, CIFRAS } from "./papel-tablas.js";
 
 /* global Excel */
 
@@ -832,6 +832,8 @@ const casillaDe = (t, c, fila) => {
   const hasta = c.hasta || c.col;
   return { celda: c.col + ini, rango: c.col + ini + (hasta !== c.col || fin !== ini ? ":" + hasta + fin : "") };
 };
+/* SI/NO que la hoja original marca en dos columnas: la «X» va en una o en la otra. */
+const casillaNo = (t, c, fila) => c.noCol + filasDe(t, c, fila)[0];
 const PANEL_DERECHO = { descripcion: ["I1:I2", "I3:I10"], instrucciones: ["I11", ["I12:I22", "I23:I30"]], preguntas: "I31:I32", respuesta: "I33:I39" };
 
 /* Las listas de calificación (1 a 5) quedan como número en la hoja, no como texto. */
@@ -891,7 +893,15 @@ function plantillaFormulario(h, def) {
     g.format.font.size = 11;
     g.format.verticalAlignment = "Center";
     g.format.wrapText = true;
-    if (c.tipo === "sino") lista(h, celda, "SI,NO");
+    if (c.noCol) {
+      const no = h.getRange(casillaNo(t, c, fila));
+      no.format.font.name = "Arial";
+      no.format.font.size = 11;
+      no.format.verticalAlignment = "Center";
+      no.format.horizontalAlignment = "Center";
+      lista(h, celda, "X");
+      lista(h, casillaNo(t, c, fila), "X");
+    } else if (c.tipo === "sino") lista(h, celda, "SI,NO");
     if (c.tipo === "riesgo") lista(h, celda, NIVELES_LISTA);
     if (c.tipo === "opciones") lista(h, celda, c.opciones.join(","));
     if (c.tipo === "sino" || c.tipo === "riesgo" || c.centro || esNota(c)) g.format.horizontalAlignment = "Center";
@@ -1024,8 +1034,17 @@ async function dibujarOrganigrama(ctx, h, o) {
 
 function llenarFormulario(h, datos, def) {
   cadaCampo(def, (t, c, fila, i) => {
-    const v = datos.tablas[t.id][i][c.k] || (c.marcador ? c.marcador[i] : datos.tablas[t.id][i][c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
-    h.getRange(casillaDe(t, c, fila).celda).values = [[c.tipo === "porcentaje" && v !== "" ? v / 100 : v]];
+    const r = datos.tablas[t.id][i];
+    const v = r[c.k] || (c.marcador ? c.marcador[i] : r[c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
+    const { celda } = casillaDe(t, c, fila);
+    if (c.noCol) {
+      h.getRange(celda).values = [[v === "SI" ? "X" : ""]];
+      h.getRange(casillaNo(t, c, fila)).values = [[v === "NO" ? "X" : ""]];
+      return;
+    }
+    // el nivel por defecto no se escribe en los renglones vacíos (al leer una casilla vacía vuelve a ser el mismo)
+    const sobra = c.soloConDatos && !conDatos(def, t, r) && v === (def.riesgoPorDefecto || "MEDIO");
+    h.getRange(celda).values = [[sobra ? "" : c.tipo === "porcentaje" && v !== "" ? v / 100 : v]];
   });
   const base = (fila) => def.diseno.altos[fila] || def.diseno.altoBase || 27;
   // dos tablas pueden ir lado a lado en las mismas filas (Balanced Scorecard): manda la que más alto pida
