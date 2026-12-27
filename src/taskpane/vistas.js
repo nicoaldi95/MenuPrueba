@@ -36,6 +36,7 @@ import { montarActualizarPT } from "./vista-actualizar-pt.js";
 import { montarDemo } from "./vista-demo.js";
 import { montarBiblioteca } from "./vista-biblioteca.js";
 import { montarRiesgos } from "./vista-riesgos.js";
+import biblioteca from "./biblioteca.js";
 import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
 import { montarMarcas } from "./vista-marcas.js";
 import { montarAdjuntar } from "./vista-adjuntos.js";
@@ -458,6 +459,41 @@ export function montarOneDrive(c) {
   return h;
 }
 
+/* Vistas con contenido pesado: se carga la primera vez que se abren y después quedan listas.
+ * Mientras llega se muestra un aviso; si falla (sin conexión) se puede reintentar. */
+function alAbrir(cargar, montar) {
+  return (c, id) => {
+    let activa = null;
+    let cerrada = false;
+    const intentar = async () => {
+      c.textContent = "";
+      c.append(mensaje("Cargando…"));
+      try {
+        await cargar();
+      } catch (e) {
+        console.error("AuditX: no se pudo cargar el contenido de «" + id + "»", e);
+        if (cerrada) return;
+        c.textContent = "";
+        const otra = el("button", "fl-btn", "Reintentar");
+        otra.type = "button";
+        otra.addEventListener("click", intentar);
+        c.append(mensaje("No se pudo cargar esta opción. Revise la conexión a internet.", "error"), otra);
+        return;
+      }
+      if (cerrada) return;
+      c.textContent = "";
+      activa = montar(c, id);
+    };
+    intentar();
+    return {
+      destruir() {
+        cerrada = true;
+        if (activa && activa.destruir) activa.destruir();
+      },
+    };
+  };
+}
+
 export const VISTAS = {
   usuarios: montarUsuarios,
   "info-proyecto": montarInfoProyecto,
@@ -486,8 +522,8 @@ export const VISTAS = {
   pdf: montarPdf,
   "comentarios-pt": montarComentariosPT,
   adjuntar: montarAdjuntar,
-  "riesgo-biblioteca": montarBiblioteca,
-  "riesgo-nuevo": montarRiesgos,
+  "riesgo-biblioteca": alAbrir(biblioteca.cargarPlantilla, montarBiblioteca),
+  "riesgo-nuevo": alAbrir(biblioteca.cargarPlantilla, montarRiesgos),
   hallazgo: montarHallazgo,
   marcas: montarMarcas,
   planes: montarPlanes,

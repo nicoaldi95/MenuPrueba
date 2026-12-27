@@ -12,7 +12,6 @@
 import flujo from "./flujo.js";
 import sincronia from "./sincronia.js";
 import { crearAlmacen } from "./almacen.js";
-import DATOS from "./biblioteca-datos.js";
 
 /* global document, Excel */
 
@@ -20,11 +19,11 @@ export const HOJA_BIBLIOTECA = "Biblioteca de Riesgos";
 export const OTRO = "Otro";
 export const LARGOS = { riesgo: 200, categoria: 80, ciclo: 80, descripcion: 1000, negocio: 1000, implicaciones: 1500 };
 export const MAX_PROPIOS = 500; // la hoja original tenía espacio hasta la fila 700 (612 de la plantilla + 88)
-export const INDUSTRIAS = [...new Set(DATOS.map((d) => d[6]))];
+export const INDUSTRIAS = []; // se llena al cargar la plantilla (cargarPlantilla)
 
 export const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/biblioteca/v1", claveLocal: "auditx.biblioteca.v1", raiz: "biblioteca" });
 
-const BASE = DATOS.map((d, i) => ({ id: "B" + (i + 1), riesgo: d[0], categoria: d[1], descripcion: d[2], ciclo: d[3], negocio: d[4], implicaciones: d[5], industria: d[6], propio: false }));
+const BASE = []; // los 612 riesgos de la plantilla
 
 let datos = { propios: [], industria: "", enHoja: [] };
 let cola = Promise.resolve();
@@ -36,9 +35,34 @@ const persistir = () => {
 };
 const avisar = () => document.dispatchEvent(new CustomEvent("auditx:biblioteca-cambio"));
 
+/* La plantilla pesa mucho, así que no se carga al abrir el complemento sino la primera vez que se usa.
+ * Hay que esperarla antes de consultar, agregar, editar o escribir la biblioteca. */
+let cargando = null;
+export const plantillaLista = () => BASE.length > 0;
+export function cargarPlantilla() {
+  if (!cargando) {
+    cargando = import(/* webpackChunkName: "biblioteca-riesgos" */ "./biblioteca-datos.js")
+      .then(({ default: filas }) => {
+        BASE.push(...filas.map((d, i) => ({ id: "B" + (i + 1), riesgo: d[0], categoria: d[1], descripcion: d[2], ciclo: d[3], negocio: d[4], implicaciones: d[5], industria: d[6], propio: false })));
+        INDUSTRIAS.push(...new Set(filas.map((d) => d[6])));
+        revisarIndustria();
+      })
+      .catch((e) => {
+        cargando = null; // se puede volver a intentar
+        throw e;
+      });
+  }
+  return cargando;
+}
+/* Una industria guardada que ya no está en la plantilla se deja «sin definir». Solo se sabe con la plantilla cargada. */
+const revisarIndustria = () => {
+  if (plantillaLista() && datos.industria && !INDUSTRIAS.includes(datos.industria)) datos.industria = "";
+};
+
 export async function iniciar() {
   const g = await Almacen.cargar();
-  datos = { propios: g && Array.isArray(g.propios) ? g.propios : [], industria: g && INDUSTRIAS.includes(g.industria) ? g.industria : "", enHoja: g && Array.isArray(g.enHoja) ? g.enHoja : [] };
+  datos = { propios: g && Array.isArray(g.propios) ? g.propios : [], industria: g && typeof g.industria === "string" ? g.industria : "", enHoja: g && Array.isArray(g.enHoja) ? g.enHoja : [] };
+  revisarIndustria();
 }
 
 const activo = (por) => {
@@ -64,6 +88,7 @@ export function obtener(id) {
 /* Industria del encargo (en el original salía de «Configurar Empresa»): deja fija la industria al agregar riesgos. */
 export const industriaDelEncargo = () => datos.industria;
 export async function fijarIndustria(ind, { por } = {}) {
+  await cargarPlantilla();
   if (ind && !INDUSTRIAS.includes(ind)) return { ok: false, error: "Esa industria no está en la biblioteca." };
   if (!activo(por)) return { ok: false, error: "Su usuario no está activo." };
   if (!flujo.puedeAdministrar(por) && !flujo.puedeAsignar(por)) return { ok: false, error: "Solo supervisión o quien aprueba puede cambiar la industria del encargo." };
@@ -113,6 +138,7 @@ function validar(c) {
 
 /* categoria / ciclo: si vienen como «Otro», se usan categoriaNueva / cicloNuevo (el original avisaba pero igual guardaba vacío). */
 export async function agregar(campos, { por } = {}) {
+  await cargarPlantilla();
   if (!activo(por)) return { ok: false, error: "Su usuario no está activo; no puede agregar riesgos." };
   const c = { ...campos };
   if (c.categoria === OTRO) c.categoria = String(c.categoriaNueva || "").trim() || "";
@@ -146,6 +172,7 @@ export async function quitar(id, { por } = {}) {
 export const revisar = (campos) => validar(campos);
 /* Cambia un riesgo propio (lo usa la hoja). Los de la plantilla no se tocan. */
 export async function editar(id, campos, { por } = {}) {
+  await cargarPlantilla();
   const x = datos.propios.find((p) => p.id === id);
   if (!x) return { ok: false, error: "Solo se cambian los riesgos agregados por el equipo." };
   if (!puedeQuitar({ ...x, propio: true }, por)) return { ok: false, error: "Solo quien agregó el riesgo o quien aprueba puede cambiarlo." };
@@ -165,6 +192,7 @@ export function listaDeHoja() {
 
 /* Recuerda qué riesgos muestra la hoja (p. ej. una lista filtrada que ya existía), para reescribirla igual. */
 export async function fijarEnHoja(filas) {
+  await cargarPlantilla();
   const clave = (x) => JSON.stringify([x.riesgo, x.categoria, x.descripcion, x.ciclo, x.negocio, x.implicaciones, x.industria].map((v) => String(v || "").trim()));
   const porClave = new Map(todos().map((x) => [clave(x), x.id]));
   datos.enHoja = filas.map((f) => porClave.get(clave(f))).filter(Boolean);
@@ -180,6 +208,12 @@ export const filasDeHoja = (lista) => lista.map((x) => [x.riesgo, x.categoria, x
 /* Escribe la lista (la que se esté viendo) en la hoja «Biblioteca de Riesgos» con el mismo orden de columnas del original. */
 export async function llevarAHoja(lista, opciones = {}) {
   if (sinExcel()) return { ok: false, motivo: "fuera-de-excel" };
+  try {
+    await cargarPlantilla();
+  } catch (e) {
+    console.error("AuditX: no se pudo cargar la biblioteca de riesgos", e);
+    return { ok: false, motivo: "error", error: "No se pudo cargar la biblioteca de riesgos. Revise la conexión e inténtelo de nuevo." };
+  }
   return sincronia.escribirProtegido("BIBLIOTECA", () => escribirHoja(lista || listaDeHoja(), opciones), opciones);
 }
 
@@ -232,4 +266,4 @@ export function _reiniciar() {
   datos = { propios: [], industria: "" };
 }
 
-export default { fijarEnHoja, revisar, editar, listaDeHoja, INDUSTRIAS, OTRO, iniciar, todos, total, totalPropios, obtener, industriaDelEncargo, fijarIndustria, categorias, ciclos, buscar, agregar, quitar, puedeQuitar, llevarAHoja, filasDeHoja };
+export default { cargarPlantilla, plantillaLista, fijarEnHoja, revisar, editar, listaDeHoja, INDUSTRIAS, OTRO, iniciar, todos, total, totalPropios, obtener, industriaDelEncargo, fijarIndustria, categorias, ciclos, buscar, agregar, quitar, puedeQuitar, llevarAHoja, filasDeHoja };

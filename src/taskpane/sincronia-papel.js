@@ -288,6 +288,17 @@ const bibliotecaDef = deRegistros({
   },
   escribir: (op) => biblioteca.llevarAHoja(null, op),
 });
+// la plantilla de 612 riesgos solo se carga si el libro tiene la hoja de la biblioteca
+bibliotecaDef.cargar = async () => {
+  if (biblioteca.plantillaLista() || typeof Excel === "undefined" || !Excel.run) return;
+  let existe = false;
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(HOJA_BIBLIOTECA);
+    await ctx.sync();
+    existe = !h.isNullObject;
+  });
+  if (existe) await biblioteca.cargarPlantilla();
+};
 // al enlazar o traer, se conserva la lista que la hoja ya mostraba
 bibliotecaDef.adoptar = (hoja) => biblioteca.fijarEnHoja(hoja.filas);
 const traerBiblioteca = bibliotecaDef.aplicarHoja;
