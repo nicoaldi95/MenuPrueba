@@ -73,6 +73,11 @@ export function revisarTablas(def, tablas) {
       const sin = filas.filter((f) => valores.includes(f[campo]) && !String(f[en] || "").trim());
       if (sin.length) avisos.push(sin.length + " respuestas " + valores.map((x) => "«" + x + "»").join(" o ") + " no tienen comentario que las justifique (" + (sin.length === 1 ? "requerimiento " : "requerimientos ") + sin.slice(0, 6).map((f) => f.n).join(", ") + (sin.length > 6 ? "…" : "") + ").");
     }
+    // la hoja original ya trae el texto: no cuenta como avance, pero no puede quedar en blanco (BA-05)
+    (t.noVacio || []).forEach((k) => {
+      const sin = filas.filter((f) => !String(f[k] || "").trim());
+      if (sin.length) falta("Escriba el texto de «" + t.titulo + "».", sin[0].n);
+    });
     if (t.minimo) {
       total += t.minimo;
       hechas += Math.min(t.minimo, llenas.filter((f) => f[t.principal]).length);
@@ -92,6 +97,14 @@ export function revisarTablas(def, tablas) {
       });
     }
   });
+  // tablas alternativas (BA-05: según el tipo de sociedad se usa una u otra): basta con que una tenga información
+  if (def.alMenosUno) {
+    const grupo = def.alMenosUno.map((id) => def.tablas.find((t) => t.id === id));
+    const hay = grupo.some((t) => (tablas[t.id] || []).some((f) => f[t.principal] && conDatos(def, t, f)));
+    total += 1;
+    if (hay) hechas += 1;
+    else bloqueos.push({ grupo: grupo[0].titulo, texto: "Registre al menos un renglón en «" + grupo.map((t) => t.titulo).join("» o en «") + "».", destino: { tabla: grupo[0].id, n: 1 } });
+  }
   return { bloqueos, avisos, total, hechas, renglones };
 }
 

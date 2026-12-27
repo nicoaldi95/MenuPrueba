@@ -64,4 +64,5 @@ export const FORMULARIOS = {
   "BA-02-6 Checklist Entorno Trib": deLista("BA-02-6", "A1:G84"),
   "BA-03-1 Discusión Inicial": deLista("BA-03-1", "A1:G154"),
   "BA-03-2 Discusión Final": deLista("BA-03-2", "A1:G89"),
+  "BA-05 Resumen de Actas": deLista("BA-05", "A1:G95"),
 };

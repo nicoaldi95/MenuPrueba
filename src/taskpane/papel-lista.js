@@ -636,6 +636,7 @@ export const DIFERIDOS = {
   "BA-02-6": { hoja: "BA-02-6 Checklist Entorno Trib", contenido: () => import(/* webpackChunkName: "papel-ba-02-6" */ "./papel-ba026-def.js") },
   "BA-03-1": { hoja: "BA-03-1 Discusión Inicial", contenido: () => import(/* webpackChunkName: "papel-ba-03-1" */ "./papel-ba031-def.js") },
   "BA-03-2": { hoja: "BA-03-2 Discusión Final", contenido: () => import(/* webpackChunkName: "papel-ba-03-2" */ "./papel-ba032-def.js") },
+  "BA-05": { hoja: "BA-05 Resumen de Actas", contenido: () => import(/* webpackChunkName: "papel-ba-05" */ "./papel-ba05-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
