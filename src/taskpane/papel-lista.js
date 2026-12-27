@@ -69,6 +69,7 @@ export function evaluar(def, d) {
     avisos.push(...r.avisos);
   }
   if (def.finalObligatorio && !d.final.trim()) bloqueos.push({ grupo: def.etiquetaFinal, texto: "Escriba la " + def.etiquetaFinal.toLowerCase() + ".", destino: { campo: "final" } });
+  if (def.finalInicial && d.final.trim() === def.finalInicial) avisos.push("La " + def.etiquetaFinal.toLowerCase() + " sigue como venía en el formato: ajústela antes de firmar.");
   if (def.compuestos) {
     // qué cuadros del diagrama siguen vacíos y en qué papel se llenan
     const vacios = porRotulo(def, d.compuesto).filter((g) => !g.texto);
@@ -142,7 +143,7 @@ function crearPapel(def) {
     plan: def.plan ? planInicial(def) : null,
     refOrganigrama: "",
     planTocado: false,
-    final: "",
+    final: def.finalInicial || "", // BA-06: la hoja original ya trae escrita la conclusión
     clasificacion: "",
     decl: (def.declaraciones || []).map(() => false),
     firma: null, // { por, fecha, hash, invalida? }
@@ -186,7 +187,7 @@ function crearPapel(def) {
     const ev = evaluar(def, datos);
     if (!ev.bloqueos.length) return "completo";
     const r = resumen(def, datos);
-    return r.hechas || (def.tablas && tocadas(def, datos.tablas)) || datos.final.trim() || datos.riesgos.length || datos.clasificacion || datos.decl.some(Boolean) ? "borrador" : "sin-iniciar";
+    return r.hechas || (def.tablas && tocadas(def, datos.tablas)) || datos.final.trim() !== (def.finalInicial || "") || datos.riesgos.length || datos.clasificacion || datos.decl.some(Boolean) ? "borrador" : "sin-iniciar";
   }
   const nota = (accion, por) => {
     datos.historial.push({ accion, por: quien(por), fecha: new Date().toISOString() });
@@ -637,6 +638,7 @@ export const DIFERIDOS = {
   "BA-03-1": { hoja: "BA-03-1 Discusión Inicial", contenido: () => import(/* webpackChunkName: "papel-ba-03-1" */ "./papel-ba031-def.js") },
   "BA-03-2": { hoja: "BA-03-2 Discusión Final", contenido: () => import(/* webpackChunkName: "papel-ba-03-2" */ "./papel-ba032-def.js") },
   "BA-05": { hoja: "BA-05 Resumen de Actas", contenido: () => import(/* webpackChunkName: "papel-ba-05" */ "./papel-ba05-def.js") },
+  "BA-06": { hoja: "BA-06 Resumen de contratos", contenido: () => import(/* webpackChunkName: "papel-ba-06" */ "./papel-ba06-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
