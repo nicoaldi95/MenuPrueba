@@ -849,7 +849,7 @@ function plantillaFormulario(h, def) {
   h.getRange("G5:G7").format.horizontalAlignment = "Center";
   h.getRange("G6").format.font.color = "#FF0000";
   h.getRange("G6").format.font.size = 14;
-  const cuerpo = h.getRange("A9:" + (ancha > "I" ? "H" : ancha) + ultima);
+  const cuerpo = h.getRange("A9:" + (def.compuestos ? "N" : ancha > "I" ? "H" : ancha) + ultima); // el diagrama ocupa hasta la N
   cuerpo.format.verticalAlignment = "Center";
   // bandas, textos y encabezados de cada tabla, con los colores del original
   dz.celdas.forEach(([rango, valor, e]) => {
@@ -865,6 +865,17 @@ function plantillaFormulario(h, def) {
     if (e.w) g.format.wrapText = true;
   });
   (dz.uniones || []).forEach((r) => unir(h, r));
+  // cuadros que se llenan con lo de otros papeles (BA-02-5)
+  (def.compuestos || []).forEach((x) => {
+    unir(h, x.a + ":" + x.hasta);
+    const g = h.getRange(x.a + ":" + x.hasta);
+    h.getRange(x.a).numberFormat = [["@"]];
+    g.format.font.name = "Arial";
+    g.format.font.size = 11;
+    g.format.wrapText = true;
+    g.format.verticalAlignment = "Center";
+    g.format.horizontalAlignment = "Center";
+  });
   // casillas donde se escribe
   cadaCampo(def, (t, c, fila, i) => {
     const { celda, rango } = casillaDe(t, c, fila);
@@ -925,16 +936,19 @@ function plantillaFormulario(h, def) {
       }
     })
   );
-  tablaRiesgos(h, dz.riesgos);
-  const cab = h.getRange("A" + dz.riesgos.cab + ":G" + dz.riesgos.cab);
-  cab.format.fill.color = "#DCEAF7";
-  cab.format.font.color = COLOR;
-  cab.format.font.size = 12;
-  cab.format.horizontalAlignment = "Center";
-  cab.format.verticalAlignment = "Center";
+  if (dz.riesgos) {
+    tablaRiesgos(h, dz.riesgos);
+    const cab = h.getRange("A" + dz.riesgos.cab + ":G" + dz.riesgos.cab);
+    cab.format.fill.color = "#DCEAF7";
+    cab.format.font.color = COLOR;
+    cab.format.font.size = 12;
+    cab.format.horizontalAlignment = "Center";
+    cab.format.verticalAlignment = "Center";
+  }
   unir(h, dz.final);
   h.getRange(dz.final).format.wrapText = true;
-  h.getRange(dz.final).format.verticalAlignment = "Top";
+  h.getRange(dz.final).format.verticalAlignment = def.compuestos ? "Center" : "Top";
+  if (def.compuestos) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
   dz.cuadros.forEach((rango) => bordes(h, rango));
   // Panel de la derecha
   const panel = (rango, valor, extra = {}) => {
@@ -950,6 +964,7 @@ function plantillaFormulario(h, def) {
   panel(zona.descripcion[1], def.descripcion);
   panel(rotuloInstr, "INSTRUCCIONES DE USO", { negrita: true, tam: 14 });
   textos.forEach((r, i) => panel(r, def.instrucciones[i]));
+  if (!def.preguntas.length) return; // BA-02-5 no trae lista de preguntas
   const celdaPregunta = zona.preguntas.split(":")[0];
   panel(zona.preguntas, "PREGUNTAS", { negrita: true, horizontalAlignment: "Center", verticalAlignment: "Center" });
   const nq = def.preguntas.length + 1;
@@ -1007,7 +1022,7 @@ async function dibujarOrganigrama(ctx, h, o) {
 
 function llenarFormulario(h, datos, def) {
   cadaCampo(def, (t, c, fila, i) => {
-    const v = datos.tablas[t.id][i][c.k];
+    const v = datos.tablas[t.id][i][c.k] || (c.marcador ? c.marcador[i] : datos.tablas[t.id][i][c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
     h.getRange(casillaDe(t, c, fila).celda).values = [[c.tipo === "porcentaje" && v !== "" ? v / 100 : v]];
   });
   const base = (fila) => def.diseno.altos[fila] || def.diseno.altoBase || 27;
@@ -1015,8 +1030,35 @@ function llenarFormulario(h, datos, def) {
   const altos = {};
   def.tablas.forEach((t) => t.filas.forEach((fila, i) => (altos[fila] = Math.max(altos[fila] || 0, altoDeRenglon(def, t, datos.tablas[t.id][i], base(fila))))));
   Object.entries(altos).forEach(([fila, alto]) => (h.getRange("A" + fila).format.rowHeight = alto));
-  llenarRiesgos(h, datos.riesgos, def.diseno.riesgos);
+  if (def.diseno.riesgos) llenarRiesgos(h, datos.riesgos, def.diseno.riesgos);
   h.getRange(def.diseno.final.split(":")[0]).values = [[datos.final]];
+  if (def.compuestos) llenarCuadros(h, datos, def);
+}
+
+/* Cuadros del diagrama (BA-02-5): se escribe lo que hay en los otros papeles y cada fila crece para que se lea completo. */
+function llenarCuadros(h, datos, def) {
+  const ancho = Object.fromEntries(def.diseno.columnas);
+  const letras = def.diseno.columnas.map(([c]) => c);
+  const altos = {};
+  const base = (f) => def.diseno.altos[f] || def.diseno.altoBase;
+  const crecer = (celda, hasta, texto) => {
+    const [, c1, f1] = celda.match(/^([A-Z]+)(\d+)$/);
+    const [, c2, f2] = hasta.match(/^([A-Z]+)(\d+)$/);
+    const w = letras.slice(letras.indexOf(c1), letras.indexOf(c2) + 1).reduce((s, c) => s + ancho[c], 0);
+    const porLinea = Math.max(8, Math.floor((w - 8) / 5.8)); // Arial 11
+    const lineas = String(texto || "").split("\n").reduce((s, p) => s + Math.max(1, Math.ceil(p.length / porLinea)), 0);
+    let tengo = 0;
+    for (let f = +f1; f <= +f2; f++) tengo += altos[f] || base(f);
+    const falta = lineas * 14.5 + 6 - tengo;
+    for (let f = +f1; f <= +f2; f++) altos[f] = Math.min(300, (altos[f] || base(f)) + Math.max(0, falta) / (f2 - f1 + 1));
+  };
+  def.compuestos.forEach((x) => {
+    const v = (datos.compuesto || {})[x.a] || "";
+    h.getRange(x.a).values = [[v]];
+    crecer(x.a, x.hasta, v);
+  });
+  crecer(...def.diseno.final.split(":"), datos.final);
+  Object.entries(altos).forEach(([f, alto]) => (h.getRange("A" + f).format.rowHeight = alto));
 }
 
 const PLANTILLAS = {

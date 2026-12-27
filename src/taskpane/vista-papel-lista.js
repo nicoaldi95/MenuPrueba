@@ -10,6 +10,7 @@ import { montarFicha } from "./flujo-ficha.js";
 import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, escalaDe, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 import { SINO, conDatos, CIFRAS, verNumero, tituloRenglon, pistaDe } from "./papel-tablas.js";
+import { porRotulo, fuentesDe } from "./papel-compuesto.js";
 
 /* global document */
 
@@ -66,6 +67,7 @@ export const montarLista = (id) => (c) => {
     barra.append(relleno);
     const linea = el("p", "fm-ayuda");
     if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · " + escalaDe(def).map((x) => x.replace("Cumplimiento ", "") + " " + r.por[x]).join(" · ");
+    else if (def.compuestos) linea.textContent = r.por.llenos + " de " + r.por.cuadros + " cuadros con información · " + def.etiquetaFinal.toLowerCase() + (r.hechas ? " escrita" : " pendiente");
     else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas · " + r.por.riesgos + " riesgo(s)";
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
@@ -98,8 +100,10 @@ export const montarLista = (id) => (c) => {
 
   /* ---------- AA-04: lectura, modelos, preguntas ---------- */
   const guiaBloque = () => {
-    const s = sec("Objetivo y alcance", "guia");
-    s.append(detalle("Objetivo", def.objetivo), detalle("Alcance", def.alcance));
+    const s = sec(def.alcance ? "Objetivo y alcance" : "Objetivo", "guia");
+    s.append(detalle("Objetivo", def.objetivo));
+    if (def.alcance) s.append(detalle("Alcance", def.alcance));
+    if (def.nota) s.append(el("p", "fm-ayuda", def.nota));
     if (def.contenido) s.append(detalle("Contenido", def.contenido.join("\n\n")));
     s.append(detalle("Descripción del papel", def.descripcion), detalle("Instrucciones de uso", def.instrucciones.join("\n\n")));
     const l = el("div", "pl-enlaces");
@@ -112,6 +116,7 @@ export const montarLista = (id) => (c) => {
       l.append(a);
     });
     s.append(l);
+    if (!def.preguntas.length) return s;
     const q = campo({ id: "pl-pregunta", etiqueta: "Preguntas frecuentes", tipo: "select", opciones: ["Elija una pregunta…", ...def.preguntas.map((p) => p.q)], valor: f.pregunta || "Elija una pregunta…" });
     const resp = el("p", "fm-ayuda");
     resp.dataset.zona = "respuesta-pregunta";
@@ -423,6 +428,36 @@ export const montarLista = (id) => (c) => {
     return s;
   };
 
+  /* ---------- BA-02-5: diagrama que se llena con lo de otros papeles ---------- */
+  const cuadrosBloques = () => {
+    const grupos = porRotulo(def, papel.obtener().compuesto);
+    const secciones = [...new Set(grupos.map((g) => g.seccion))].map((nombre, i) => {
+      const s = sec(nombre, "cuadros-" + (i + 1));
+      grupos
+        .filter((g) => g.seccion === nombre)
+        .forEach((g) => {
+          const caja = el("div", "pl-req pl-cuadro");
+          caja.dataset.rotulo = g.rotulo;
+          caja.append(el("p", "pl-req-t", g.rotulo));
+          const t = el("p", g.texto ? "pl-cuadro-t" : "fm-ayuda", g.texto || "Pendiente: se completa en " + g.fuente + ".");
+          caja.append(t, el("p", "fm-ayuda", "Viene de " + g.fuente));
+          s.append(caja);
+        });
+      return s;
+    });
+    const origen = sec("Papeles de origen", "origen");
+    origen.append(el("p", "fm-ayuda", "Los cuadros no se escriben aquí: para cambiar uno, corrija su papel de origen y el diagrama se actualiza solo."));
+    const fila = el("div", "fm-acciones");
+    fuentesDe(def).forEach((x) => {
+      const b = boton("Abrir " + x, "abrir-origen", true);
+      b.dataset.papel = x;
+      b.addEventListener("click", () => window.AuditX && window.AuditX.panel && window.AuditX.panel.irA(x));
+      fila.append(b);
+    });
+    origen.append(fila);
+    return [origen, ...secciones];
+  };
+
   /* ---------- observaciones finales ---------- */
   const finalBloque = () => {
     const s = sec(def.etiquetaFinal || "Observaciones finales", "final");
@@ -440,7 +475,7 @@ export const montarLista = (id) => (c) => {
   /* ---------- hoja de Excel ---------- */
   const hojaBloque = () => {
     const s = sec("Hoja de Excel «" + def.hoja + "»", "hoja");
-    s.append(el("p", "fm-ayuda", "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay aquí. Desde ahí se actualiza sola con cada cambio. Si alguien escribe en la hoja, aparece arriba el aviso para traerlo; nada se sobrescribe sin que usted lo decida."));
+    s.append(el("p", "fm-ayuda", def.compuestos ? "Crea la hoja con el diagrama del papel original (si no existe) y lo llena. Lo que se escriba en la hoja en " + def.etiquetaFinal.toLowerCase() + " se puede traer aquí; los cuadros del diagrama se reescriben con lo de sus papeles de origen." : "Crea la hoja con la plantilla del papel original (si no existe) y escribe en ella lo que hay aquí. Desde ahí se actualiza sola con cada cambio. Si alguien escribe en la hoja, aparece arriba el aviso para traerlo; nada se sobrescribe sin que usted lo decida."));
     const aviso = el("div");
     const ll = boton("Llevar a la hoja", "llevar-hoja");
     ll.addEventListener("click", async () => {
@@ -469,9 +504,10 @@ export const montarLista = (id) => (c) => {
     if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
     if (def.requerimientos) abajo.append(guiaBloque(), requerimientosBloque());
     if (def.tablas) abajo.append(guiaBloque(), ...tablasBloques());
+    if (def.compuestos) abajo.append(...cuadrosBloques());
     if (def.clasificacion) abajo.append(conclusionBloque());
     if (def.maxDocs) abajo.append(documentosBloque());
-    abajo.append(riesgosBloque());
+    if (!def.compuestos) abajo.append(riesgosBloque()); // el diagrama no lleva tabla de riesgos
     if (def.observaciones) abajo.append(finalBloque());
     abajo.append(hojaBloque());
   };

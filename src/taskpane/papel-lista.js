@@ -17,6 +17,7 @@ import { DEFS } from "./papeles-lista-defs.js";
 import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
 import { ANIOS, temasDelPlan, filaPlan, planInicial, resumenPlan } from "./plan-capacitacion.js";
 import { SINO, tablasVacias, tocadas, revisarTablas, CIFRAS, aNumero } from "./papel-tablas.js";
+import { componer, fuentesDe, porRotulo } from "./papel-compuesto.js";
 
 /* global document, window */
 
@@ -63,6 +64,15 @@ export function evaluar(def, d) {
     if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
   }
   if (def.tablas) bloqueos.push(...revisarTablas(def, d.tablas).bloqueos);
+  if (def.finalObligatorio && !d.final.trim()) bloqueos.push({ grupo: def.etiquetaFinal, texto: "Escriba la " + def.etiquetaFinal.toLowerCase() + ".", destino: { campo: "final" } });
+  if (def.compuestos) {
+    // qué cuadros del diagrama siguen vacíos y en qué papel se llenan
+    const vacios = porRotulo(def, d.compuesto).filter((g) => !g.texto);
+    fuentesDe(def).forEach((id) => {
+      const de = vacios.filter((g) => g.fuente === id);
+      if (de.length) avisos.push("Cuadros sin información que se completan en " + id + ": " + de.map((g) => g.rotulo.toLowerCase()).join("; ") + ".");
+    });
+  }
   if (def.maxDocs) {
     if (!d.docs.length && !d.riesgos.length && !d.sinOtros) bloqueos.push({ grupo: "Documentos", texto: "Registre al menos un documento o un riesgo, o marque que no hay otros requerimientos.", destino: {} });
     d.docs.forEach((x, i) => {
@@ -103,6 +113,10 @@ export function resumen(def, d) {
     d.filas.forEach((f) => (por[f.respuesta || "pendiente"]++));
     return { total: d.filas.length, hechas: d.filas.length - por.pendiente, por };
   }
+  if (def.compuestos) {
+    const g = porRotulo(def, d.compuesto);
+    return { total: 1, hechas: d.final.trim() ? 1 : 0, por: { cuadros: g.length, llenos: g.filter((x) => x.texto).length, riesgos: 0 } };
+  }
   if (def.tablas) {
     const r = revisarTablas(def, d.tablas);
     return { total: r.total, hechas: r.hechas, por: { renglones: r.renglones, riesgos: d.riesgos.length } };
@@ -118,6 +132,7 @@ function crearPapel(def) {
     filas: (def.requerimientos || []).map((r) => ({ n: r.n, respuesta: "", riesgo: def.riesgoPorDefecto || "MEDIO", refPT: "", comentario: "", hechoPor: "", fecha: "" })),
     docs: [],
     ...(def.tablas ? { tablas: tablasVacias(def) } : {}),
+    ...(def.compuestos ? { compuesto: {} } : {}),
     sinOtros: false,
     riesgos: [],
     plan: def.plan ? planInicial(def) : null,
@@ -147,7 +162,7 @@ function crearPapel(def) {
   };
 
   /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
-  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}), ...(def.tablas ? { tablas: datos.tablas } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}), ...(def.tablas ? { tablas: datos.tablas } : {}), ...(def.compuestos ? { compuesto: datos.compuesto } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
   async function hash(t) {
     const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
     if (c && typeof TextEncoder !== "undefined") {
@@ -478,8 +493,33 @@ function crearPapel(def) {
   }
 
   /* ---------------------------------------------------------------- hoja de Excel */
+  /* ---------------------------------------------------------------- cuadros que vienen de otros papeles (BA-02-5) */
+  let componiendo = Promise.resolve();
+  async function armar() {
+    const fuentes = {};
+    for (const id of fuentesDe(def)) {
+      const p = await cargarPapel(id);
+      fuentes[id] = { def: p.def, tablas: p.obtener().tablas };
+    }
+    const nuevo = componer(def, fuentes);
+    if (def.compuestos.every((x) => (datos.compuesto[x.a] || "") === nuevo[x.a])) return;
+    const habia = Object.keys(datos.compuesto).length > 0;
+    datos.compuesto = nuevo;
+    await persistir();
+    // si el diagrama ya se había enviado a revisión o firmado y cambió lo de origen, vuelve a elaboración
+    const u = flujo.usuarioActual();
+    const enviado = [ESTADO.REVISION, ESTADO.REVISADO, ESTADO.FIRMADO].includes(flujo.ficha(def.id).estado);
+    if (habia && u && (enviado || datos.firma)) await cambio(u.id, "Cambió la información de los papeles de origen.");
+    else {
+      await verificar();
+      avisar();
+    }
+  }
+  const recomponer = () => (componiendo = componiendo.then(armar).catch((e) => console.warn("AuditX: no se pudieron armar los cuadros de " + def.id, e)));
+
   // pasa por el motor de sincronización para no pisar lo que se haya escrito a mano en la hoja
-  const llevarAHoja = (opciones) => sincronia.escribirProtegido(def.id, () => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones }), opciones);
+  const escribirPapel = (opciones) => sincronia.escribirProtegido(def.id, () => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones }), opciones);
+  const llevarAHoja = def.compuestos ? async (opciones) => (await recomponer(), escribirPapel(opciones)) : escribirPapel;
   function responsables() {
     const f = flujo.ficha(def.id);
     const nom = (id) => {
@@ -529,6 +569,7 @@ function crearPapel(def) {
       if (Array.isArray(g.decl) && g.decl.length === datos.decl.length) datos.decl = g.decl.map(Boolean);
       datos.firma = g.firma || null;
       datos.actualizado = g.actualizado || "";
+      if (def.compuestos && g.compuesto && typeof g.compuesto === "object") datos.compuesto = { ...g.compuesto };
     }
     await verificar();
     cargado = true;
@@ -539,11 +580,17 @@ function crearPapel(def) {
       return n ? "El papel tiene " + n + (n === 1 ? " pendiente." : " pendientes.") + " Ábralo y complételos antes de firmar." : null;
     });
     avisar();
+    if (def.compuestos) {
+      const origen = fuentesDe(def);
+      document.addEventListener("auditx:papel-lista-cambio", (e) => origen.includes((e.detail || {}).id) && recomponer());
+      await recomponer();
+    }
   }
 
   return {
     def,
     cargar,
+    recomponer: def.compuestos ? recomponer : undefined,
     obtener: () => copia(datos),
     evaluar: () => evaluar(def, datos),
     resumen: () => resumen(def, datos),
@@ -581,6 +628,7 @@ export const DIFERIDOS = {
   "BA-02-2": { hoja: "BA-02-2 Análisis Modelo Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-2" */ "./papel-ba022-def.js") },
   "BA-02-3": { hoja: "BA-02-3 Industria y Ambiente", contenido: () => import(/* webpackChunkName: "papel-ba-02-3" */ "./papel-ba023-def.js") },
   "BA-02-4": { hoja: "BA-02-4 Políticas Contables", contenido: () => import(/* webpackChunkName: "papel-ba-02-4" */ "./papel-ba024-def.js") },
+  "BA-02-5": { hoja: "BA-02-5 Modelo de Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-5" */ "./papel-ba025-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

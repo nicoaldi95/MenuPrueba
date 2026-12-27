@@ -250,13 +250,13 @@ function leerFormulario(def, v, avisos) {
           const r = coincide(bruto, NIVELES);
           if (bruto && !r) avisos.push(donde() + ": el nivel de riesgo «" + bruto + "» no está en la lista.");
           fila[c.k] = r || def.riesgoPorDefecto || "MEDIO";
-        } else fila[c.k] = bruto;
+        } else fila[c.k] = c.marcador && bruto === c.marcador[i] ? "" : bruto;
       });
       return fila;
     });
   });
   const dz = def.diseno;
-  return { tablas, riesgos: leerRiesgos(v, dz.riesgos, avisos), final: t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") };
+  return { tablas, riesgos: dz.riesgos ? leerRiesgos(v, dz.riesgos, avisos) : [], final: t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") };
 }
 
 export function leerPapelLista(def, v) {
