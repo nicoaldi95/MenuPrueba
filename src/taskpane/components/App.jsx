@@ -26,7 +26,7 @@ export default function App() {
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input id="search" className="tp-search-input" type="search"
-            placeholder="Buscar en los tres paquetes" aria-label="Buscar botón u opción" autoComplete="off" />
+            placeholder="Buscar en todos los paquetes" aria-label="Buscar botón u opción" autoComplete="off" />
         </div>
       </header>
 

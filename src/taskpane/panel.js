@@ -1,9 +1,9 @@
 /*
- * AuditX — Panel de paquetes (Monitoreo y Control, Accesos, Pre-Planificación)
+ * AuditX — Panel de paquetes (Monitoreo y Control, Accesos, Pre-Planificación, Planificación)
  *
  * Dibuja el menú completo a partir de botones.config.js:
  *   · pestañas de paquete, menús desplegables y botones
- *   · búsqueda en los tres paquetes a la vez
+ *   · búsqueda en todos los paquetes a la vez
  *   · qué pasa al pulsar cada botón, según su "accion" (flujo / hoja / enlace / pendiente)
  *
  * Se invoca una sola vez desde Office.onReady (taskpane.js).
@@ -155,13 +155,14 @@ function dibujarBoton(entrada, nivel) {
 }
 
 let contadorMenus = 0;
-function dibujarMenu(entrada, nivel) {
+function dibujarMenu(entrada, nivel, plegado) {
   const frag = document.createDocumentFragment();
   const idPanel = "tp-menu-" + ++contadorMenus;
   const claseToggle = nivel === 0 ? "tp-row tp-row-toggle" : "tp-item tp-item-sub-toggle";
   const t = el("button", claseToggle);
   t.type = "button";
-  t.setAttribute("aria-expanded", nivel === 0 ? "true" : "false");
+  const abiertoAlInicio = nivel === 0 && !plegado;
+  t.setAttribute("aria-expanded", String(abiertoAlInicio));
   t.setAttribute("aria-controls", idPanel);
   t.dataset.menu = entrada.id;
 
@@ -186,8 +187,11 @@ function dibujarMenu(entrada, nivel) {
 
   const cuerpo = el("div", nivel === 0 ? "tp-group" : "tp-subgroup");
   cuerpo.id = idPanel;
-  cuerpo.hidden = nivel !== 0;
-  entrada.hijos.filter(visible).forEach((h) => cuerpo.appendChild(h.tipo === "menu" ? dibujarMenu(h, nivel + 1) : dibujarBoton(h, nivel + 1)));
+  cuerpo.hidden = !abiertoAlInicio;
+  entrada.hijos.filter(visible).forEach((h) => {
+    if (h.grupo) cuerpo.appendChild(el("p", "tp-grupo", h.grupo));
+    cuerpo.appendChild(h.tipo === "menu" ? dibujarMenu(h, nivel + 1) : dibujarBoton(h, nivel + 1));
+  });
 
   t.addEventListener("click", () => {
     const abierto = t.getAttribute("aria-expanded") === "true";
@@ -204,7 +208,7 @@ function dibujarPaquete() {
   const lista = raiz.querySelector("#list");
   lista.innerHTML = "";
   contadorMenus = 0;
-  p.entradas.filter(visible).forEach((e) => lista.appendChild(e.tipo === "menu" ? dibujarMenu(e, 0) : dibujarBoton(e, 0)));
+  p.entradas.filter(visible).forEach((e) => lista.appendChild(e.tipo === "menu" ? dibujarMenu(e, 0, p.plegado) : dibujarBoton(e, 0)));
 
   const n = contarBotones(p.entradas);
   raiz.querySelector("#tp-pkg-nombre").textContent = p.nombre;
@@ -247,7 +251,7 @@ function cambiarPaquete(id) {
   dibujarPaquete();
 }
 
-/* ------------------------------------------------------------------ búsqueda (en los tres paquetes) */
+/* ------------------------------------------------------------------ búsqueda (en todos los paquetes) */
 
 function mostrarBusqueda(texto) {
   const q = normalizar(texto.trim());
@@ -332,7 +336,7 @@ async function navegar(id) {
 
   if (e.accion === "pendiente") {
     marcarActivo(id, rotulo(e));
-    avisar("«" + rotulo(e) + "» se desarrolla después del " + AJUSTES.fechaCorte + ". Ya está en su lugar del menú.", "info");
+    avisar("«" + rotulo(e) + "» todavía está en construcción. Ya está en su lugar del menú.", "info");
     return;
   }
 

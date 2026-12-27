@@ -1,5 +1,5 @@
 /*
- * AuditX — Tabla de configuración de botones (Monitoreo y Control, Accesos, Pre-Planificación)
+ * AuditX — Tabla de configuración de botones (Monitoreo y Control, Accesos, Pre-Planificación, Planificación)
  *
  * Esta tabla es lo único que describe el menú: el panel (panel.js) la lee y dibuja todo.
  * Agregar, renombrar o mover un botón es editar una fila; no hay que tocar el HTML.
@@ -18,6 +18,8 @@
  *   previsto  día en que se desarrolla (solo para "flujo")
  *   enFlujo   true: el papel participa en elaborar → revisar → firmar
  *   nuevo     true: opción que no existe en el Ribbon actual
+ *   grupo     título que se muestra encima de la opción (los separadores de la cinta)
+ *   prefijo   código con el que empieza la etiqueta, cuando no coincide con el id
  *   permiso   id de acción de la matriz de permisos: la opción solo se ve si el perfil del usuario la tiene
  */
 
@@ -159,6 +161,151 @@ export const PAQUETES = [
       },
     ],
   },
+  /* ------------------------------------------------------------------ */
+  {
+    id: "planificacion",
+    nombre: "Planificación",
+    corto: "Planificación",
+    plegado: true, // son muchas opciones: los grupos empiezan cerrados, como los menús de la cinta
+    entradas: [
+      { tipo: "boton", id: "guia-planificacion", etiqueta: "Guía Planificación", accion: "enlace", url: "https://www.auditool.org/inicio/auditoria-externa/planificacion/433-b-guia-metodologia-de-la-planificacion-de-auditoria-basada-en-normas-internacionales-de-auditoria" },
+      {
+        tipo: "menu", id: "planif-pt", etiqueta: "PT de Planificación",
+        hijos: [
+          { tipo: "boton", id: "BA-01", etiqueta: "BA-01 Actividades Preliminares", accion: "pendiente", grupo: "Etapa Inicial", ayuda: "Verificar el cumplimiento de las actividades que deben ejecutarse antes de abordar algún trabajo, de manera que se atiendan debidamente las principales normas profesionales" },
+          {
+            tipo: "menu", id: "planif-ba02", etiqueta: "BA-02 Entendimiento de la entidad",
+            hijos: [
+              { tipo: "boton", id: "BA-02-1", etiqueta: "BA-02-1 Alcance de la auditoría", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-2", etiqueta: "BA-02-2 Análisis del modelo de negocio", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-3", etiqueta: "BA-02-3 Industria y ambiente de la entidad", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-4", etiqueta: "BA-02-4 Políticas y prácticas contables", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-5", etiqueta: "BA-02-5 Modelo de negocio del cliente", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-6", etiqueta: "BA-02-6 Checklist sobre el entorno tributario", accion: "pendiente", ayuda: "Documente la comprensión del entorno tributario sobre el grado de cumplimiento de normatividad vigente tributaria" },
+            ],
+          },
+          {
+            tipo: "menu", id: "planif-ba03", etiqueta: "BA-03 Discusión del equipo de auditoría",
+            hijos: [
+              { tipo: "boton", id: "BA-03-1", etiqueta: "BA-03-1 Discusión inicial", accion: "pendiente", ayuda: "Al inicio de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
+              { tipo: "boton", id: "BA-03-2", etiqueta: "BA-03-2 Discusión final", accion: "pendiente", ayuda: "Al final de la auditoría se debe sostener una reunión con el equipo de auditoría que participará en el trabajo" },
+            ],
+          },
+          { tipo: "boton", id: "BA-05", etiqueta: "BA-05 Resumen de actas", accion: "pendiente", grupo: "Resúmenes", ayuda: "Documentar las actas de forma resumida y efectuar un seguimiento a las acciones tomadas por la administración para dar cumplimiento a lo ordenado por la Asamblea de Acciónistas (aplica para S.A.), Junta de Socios (aplica para Ltda.), y Junta Directiva" },
+          { tipo: "boton", id: "BA-06", etiqueta: "BA-06 Resumen de contratos", accion: "pendiente", ayuda: "Documentar un resumen de los principales contratos que tiene la compañía con clientes y proveedores, con el fin de detectar situaciones que puedan generar riesgos para la compañía y que puedan tener impacto significativo en los estados financieros" },
+          { tipo: "boton", id: "BA-07", etiqueta: "BA-07 Resumen de correspondencia", accion: "pendiente", ayuda: "Documentar un resumen de las comunicaciones con entidades de vigilancia y control, con el fin de detectar situaciones que puedan generar riesgos para la compañía y que puedan tener impacto significativo en los estados financieros" },
+          { tipo: "boton", id: "BA-09", etiqueta: "BA-09 Resumen de los Estatutos de la Organización", accion: "pendiente", ayuda: "Documentar un resumen de los estatutos de la organización, con el fin de detectar situaciones que puedan generar riesgos para la compañía y que puedan tener impacto significativo en los estados financieros" },
+          { tipo: "boton", id: "BA-10", etiqueta: "BA-10 Uso de trabajo por terceros", accion: "pendiente", grupo: "Otros Papeles", ayuda: "Documentar la evaluación sobre la objetividad, idoneidad y competencia del trabajo que tenga impacto en los estados financieros y que sea desarrollado por terceros" },
+          { tipo: "boton", id: "BA-12", etiqueta: "BA-12 Checklist Sistema de Control Interno", accion: "pendiente", ayuda: "Diligencie la lista de verificación sobre el sistema de control de la entidad y sobre cada uno de los componentes" },
+          { tipo: "boton", id: "BA-13", etiqueta: "BA-13 Asuntos identificados en auditorías de años anteriores", accion: "pendiente", ayuda: "En este documento podrá documentar aquellos asuntos a considerar del período anterior" },
+          { tipo: "boton", id: "BA-13-OR", etiqueta: "BA-13 Otros Requerimientos", accion: "pendiente", ayuda: "Este documento permite que ingrese información que no se encuentra dentro de este botón", prefijo: "BA-13" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-cuestionarios", etiqueta: "Cuestionarios",
+        hijos: [
+          { tipo: "boton", id: "BA-08-1", etiqueta: "BA-08-1 Cuestionario de auditoría para el proceso de recursos humanos", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de recursos humanos que los mitigan" },
+          { tipo: "boton", id: "BA-08-2", etiqueta: "BA-08-2 Cuestionario de auditoría para el proceso de compras", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la gerencia de ventas que los mitigan" },
+          { tipo: "boton", id: "BA-08-3", etiqueta: "BA-08-3 Cuestionario de auditoría para el proceso de inventarios y logística", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de inventarios y logística que los mitigan" },
+          { tipo: "boton", id: "BA-08-4", etiqueta: "BA-08-4 Cuestionario de auditoría para el proceso de producción", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de producción que los mitigan" },
+          { tipo: "boton", id: "BA-08-5", etiqueta: "BA-08-5 Cuestionario de auditoría para el proceso de tesorería", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la tesorería que los mitigan" },
+          { tipo: "boton", id: "BA-08-6", etiqueta: "BA-08-6 Cuestionario de auditoría para el proceso contable", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de contabilidad que los mitigan" },
+          { tipo: "boton", id: "BA-08-7", etiqueta: "BA-08-7 Cuestionario de auditoría para el proceso de ventas o comercial", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la gerencia de ventas que los mitigan" },
+          { tipo: "boton", id: "BA-08-8", etiqueta: "BA-08-8 Cuestionario de auditoría para el proceso de cartera", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de cartera que los mitigan" },
+          { tipo: "boton", id: "BA-08-9", etiqueta: "BA-08-9 Cuestionario de auditoría para el proceso de tecnología", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas del área de tecnología que los mitigan" },
+          { tipo: "boton", id: "BA-08-10", etiqueta: "BA-08-10 Cuestionario de auditoría para el proceso legal", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas del área legal que los mitigan" },
+          { tipo: "boton", id: "BA-08-11", etiqueta: "BA-08-11 Cuestionario de auditoría para el proceso gestión de proyectos", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de gestión de proyectos que los mitigan" },
+          { tipo: "boton", id: "BA-08-12", etiqueta: "BA-08-12 Cuestionario de auditoría para el proceso de publicidad", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas del área de publicidad que los mitigan" },
+          { tipo: "boton", id: "BA-08-13", etiqueta: "BA-08-13 Cuestionario de auditoría para la segunda linea", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la segunda linea que los mitigan" },
+          { tipo: "boton", id: "BA-08-14", etiqueta: "BA-08-14 Cuestionario de auditoría para la junta directiva", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la junta directiva que los mitigan" },
+          { tipo: "boton", id: "BA-08-15", etiqueta: "BA-08-15 Cuestionario de auditoría para la gerencia general", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas de la gerencia general que los mitigan" },
+          { tipo: "boton", id: "BA-08-16", etiqueta: "BA-08-16 Cuestionario de auditoría para el comité de auditoría", accion: "pendiente", ayuda: "Obtener un entendimiento del funcionamiento de la organización, sus debilidades, oportunidades, fortalezas y amenazas, con el fin de identificar riesgos de negocio, fraude y procesos, y las respuestas del comité de auditoría que los mitigan" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-fraude", etiqueta: "Eval. del Riesgo de Fraude",
+        hijos: [
+          { tipo: "boton", id: "BA-11-2", etiqueta: "BA-11-2 Lista de chequeo fraude", accion: "pendiente", ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
+          { tipo: "boton", id: "BA-11-3", etiqueta: "BA-11-3 Respuesta a los riesgos de fraude identificados", accion: "pendiente", ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
+        ],
+      },
+      { tipo: "boton", id: "BA-15", etiqueta: "BA-15 Modelo de estrategia", accion: "pendiente", ayuda: "Documente las decisiones de estrategia y planificación para la ejecución de la auditoría" },
+      {
+        tipo: "menu", id: "planif-analitica", etiqueta: "Analítica",
+        hijos: [
+          { tipo: "boton", id: "BB", etiqueta: "BB Revisión Analítica Inicial", accion: "pendiente", ayuda: "El propósito de este papel de trabajo es documentar las variaciones significativas en los estados financieros preliminares, con el fin de identificar riesgos adicionales a los ya identificados" },
+          { tipo: "boton", id: "BB-1", etiqueta: "BB-1 Revisión Analítica", accion: "pendiente", ayuda: "Acá podrá ingresar la información financiera para realizar los análisis horizontal y vertical" },
+          { tipo: "boton", id: "BB-2", etiqueta: "BB-2 Indicadores Financieros - Analítica Inicial", accion: "pendiente", ayuda: "Encuentre un documento con los indicadores financieros y un dashboard sobre la analítica inicial" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-especiales", etiqueta: "Programas Especiales",
+        hijos: [
+          { tipo: "boton", id: "BE-01", etiqueta: "BE-01 Evaluación de Organizaciones que prestan servicios a la entidad Auditada (NIA 402)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la evaluación de las organizaciones que prestan servicios a la entidad auditada" },
+          { tipo: "boton", id: "BE-02", etiqueta: "BE-02 Identificación y valoración de los riesgos de incorrección material (NIA 315)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la identificación y valoración de los riesgos de incorrección material" },
+          { tipo: "boton", id: "BE-03", etiqueta: "BE-03 Consideraciones especiales - Auditorías de EEFF de grupos (NIA 600)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre las consideraciones especiales (Auditorías de EEFF de grupos)" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-auditores-internos", etiqueta: "Evaluación de Auditores Internos",
+        hijos: [
+          { tipo: "boton", id: "BD-01", etiqueta: "BD-01 Utilización del trabajo de los Auditores Internos (NIA 610)", accion: "pendiente", ayuda: "Documente la utilización del trabajo de auditores internos en el encargo" },
+          { tipo: "boton", id: "BD-02", etiqueta: "BD-02 Checklist para conocer la función de auditoría interna de la entidad", accion: "pendiente", ayuda: "Complete este checklist para determinar el conocimiento de la función de auditoría interna de la entidad" },
+          { tipo: "boton", id: "BD-03", etiqueta: "BD-03 Evaluación de auditores internos", accion: "pendiente", ayuda: "Evalúe a los auditores internos a través de este documento" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-expertos", etiqueta: "Evaluación de Auditores Expertos Externos",
+        hijos: [
+          { tipo: "boton", id: "BG-01", etiqueta: "BG-01 Utilización del trabajo de un auditor experto (NIA 620)", accion: "pendiente", ayuda: "Documente la utilización del trabajo de un auditor experto en el encargo" },
+          { tipo: "boton", id: "BG-02", etiqueta: "BG-02 Evaluación de auditores expertos externos", accion: "pendiente", ayuda: "Evalúe a los auditores expertos externos a través de este documento" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-ti", etiqueta: "Evaluación de T.I.",
+        hijos: [
+          { tipo: "boton", id: "BS-01", etiqueta: "BS-01 Evaluación de T.I.", accion: "pendiente", ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
+          { tipo: "boton", id: "BS-02", etiqueta: "BS-02 Comprensión general del ambiente informático", accion: "pendiente", ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-enfoque", etiqueta: "Enfoque de Auditoría Planeado",
+        hijos: [
+          { tipo: "boton", id: "B-FRI", etiqueta: "B-FRI Checklist factores de riesgos inherentes", accion: "pendiente", grupo: "Matrices de planificación", ayuda: "Determine los factores de riesgos inherentes para determinar las incorrecciones materiales en los estados financiero" },
+          { tipo: "boton", id: "MR-RN", etiqueta: "MR-RN Matriz de riesgos de negocio", accion: "pendiente", ayuda: "Encuentre la matriz de riesgos de negocio y/o de fraude. Recuerde que este PT se completa a través del botón 'Agregar Riesgo' ubicado en 'Accesos'" },
+          { tipo: "boton", id: "MR-TS", etiqueta: "MR-TS M. de Transacciones significativas", accion: "pendiente", ayuda: "Encuentre la matriz de transacciones significativas. Recuerde que este PT se completa a través del botón 'Agregar Riesgo' ubicado en 'Accesos'" },
+          { tipo: "boton", id: "MC-TS", etiqueta: "MC-TS Mapa de calor - Transacciones significativas", accion: "pendiente", ayuda: "Visualice el mapa de calor de las transacciones significativas según lo ingresado en la matriz de transacciones significativas" },
+          { tipo: "boton", id: "MC-RN", etiqueta: "MC-RN Mapa de calor - Riesgos de negocio", accion: "pendiente", ayuda: "Visualice el mapa de calor de los riesgos de negocio y/o fraude según lo ingresado en la matriz de transacciones significativas" },
+          { tipo: "boton", id: "B-EP", etiqueta: "B-EP Otros asuntos del enfoque de auditoría planeado", accion: "pendiente", grupo: "Otros Asuntos", ayuda: "En este papel de trabajo podrá documentar otros aspectos sobre el enfoque de auditoría planeado" },
+          { tipo: "boton", id: "BA-14", etiqueta: "BA-14 Asuntos y decisiones críticas", accion: "pendiente", ayuda: "Documente el resumen de los asuntos, las decisiones estratégicas, las circunstancias consideradas y la decisión para dar respuesta a los asuntos" },
+          { tipo: "boton", id: "presentacion-gerencia", etiqueta: "Presentación a la gerencia", accion: "pendiente", ayuda: "Documente el resumen de los asuntos, las decisiones estratégicas, las circunstancias consideradas y la decisión para dar respuesta a los asuntos" },
+        ],
+      },
+      {
+        tipo: "menu", id: "planif-herramientas", etiqueta: "Herramientas Opcionales",
+        hijos: [
+          { tipo: "boton", id: "HO-1", etiqueta: "HO-1 PESTEL", accion: "pendiente" },
+          { tipo: "boton", id: "HO-2", etiqueta: "HO-2 FODA", accion: "pendiente" },
+          { tipo: "boton", id: "HO-3", etiqueta: "HO-3 Balanced Scorecard", accion: "pendiente" },
+          { tipo: "boton", id: "HO-4", etiqueta: "HO-4 5 Fuerzas de Porter", accion: "pendiente" },
+          { tipo: "boton", id: "HO-5", etiqueta: "HO-5 Cadena de Valor", accion: "pendiente" },
+          { tipo: "boton", id: "HO-6", etiqueta: "HO-6 BCG", accion: "pendiente" },
+          {
+            tipo: "menu", id: "planif-coso", etiqueta: "HO-7 Checklist COSO",
+            hijos: [
+              { tipo: "boton", id: "HO-7-1", etiqueta: "HO-7-1 Principios del entorno de control", accion: "pendiente" },
+              { tipo: "boton", id: "HO-7-2", etiqueta: "HO-7-2 Principios de Evaluación de riesgo", accion: "pendiente" },
+              { tipo: "boton", id: "HO-7-3", etiqueta: "HO-7-3 Principios de Actividades de control", accion: "pendiente" },
+              { tipo: "boton", id: "HO-7-4", etiqueta: "HO-7-4 Principios de Información y comunicación", accion: "pendiente" },
+              { tipo: "boton", id: "HO-7-5", etiqueta: "HO-7-5 Principios de Seguimiento", accion: "pendiente" },
+            ],
+          },
+        ],
+      },
+      { tipo: "boton", id: "BF", etiqueta: "BF Lista de chequeo de la planificación de la auditoría", accion: "pendiente", ayuda: "Encuentre un checklist sobre la planificación de acuerdo a lo ingresado en los demás documentos que componen la fase de planificación de AuditX" },
+      { tipo: "boton", id: "conclusion-planificacion", etiqueta: "Conclusión de la Planificación", accion: "pendiente", ayuda: "Haga clic sobre este botón para determinar si confía en los controles de la entidad, al confiar se habilitará la sección de controles, de lo contraría esta se bloqueará y podrá continuar con la fase de sustantivas" },
+    ],
+  },
 ];
 
 /*
@@ -166,6 +313,7 @@ export const PAQUETES = [
  * Se dejan aquí para que quede constancia de qué los reemplaza.
  */
 export const RETIRADOS = [
+  { paquete: "planificacion", id: "adjuntos-planificacion", etiqueta: "Ver Documentos Adjuntos - Planificación", reemplazo: "Biblioteca de SharePoint del encargo (M2-11, propuesto)" },
   { paquete: "preplanificacion", id: "adjuntos", etiqueta: "Ver Doc Adjuntos — Preplanificación", reemplazo: "Biblioteca de SharePoint del encargo (M2-11, propuesto)" },
   { paquete: "preplanificacion", id: "modelo-carta", etiqueta: "Modelo Carta de Encargo de Auditoría (ya comentado en el Ribbon)", reemplazo: "La carta de encargo de AA-04 (M3-03)" },
 ];

@@ -33,8 +33,9 @@ const avisar = () => document.dispatchEvent(new CustomEvent("auditx:nombres-camb
 /* Un botón es personalizable si su nombre original empieza por su código: «AA-01 Cuestionario…». */
 export function partes(entrada) {
   if (!entrada || entrada.tipo === "menu" || !entrada.etiqueta || !entrada.id) return null;
-  const pre = entrada.id + " ";
-  return entrada.etiqueta.startsWith(pre) ? { codigo: entrada.id, original: entrada.etiqueta.slice(pre.length).trim() } : null;
+  const codigo = entrada.prefijo || entrada.id;
+  const pre = codigo + " ";
+  return entrada.etiqueta.startsWith(pre) ? { codigo, original: entrada.etiqueta.slice(pre.length).trim() } : null;
 }
 
 /* Lo que se muestra: el nombre personalizado si existe; si no, el original. Nunca cambia el id. */

@@ -182,6 +182,8 @@ b {
 .tp-item-sub-toggle { font-weight: 500; color: var(--text); }
 
 .tp-subgroup { padding: 0 0 2px; }
+/* título de sección dentro de un menú (separadores de la cinta) */
+.tp-grupo { margin: 0; padding: 7px 14px 2px 22px; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .tp-item-sub {
     width: 100%; text-align: left; padding: 6px 16px 6px 50px; font-size: 11.5px;
     color: var(--row-muted); border: none; background: none; cursor: pointer; font-family: inherit;
