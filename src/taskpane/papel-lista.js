@@ -640,6 +640,7 @@ export const DIFERIDOS = {
   "BA-05": { hoja: "BA-05 Resumen de Actas", contenido: () => import(/* webpackChunkName: "papel-ba-05" */ "./papel-ba05-def.js") },
   "BA-06": { hoja: "BA-06 Resumen de contratos", contenido: () => import(/* webpackChunkName: "papel-ba-06" */ "./papel-ba06-def.js") },
   "BA-07": { hoja: "BA-07 Resumen Correspondencia", contenido: () => import(/* webpackChunkName: "papel-ba-07" */ "./papel-ba07-def.js") },
+  "BA-09": { hoja: "BA-09 Resumen de Estatutos", contenido: () => import(/* webpackChunkName: "papel-ba-09" */ "./papel-ba09-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
