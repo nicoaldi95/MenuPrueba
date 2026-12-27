@@ -404,7 +404,7 @@ export const DEFINICIONES = [
   propio("AA-01", aa01, HOJA_AA01, (v) => leerAA01(aa01.secciones, v), llevarAHojaAA01, ["meta", "r", "eeff", "registro", "conclusion"]),
   propio("AA-02", aa02, HOJA_AA02, (v) => leerAA02(aa02.secciones, v), llevarAHojaAA02, ["previo", "r", "eeff", "registro", "conclusion"]),
   propio("AA-03", aa03, HOJA_AA03, (v) => leerAA03(v), llevarAHojaAA03, ["equipo", "registro", "final"]),
-  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2"].map(deLista),
+  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2", "BA-02-3"].map(deLista),
   ...ETAPAS.map(deHallazgos),
   ...RIESGOS,
   ...SUMARIAS.map(deSumaria),

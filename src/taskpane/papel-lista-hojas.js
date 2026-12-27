@@ -834,6 +834,9 @@ const casillaDe = (t, c, fila) => {
 };
 const PANEL_DERECHO = { descripcion: ["I1:I2", "I3:I10"], instrucciones: ["I11", ["I12:I22", "I23:I30"]], preguntas: "I31:I32", respuesta: "I33:I39" };
 
+/* Las listas de calificación (1 a 5) quedan como número en la hoja, no como texto. */
+const esNota = (c) => c.tipo === "opciones" && c.opciones.every((o) => /^\d+$/.test(o));
+
 function plantillaFormulario(h, def) {
   const dz = def.diseno;
   const ultima = +dz.final.split(":")[1].replace(/\D/g, "");
@@ -868,7 +871,7 @@ function plantillaFormulario(h, def) {
     if (rango.includes(":")) unir(h, rango);
     // el formato del número va DESPUÉS de combinar (al combinar, Excel lo pierde); en los textos, «@» deja teléfonos y años como se escriben
     if (CIFRAS.includes(c.tipo)) h.getRange(celda).numberFormat = [[c.porFormato ? c.porFormato[i] : c.formato]];
-    else if (c.tipo !== "sino" && c.tipo !== "riesgo") h.getRange(celda).numberFormat = [["@"]];
+    else if (c.tipo !== "sino" && c.tipo !== "riesgo" && !esNota(c)) h.getRange(celda).numberFormat = [["@"]];
     const g = h.getRange(rango);
     // Excel real devolvía las casillas combinadas a la letra y alineación por defecto: se fijan sobre toda el área
     g.format.font.name = "Arial";
@@ -878,7 +881,7 @@ function plantillaFormulario(h, def) {
     if (c.tipo === "sino") lista(h, celda, "SI,NO");
     if (c.tipo === "riesgo") lista(h, celda, NIVELES_LISTA);
     if (c.tipo === "opciones") lista(h, celda, c.opciones.join(","));
-    if (c.tipo === "sino" || c.tipo === "riesgo") g.format.horizontalAlignment = "Center";
+    if (c.tipo === "sino" || c.tipo === "riesgo" || esNota(c)) g.format.horizontalAlignment = "Center";
   });
   // totales, porcentajes, resultados y textos que la hoja calcula sola
   (dz.formulas || []).forEach((x) => {
@@ -890,7 +893,7 @@ function plantillaFormulario(h, def) {
     h.getRange(x.a).formulas = [[x.f]];
     const g = h.getRange(rango);
     g.format.font.name = x.grafica ? "Segoe UI Symbol" : "Arial";
-    g.format.font.size = x.grafica ? 16 : 11;
+    g.format.font.size = x.grafica ? 12 : 11;
     g.format.verticalAlignment = "Center";
     if (x.texto) g.format.wrapText = true;
     if (x.grafica) g.format.font.color = COLOR;
@@ -1008,7 +1011,10 @@ function llenarFormulario(h, datos, def) {
     h.getRange(casillaDe(t, c, fila).celda).values = [[c.tipo === "porcentaje" && v !== "" ? v / 100 : v]];
   });
   const base = (fila) => def.diseno.altos[fila] || def.diseno.altoBase || 27;
-  def.tablas.forEach((t) => t.filas.forEach((fila, i) => (h.getRange("A" + fila).format.rowHeight = altoDeRenglon(def, t, datos.tablas[t.id][i], base(fila)))));
+  // dos tablas pueden ir lado a lado en las mismas filas (Balanced Scorecard): manda la que más alto pida
+  const altos = {};
+  def.tablas.forEach((t) => t.filas.forEach((fila, i) => (altos[fila] = Math.max(altos[fila] || 0, altoDeRenglon(def, t, datos.tablas[t.id][i], base(fila))))));
+  Object.entries(altos).forEach(([fila, alto]) => (h.getRange("A" + fila).format.rowHeight = alto));
   llenarRiesgos(h, datos.riesgos, def.diseno.riesgos);
   h.getRange(def.diseno.final.split(":")[0]).values = [[datos.final]];
 }
