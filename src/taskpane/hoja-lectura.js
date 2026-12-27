@@ -221,10 +221,37 @@ function leerAA08(def, v, avisos) {
 }
 
 /* Lee la hoja de un papel de la lista. Devuelve { datos, avisos }. */
+/* Formularios con tablas (BA-02-1): cada casilla de la hoja es un campo del formulario. */
+function leerFormulario(def, v, avisos) {
+  const tablas = {};
+  def.tablas.forEach((tabla) => {
+    tablas[tabla.id] = tabla.filas.map((f, i) => {
+      const fila = { n: i + 1 };
+      const donde = () => "«" + tabla.titulo + "», fila " + f;
+      tabla.campos.forEach((c) => {
+        const bruto = t(v, f, c.col);
+        if (c.tipo === "sino") {
+          const r = bruto ? respuestaSN(bruto, ["SI", "NO"]) : "";
+          if (bruto && !r) avisos.push(donde() + ": escriba SI o NO (dice «" + bruto + "»).");
+          fila[c.k] = r;
+        } else if (c.tipo === "riesgo") {
+          const r = coincide(bruto, NIVELES);
+          if (bruto && !r) avisos.push(donde() + ": el nivel de riesgo «" + bruto + "» no está en la lista.");
+          fila[c.k] = r || def.riesgoPorDefecto || "MEDIO";
+        } else fila[c.k] = bruto;
+      });
+      return fila;
+    });
+  });
+  const dz = def.diseno;
+  return { tablas, riesgos: leerRiesgos(v, dz.riesgos, avisos), final: t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") };
+}
+
 export function leerPapelLista(def, v) {
   const avisos = [];
   let datos;
-  if (def.id === "AA-04") datos = leerAA04(def, v, avisos);
+  if (def.tablas) datos = leerFormulario(def, v, avisos);
+  else if (def.id === "AA-04") datos = leerAA04(def, v, avisos);
   else if (def.id === "AA-06") datos = leerAA06(def, v, avisos);
   else if (def.id === "AA-09") datos = leerAA09(def, v, avisos);
   else if (def.id === "AA-08") datos = leerAA08(def, v, avisos);

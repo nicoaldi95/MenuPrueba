@@ -55,4 +55,5 @@ export const FORMULARIOS = {
   "AA-08 Est. Equipo": deLista("AA-08"),
   "AA-09 Otros Requerimientos": deLista("AA-09"),
   "BA-01 Actividades Preliminares": deLista("BA-01"),
+  "BA-02-1 Alcance de Auditoría": deLista("BA-02-1"),
 };

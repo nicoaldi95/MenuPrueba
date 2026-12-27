@@ -11,11 +11,12 @@
 
 import sincronia from "./sincronia.js";
 import { crearAlmacen } from "./almacen.js";
-import flujo, { ESTADO } from "./flujo.js";
+import flujo, { ESTADO, hoyISO } from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { DEFS } from "./papeles-lista-defs.js";
 import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
 import { ANIOS, temasDelPlan, filaPlan, planInicial, resumenPlan } from "./plan-capacitacion.js";
+import { SINO, tablasVacias, tocadas, revisarTablas } from "./papel-tablas.js";
 
 /* global document, window */
 
@@ -35,7 +36,6 @@ const fechaValida = (t) => {
   const x = new Date(Date.UTC(a, m - 1, d));
   return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d;
 };
-const hoyISO = () => new Date().toISOString().slice(0, 10);
 const copia = (o) => JSON.parse(JSON.stringify(o));
 const txt = (v, max = LARGOS.texto) => String(v == null ? "" : v).trim().slice(0, max);
 const enLista = (v, lista) => (lista.includes(v) ? v : "");
@@ -62,6 +62,7 @@ export function evaluar(def, d) {
     const nos = d.filas.filter((f) => negativas.includes(f.respuesta));
     if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
   }
+  if (def.tablas) bloqueos.push(...revisarTablas(def, d.tablas).bloqueos);
   if (def.maxDocs) {
     if (!d.docs.length && !d.riesgos.length && !d.sinOtros) bloqueos.push({ grupo: "Documentos", texto: "Registre al menos un documento o un riesgo, o marque que no hay otros requerimientos.", destino: {} });
     d.docs.forEach((x, i) => {
@@ -102,6 +103,10 @@ export function resumen(def, d) {
     d.filas.forEach((f) => (por[f.respuesta || "pendiente"]++));
     return { total: d.filas.length, hechas: d.filas.length - por.pendiente, por };
   }
+  if (def.tablas) {
+    const r = revisarTablas(def, d.tablas);
+    return { total: r.total, hechas: r.hechas, por: { renglones: r.renglones, riesgos: d.riesgos.length } };
+  }
   const n = d.docs.length + d.riesgos.length;
   return { total: 1, hechas: n || d.sinOtros ? 1 : 0, por: { documentos: d.docs.length, riesgos: d.riesgos.length } };
 }
@@ -112,6 +117,7 @@ function crearPapel(def) {
     version: 1,
     filas: (def.requerimientos || []).map((r) => ({ n: r.n, respuesta: "", riesgo: def.riesgoPorDefecto || "MEDIO", refPT: "", comentario: "", hechoPor: "", fecha: "" })),
     docs: [],
+    ...(def.tablas ? { tablas: tablasVacias(def) } : {}),
     sinOtros: false,
     riesgos: [],
     plan: def.plan ? planInicial(def) : null,
@@ -141,7 +147,7 @@ function crearPapel(def) {
   };
 
   /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
-  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}), ...(def.tablas ? { tablas: datos.tablas } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
   async function hash(t) {
     const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
     if (c && typeof TextEncoder !== "undefined") {
@@ -161,7 +167,7 @@ function crearPapel(def) {
     const ev = evaluar(def, datos);
     if (!ev.bloqueos.length) return "completo";
     const r = resumen(def, datos);
-    return r.hechas || datos.final.trim() || datos.riesgos.length || datos.clasificacion || datos.decl.some(Boolean) ? "borrador" : "sin-iniciar";
+    return r.hechas || (def.tablas && tocadas(def, datos.tablas)) || datos.final.trim() || datos.riesgos.length || datos.clasificacion || datos.decl.some(Boolean) ? "borrador" : "sin-iniciar";
   }
   const nota = (accion, por) => {
     datos.historial.push({ accion, por: quien(por), fecha: new Date().toISOString() });
@@ -203,6 +209,30 @@ function crearPapel(def) {
       f.fecha = "";
     }
     await cambio(por, "Se respondió el requerimiento " + n + ".");
+    return { ok: true, fila: copia(f) };
+  }
+
+  /* ---------------------------------------------------------------- tablas (BA-02-1) */
+  const campoTabla = (c, valor) => {
+    if (c.tipo === "riesgo") return NIVELES.includes(valor) ? valor : null;
+    if (c.tipo === "sino") return valor === "" || SINO.includes(valor) ? valor : null;
+    return txt(valor, c.tipo === "area" ? LARGOS.comentario : LARGOS.texto);
+  };
+  async function guardarCelda(tabla, n, campos, { por } = {}) {
+    const e = noActivo(por);
+    if (e) return e;
+    const t = (def.tablas || []).find((x) => x.id === tabla);
+    const f = t && datos.tablas[tabla].find((x) => x.n === n);
+    if (!f) return { ok: false, error: "Ese renglón no existe." };
+    const nuevo = { ...f };
+    for (const [k, valor] of Object.entries(campos || {})) {
+      const c = t.campos.find((x) => x.k === k);
+      const v = c ? campoTabla(c, valor) : null;
+      if (v === null) return { ok: false, error: c && c.tipo === "riesgo" ? "Elija un nivel de riesgo de la lista." : "Ese dato no se puede guardar." };
+      nuevo[k] = v;
+    }
+    Object.assign(f, nuevo);
+    await cambio(por, "Se editó «" + t.titulo + "».");
     return { ok: true, fila: copia(f) };
   }
 
@@ -388,6 +418,20 @@ function crearPapel(def) {
       if (buenos.length > MAX_RIESGOS) descartados += buenos.length - MAX_RIESGOS;
       datos.riesgos = buenos.slice(0, MAX_RIESGOS);
     }
+    if (def.tablas && x.tablas) {
+      def.tablas.forEach((t) =>
+        datos.tablas[t.id].forEach((f) => {
+          const g = (x.tablas[t.id] || []).find((y) => y && y.n === f.n);
+          if (!g) return;
+          t.campos.forEach((c) => {
+            if (!(c.k in g)) return;
+            const v = campoTabla(c, g[c.k]);
+            if (v === null) descartados++;
+            else f[c.k] = v;
+          });
+        })
+      );
+    }
     if (def.maxDocs && Array.isArray(x.docs)) {
       const buenos = [];
       x.docs.forEach((c) => {
@@ -469,6 +513,7 @@ function crearPapel(def) {
       if (Array.isArray(g.filas)) datos.filas.forEach((f) => Object.assign(f, g.filas.find((x) => x && x.n === f.n) || {}));
       ["docs", "riesgos", "historial"].forEach((k) => Array.isArray(g[k]) && (datos[k] = g[k]));
       datos.sinOtros = !!g.sinOtros;
+      if (def.tablas && g.tablas) def.tablas.forEach((t) => datos.tablas[t.id].forEach((f) => Object.assign(f, (g.tablas[t.id] || []).find((x) => x && x.n === f.n) || {})));
       if (def.plan) {
         const campos = Object.keys(filaPlan(def, 0, 0));
         datos.plan.forEach((filas, c) => filas.forEach((f, t) => Object.assign(f, Object.fromEntries(campos.filter((k) => g.plan && g.plan[c] && g.plan[c][t] && k in g.plan[c][t]).map((k) => [k, g.plan[c][t][k]])))));
@@ -509,6 +554,7 @@ function crearPapel(def) {
     guardarConclusion,
     guardarPlan,
     guardarOrganigrama,
+    guardarCelda,
     importar,
     resumenPlan: (filtro) => resumenPlan(def, datos, filtro),
     llevarAHoja,
@@ -527,6 +573,7 @@ export const PAPELES = Object.fromEntries(Object.values(DEFS).map((d) => [d.id, 
  */
 export const DIFERIDOS = {
   "BA-01": { hoja: "BA-01 Actividades Preliminares", contenido: () => import(/* webpackChunkName: "papel-ba-01" */ "./papel-ba01-def.js") },
+  "BA-02-1": { hoja: "BA-02-1 Alcance de Auditoría", contenido: () => import(/* webpackChunkName: "papel-ba-02-1" */ "./papel-ba021-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

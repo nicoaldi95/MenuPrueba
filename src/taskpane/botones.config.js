@@ -176,7 +176,7 @@ export const PAQUETES = [
           {
             tipo: "menu", id: "planif-ba02", etiqueta: "BA-02 Entendimiento de la entidad",
             hijos: [
-              { tipo: "boton", id: "BA-02-1", etiqueta: "BA-02-1 Alcance de la auditoría", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
+              { tipo: "boton", id: "BA-02-1", etiqueta: "BA-02-1 Alcance de la auditoría", accion: "flujo", hoja: "BA-02-1 Alcance de Auditoría", codigo: "BA-02-1", enFlujo: true, grupo: "Etapa Inicial", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
               { tipo: "boton", id: "BA-02-2", etiqueta: "BA-02-2 Análisis del modelo de negocio", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
               { tipo: "boton", id: "BA-02-3", etiqueta: "BA-02-3 Industria y ambiente de la entidad", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },
               { tipo: "boton", id: "BA-02-4", etiqueta: "BA-02-4 Políticas y prácticas contables", accion: "pendiente", ayuda: "Documentar la información relevante para que el equipo de auditoría adquiera el conocimiento general de la entidad" },

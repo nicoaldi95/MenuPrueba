@@ -17,7 +17,7 @@
  */
 
 import { crearAlmacen } from "./almacen.js";
-import flujo from "./flujo.js";
+import flujo, { hoyISO } from "./flujo.js";
 import proyecto from "./proyecto.js";
 
 /* global document */
@@ -301,7 +301,7 @@ export async function cargarBalance({ filas, corte, nivel, fecha: fechaCorte = "
   // Papel «EEFF- Paquete de Estados Fros»: el original copiaba el balance completo (todos los niveles) del año anterior y del cierre
   if (corte === "apertura" || corte === "c3") {
     datos.eeff[corte] = analizarBalance(filas, 0).validas;
-    if (corte === "c3") datos.eeffFecha = new Date().toISOString().slice(0, 10);
+    if (corte === "c3") datos.eeffFecha = hoyISO();
   }
   const faltantes = Object.keys(datos.cuentas).filter((c) => !(c in datos.saldos[corte])).length;
   const sinSumaria = a.validas.filter((f) => !datos.asignaciones[f.cuenta]).length;

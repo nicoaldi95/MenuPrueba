@@ -3,7 +3,7 @@
  * Consultar los riesgos por industria, categoría y ciclo del negocio; agregar riesgos nuevos; llevar el listado a la hoja «Biblioteca de Riesgos».
  */
 
-import flujo from "./flujo.js";
+import flujo, { hoyISO } from "./flujo.js";
 import biblioteca, { INDUSTRIAS, OTRO, HOJA_BIBLIOTECA, LARGOS } from "./biblioteca.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
 import { avisoHoja as avisoDeHoja } from "./vista-sinc.js";
@@ -128,7 +128,7 @@ export function montarBiblioteca(c) {
           it.append(el("p", null, x.implicaciones));
         }
         if (x.propio) {
-          it.append(el("div", "fm-ayuda", "Agregado por " + x.registro.por.nombre + " el " + x.registro.fecha.slice(0, 10).split("-").reverse().join("/")));
+          it.append(el("div", "fm-ayuda", "Agregado por " + x.registro.por.nombre + " el " + hoyISO(new Date(x.registro.fecha)).split("-").reverse().join("/")));
           if (biblioteca.puedeQuitar(x, yo && yo.id)) {
             if (f.quitando === x.id) {
               const si = el("button", "fl-btn", "Sí, quitar de la biblioteca");

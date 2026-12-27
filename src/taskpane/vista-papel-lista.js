@@ -9,6 +9,7 @@ import proyecto from "./proyecto.js";
 import { montarFicha } from "./flujo-ficha.js";
 import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, escalaDe, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
+import { SINO, conDatos } from "./papel-tablas.js";
 
 /* global document */
 
@@ -23,7 +24,7 @@ export const montarLista = (id) => (c) => {
   const abajo = el("div", "pl");
   c.append(arriba, abajo);
   const ficha = montarFicha(arriba, id, { simularContenido: false });
-  const f = { aviso: null, editRiesgo: null, editDoc: null, pregunta: "" };
+  const f = { aviso: null, editRiesgo: null, editDoc: null, pregunta: "", ver: {} };
   const yo = () => flujo.usuarioActual();
   const por = () => (yo() ? yo().id : "");
 
@@ -65,6 +66,7 @@ export const montarLista = (id) => (c) => {
     barra.append(relleno);
     const linea = el("p", "fm-ayuda");
     if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · " + escalaDe(def).map((x) => x.replace("Cumplimiento ", "") + " " + r.por[x]).join(" · ");
+    else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas · " + r.por.riesgos + " riesgo(s)";
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
     const ev = papel.evaluar();
@@ -167,6 +169,69 @@ export const montarLista = (id) => (c) => {
     });
     s.append(el("p", "fm-ayuda", def.notaFinal));
     return s;
+  };
+
+  /* ---------- BA-02-1: tablas del formulario ---------- */
+  const renglon = (t, i, fila) => {
+    const caja = el("div", "pl-req pl-renglon");
+    caja.dataset.tabla = t.id;
+    caja.dataset.fila = fila.n;
+    caja.append(el("p", "pl-req-t", t.fija ? t.etiquetas[i] : (t.renglon || "Renglón") + " " + fila.n));
+    const pista = el("p", "fm-ayuda");
+    pista.dataset.zona = "pista";
+    const poniendoPista = (x) => {
+      if (!t.formula) return;
+      const v = x[t.formula.campo];
+      pista.textContent = v === "SI" ? t.formula.si : v === "NO" ? t.formula.no : "";
+    };
+    t.campos.forEach((c) => {
+      const opciones = c.tipo === "sino" ? ["", ...SINO] : c.tipo === "riesgo" ? NIVELES : null;
+      const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: fila[c.k] });
+      if (!opciones) x.ctrl.maxLength = c.tipo === "area" ? LARGOS.comentario : LARGOS.texto;
+      x.ctrl.addEventListener("change", async () => {
+        const r = await papel.guardarCelda(t.id, fila.n, { [c.k]: x.valor() }, { por: por() });
+        if (!r.ok) {
+          poner(r);
+          return pintar();
+        }
+        f.aviso = null;
+        poniendoPista(r.fila);
+        repintarResumen();
+      });
+      caja.append(x.nodo);
+    });
+    poniendoPista(fila);
+    if (t.formula) caja.append(pista);
+    return caja;
+  };
+  const tablasBloques = () => {
+    const d = papel.obtener();
+    const grupos = [...new Set(def.tablas.map((t) => t.grupo))];
+    return grupos.map((g) => {
+      const s = sec(g, "tabla-" + def.tablas.find((t) => t.grupo === g).id);
+      def.tablas
+        .filter((t) => t.grupo === g)
+        .forEach((t) => {
+          const filas = d.tablas[t.id];
+          if (t.titulo !== g) s.append(el("h4", "pl-req-sec", t.titulo));
+          if (t.guia) s.append(el("p", "fm-ayuda pl-req-ctx", t.guia));
+          // en las tablas libres se muestran los renglones llenos y uno más; el resto aparece al pedirlo
+          const llenos = filas.reduce((n, x, i) => (conDatos(def, t, x) ? i + 1 : n), 0);
+          const ver = t.fija ? filas.length : Math.min(filas.length, Math.max(llenos, f.ver[t.id] || 1));
+          filas.slice(0, ver).forEach((x, i) => s.append(renglon(t, i, x)));
+          if (ver < filas.length) {
+            const b = boton("Agregar renglón", "agregar-renglon", true);
+            b.dataset.tabla = t.id;
+            b.addEventListener("click", () => {
+              f.ver[t.id] = ver + 1;
+              pintar();
+            });
+            s.append(b);
+          } else if (!t.fija) s.append(el("p", "fm-ayuda", "Son los " + filas.length + " renglones de la hoja original."));
+          if (t.nota) s.append(el("p", "fm-ayuda pl-req-ctx", t.nota));
+        });
+      return s;
+    });
   };
 
   /* ---------- AA-09: documentos ---------- */
@@ -357,6 +422,7 @@ export const montarLista = (id) => (c) => {
     abajo.append(resumenBloque(), encargoBloque());
     if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
     if (def.requerimientos) abajo.append(guiaBloque(), requerimientosBloque());
+    if (def.tablas) abajo.append(guiaBloque(), ...tablasBloques());
     if (def.clasificacion) abajo.append(conclusionBloque());
     if (def.maxDocs) abajo.append(documentosBloque());
     abajo.append(riesgosBloque());
