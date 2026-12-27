@@ -72,7 +72,7 @@ export function pdfDeFichas(ids) {
   ids.forEach((id, i) => {
     const f = flujo.ficha(id);
     const q = flujo.quienYComo(id);
-    bloques.push({ texto: f.id + "  " + f.etiqueta.replace(/^AA-\S+\s*/, ""), negrita: true, tam: 11, espacioAntes: i ? 14 : 0 });
+    bloques.push({ texto: f.etiqueta.replace(/^((?:AA|BA)-\S+)\s+/, "$1  "), negrita: true, tam: 11, espacioAntes: i ? 14 : 0 });
     bloques.push({ texto: "Estado: " + f.estado + (f.vencido ? " (vencido)" : "") + (f.fechas.vence ? "  -  Vence " + f.fechas.vence : ""), tam: 9.5 });
     const resp = flujo.rolesActivos().map((r) => r.nombre + ": " + (f.asignados[r.id] ? (flujo.persona(f.asignados[r.id]) || { nombre: "?" }).nombre : "sin asignar")).join("   |   ");
     bloques.push({ texto: resp, tam: 9.5 });

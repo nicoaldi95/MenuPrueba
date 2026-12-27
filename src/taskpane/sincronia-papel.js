@@ -154,6 +154,7 @@ const deLista = (id) => {
   return {
     id,
     hoja,
+    etiqueta: diferido && diferido.etiqueta, // «BA-13-OR» es interno: en los avisos se dice el nombre
     // las hojas largas dicen hasta dónde hay que leer
     get rango() {
       const d = PAPELES[id] && PAPELES[id].def.diseno;
@@ -404,7 +405,7 @@ export const DEFINICIONES = [
   propio("AA-01", aa01, HOJA_AA01, (v) => leerAA01(aa01.secciones, v), llevarAHojaAA01, ["meta", "r", "eeff", "registro", "conclusion"]),
   propio("AA-02", aa02, HOJA_AA02, (v) => leerAA02(aa02.secciones, v), llevarAHojaAA02, ["previo", "r", "eeff", "registro", "conclusion"]),
   propio("AA-03", aa03, HOJA_AA03, (v) => leerAA03(v), llevarAHojaAA03, ["equipo", "registro", "final"]),
-  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2", "BA-02-3", "BA-02-4", "BA-02-5", "BA-02-6", "BA-03-1", "BA-03-2", "BA-05", "BA-06", "BA-07", "BA-09", "BA-10", "BA-12", "BA-13"].map(deLista),
+  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2", "BA-02-3", "BA-02-4", "BA-02-5", "BA-02-6", "BA-03-1", "BA-03-2", "BA-05", "BA-06", "BA-07", "BA-09", "BA-10", "BA-12", "BA-13", "BA-13-OR"].map(deLista),
   ...ETAPAS.map(deHallazgos),
   ...RIESGOS,
   ...SUMARIAS.map(deSumaria),
@@ -561,7 +562,7 @@ export async function iniciar() {
   DEFINICIONES.forEach((def) =>
     sincronia.registrar({
       id: def.id,
-      etiqueta: def.id,
+      etiqueta: def.etiqueta || def.id,
       hoja: def.hoja,
       leer: () => leerHoja(def),
       firmar: firma,

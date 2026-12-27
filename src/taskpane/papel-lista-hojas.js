@@ -729,6 +729,52 @@ function llenarAA09(h, d) {
   llenarRiesgos(h, d.riesgos, AA09.riesgos);
 }
 
+/* ---------------------------------------------------------------- «Otros requerimientos» de Planificación (BA-13)
+   Las mismas filas que AA-09 (documentos 13–17, riesgos 22–33) con las columnas, colores y altos de su hoja original. */
+
+function plantillaOtros(h, def) {
+  const dz = def.diseno;
+  const fin = AA09.doc1 + AA09.nDocs - 1;
+  const ultima = AA09.riesgos.ini + AA09.riesgos.n - 1;
+  h.getRange("A1:G" + ultima).format.font.name = "Arial"; // la letra de las hojas originales
+  dz.columnas.forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
+  Object.entries(dz.altos).forEach(([f, alto]) => (h.getRange("A" + f).format.rowHeight = alto));
+  encabezadoPapel(h, def.referencia || def.id, def.tituloHoja, "A1:G4");
+  fondoEncabezado(h, "A1:G4", "A1:G4");
+  h.getRange("G5:G7").format.horizontalAlignment = "Center";
+  h.getRange("G6").format.font.color = "#FF0000";
+  h.getRange("G6").format.font.size = 14;
+  h.getRange("A9:G" + ultima).format.verticalAlignment = "Center";
+  for (let f = AA09.doc1; f <= fin; f++) {
+    unir(h, "B" + f + ":D" + f);
+    unir(h, "E" + f + ":F" + f);
+    h.getRange("A" + f).numberFormat = [["@"]]; // referencias como «1.2» quedan como se escriben
+  }
+  const docs = h.getRange("A" + AA09.doc1 + ":G" + fin);
+  docs.format.wrapText = true;
+  docs.format.horizontalAlignment = "Center";
+  h.getRange("G" + AA09.doc1 + ":G" + fin).numberFormat = Array.from({ length: AA09.nDocs }, () => ["dd/mm/yyyy"]);
+  bordes(h, "A12:G" + fin);
+  tablaRiesgos(h, AA09.riesgos);
+  celdasFijas(h, dz.celdas); // después de la tabla: los encabezados quedan con el texto y el color del original
+}
+
+function llenarOtros(h, d, def) {
+  llenarAA09(h, d);
+  // el renglón crece si el texto no cabe en el alto del original (Excel no lo ajusta solo en celdas combinadas)
+  const ancho = Object.fromEntries(def.diseno.columnas);
+  const lineas = (t, w) => String(t || "").split("\n").reduce((s, p) => s + Math.max(1, Math.ceil(p.length / Math.max(8, Math.floor((w - 8) / 5.8)))), 0);
+  const crecer = (f, textos) => (h.getRange("A" + f).format.rowHeight = Math.min(400, Math.max(def.diseno.altos[f] || 22, Math.max(...textos.map(([t, w]) => lineas(t, w))) * 14.5 + 6)));
+  for (let i = 0; i < AA09.nDocs; i++) {
+    const x = d.docs[i] || {};
+    crecer(AA09.doc1 + i, [[x.referencia, ancho.A], [x.nombre, ancho.B + ancho.C + ancho.D], [x.anexo, ancho.E + ancho.F]]);
+  }
+  for (let i = 0; i < AA09.riesgos.n; i++) {
+    const r = d.riesgos[i] || {};
+    crecer(AA09.riesgos.ini + i, [[r.descripcion, ancho.A + ancho.B], [r.control, ancho.E], [r.refPT, ancho.G]]);
+  }
+}
+
 const HOJAS = { "AA-04": { plantilla: plantillaAA04, llenar: llenarAA04 }, "AA-05-1": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-05-2": { plantilla: plantillaCumplimiento, llenar: llenarCumplimiento }, "AA-06": { plantilla: plantillaAA06, llenar: llenarAA06 }, "AA-07": { plantilla: plantillaAA07, llenar: llenarCumplimiento }, "AA-08": { plantilla: plantillaAA08, llenar: llenarAA08 }, "AA-09": { plantilla: plantillaAA09, llenar: llenarAA09 } };
 
 /* ---------------------------------------------------------------- Papeles de Planificación */
@@ -1152,6 +1198,7 @@ const PLANTILLAS = {
   planificacion: { plantilla: plantillaPlanificacion, llenar: llenarCumplimiento },
   formulario: { plantilla: plantillaFormulario, llenar: llenarFormulario },
   checklist: { plantilla: plantillaChecklist, llenar: llenarChecklist },
+  otros: { plantilla: plantillaOtros, llenar: llenarOtros },
 };
 
 /* ---------------------------------------------------------------- API */

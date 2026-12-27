@@ -279,7 +279,7 @@ export function leerPapelLista(def, v) {
   else if (def.diseno && def.diseno.plantilla === "checklist") datos = checklist(def, v, avisos);
   else if (def.id === "AA-04") datos = leerAA04(def, v, avisos);
   else if (def.id === "AA-06") datos = leerAA06(def, v, avisos);
-  else if (def.id === "AA-09") datos = leerAA09(def, v, avisos);
+  else if (def.maxDocs) datos = leerAA09(def, v, avisos); // AA-09 y «BA-13 Otros Requerimientos»
   else if (def.id === "AA-08") datos = leerAA08(def, v, avisos);
   else datos = cumplimiento(def, v, avisos); // AA-05-1, AA-05-2, AA-07
   return { datos, avisos };

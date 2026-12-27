@@ -71,4 +71,5 @@ export const FORMULARIOS = {
   "BA-10 Uso Trabajo de Terceros": deLista("BA-10", "A1:I67"),
   "BA-13 Checklist Control Interno": deLista("BA-12", "A1:G143"),
   "BA-16 Asuntos Años Anteriores": deLista("BA-13", "A1:G41"),
+  "BA-17 Otros Requerimientos": deLista("BA-13-OR", "A1:G33"),
 };

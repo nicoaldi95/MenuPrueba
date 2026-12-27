@@ -280,7 +280,8 @@ function montarListado(modo) {
           t2.dataset.papel = f.id;
           const l1 = el("div", "fm-tarjeta-t");
           const nom = el("span", "es-nom");
-          nom.append(el("strong", null, f.id + " "), document.createTextNode(f.etiqueta.replace(/^AA-\S+\s*/, "")));
+          const [, cod, resto] = f.etiqueta.match(/^((?:AA|BA)-\S+)\s+(.*)$/) || [null, f.id, f.etiqueta];
+          nom.append(el("strong", null, cod + " "), document.createTextNode(resto));
           const pill = el("span", "fl-estado", f.vencido ? "Vencido" : f.estado);
           pill.dataset.estado = f.vencido ? "vencido" : f.estado === ESTADO.FIRMADO ? "firmado" : f.estado === ESTADO.REVISION ? "revision" : f.estado === ESTADO.DEVUELTO ? "devuelto" : "";
           l1.append(nom, pill);

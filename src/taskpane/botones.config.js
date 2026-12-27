@@ -198,7 +198,7 @@ export const PAQUETES = [
           { tipo: "boton", id: "BA-10", etiqueta: "BA-10 Uso de trabajo por terceros", accion: "flujo", hoja: "BA-10 Uso Trabajo de Terceros", codigo: "BA-10", enFlujo: true, grupo: "Otros Papeles", ayuda: "Documentar la evaluación sobre la objetividad, idoneidad y competencia del trabajo que tenga impacto en los estados financieros y que sea desarrollado por terceros" },
           { tipo: "boton", id: "BA-12", etiqueta: "BA-12 Checklist Sistema de Control Interno", accion: "flujo", hoja: "BA-13 Checklist Control Interno", codigo: "BA-12", enFlujo: true, ayuda: "Diligencie la lista de verificación sobre el sistema de control de la entidad y sobre cada uno de los componentes" },
           { tipo: "boton", id: "BA-13", etiqueta: "BA-13 Asuntos identificados en auditorías de años anteriores", accion: "flujo", hoja: "BA-16 Asuntos Años Anteriores", codigo: "BA-13", enFlujo: true, ayuda: "En este documento podrá documentar aquellos asuntos a considerar del período anterior" },
-          { tipo: "boton", id: "BA-13-OR", etiqueta: "BA-13 Otros Requerimientos", accion: "pendiente", ayuda: "Este documento permite que ingrese información que no se encuentra dentro de este botón", prefijo: "BA-13" },
+          { tipo: "boton", id: "BA-13-OR", etiqueta: "BA-13 Otros Requerimientos", accion: "flujo", hoja: "BA-17 Otros Requerimientos", codigo: "BA-13", enFlujo: true, ayuda: "Este documento permite que ingrese información que no se encuentra dentro de este botón", prefijo: "BA-13" },
         ],
       },
       {
