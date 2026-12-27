@@ -35,7 +35,7 @@ export function montarIndice(inicial = {}) {
     let mostrar = POR_PAGINA;
     let aviso = null;
     const menu = hojasDelMenu();
-    const items = CATALOGO.map((x) => ({ ...x, hoja: menu.get(x.codigo) || x.hoja, enFlujo: menu.has(x.codigo) }));
+    const items = CATALOGO.map((x) => ({ ...x, hoja: menu.get(x.id || x.codigo) || x.hoja, enFlujo: menu.has(x.id || x.codigo) }));
 
     const pintar = () => {
       c.textContent = "";

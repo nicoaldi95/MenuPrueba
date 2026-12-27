@@ -68,7 +68,7 @@ export const montarLista = (id) => (c) => {
     const linea = el("p", "fm-ayuda");
     if (def.requerimientos) linea.textContent = r.hechas + " de " + r.total + " requerimientos respondidos (" + pct + " %) · " + escalaDe(def).map((x) => x.replace("Cumplimiento ", "") + " " + r.por[x]).join(" · ");
     else if (def.compuestos) linea.textContent = r.por.llenos + " de " + r.por.cuadros + " cuadros con información · " + def.etiquetaFinal.toLowerCase() + (r.hechas ? " escrita" : " pendiente");
-    else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas · " + r.por.riesgos + " riesgo(s)";
+    else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas" + (def.sinRiesgos ? "" : " · " + r.por.riesgos + " riesgo(s)");
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
     const ev = papel.evaluar();

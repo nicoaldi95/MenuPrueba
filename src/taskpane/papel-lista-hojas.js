@@ -1114,6 +1114,7 @@ function llenarChecklist(h, d, def) {
     // el renglón crece si el comentario no cabe en el alto del original
     h.getRange("A" + r.fila).format.rowHeight = Math.min(400, Math.max(dz.altos[r.fila] || 27, lineas(f.comentario, ancho.G) * 14.5 + 6));
   });
+  h.getRange("G6").values = [[def.referencia || def.id]];
   h.getRange(dz.final.split(":")[0]).values = [[d.final]];
   const [ini, fin] = dz.final.split(":").map((x) => +x.replace(/\D/g, ""));
   const cuantas = fin - ini + 1;

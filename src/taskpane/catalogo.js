@@ -260,21 +260,22 @@ export const CATALOGO = [
 "nombre": "BA-12 Checklist Sistema de Control Interno",
 "seccion": "Planificación",
 "ruta": "Botón PT de Planificación",
-"hoja": ""
+"hoja": "BA-13 Checklist Control Interno"
 },
 {
 "codigo": "BA-13",
 "nombre": "BA-13 Asuntos identificados en auditorías de años anteriores",
 "seccion": "Planificación",
 "ruta": "Botón PT de Planificación",
-"hoja": ""
+"hoja": "BA-16 Asuntos Años Anteriores"
 },
 {
+"id": "BA-13-OR",
 "codigo": "BA-13",
 "nombre": "BA-13 Otros Requerimientos",
 "seccion": "Planificación",
 "ruta": "Botón PT de Planificación",
-"hoja": "BA-13 Checklist Control Interno"
+"hoja": "BA-17 Otros Requerimientos"
 },
 {
 "codigo": "BA-08-1",

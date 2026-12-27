@@ -56,7 +56,7 @@ export const tocadas = (def, tablas) => def.tablas.some((t) => (tablas[t.id] || 
 const etiquetaDe = (t, k) => t.campos.find((c) => c.k === k).etiqueta;
 
 /* Lo que falta para firmar, y cuántos datos obligatorios hay en total (para la barra de avance). */
-export function revisarTablas(def, tablas) {
+export function revisarTablas(def, tablas, final = "") {
   const bloqueos = [];
   const avisos = [];
   let total = 0;
@@ -100,10 +100,11 @@ export function revisarTablas(def, tablas) {
   // tablas alternativas (BA-05: según el tipo de sociedad se usa una u otra): basta con que una tenga información
   if (def.alMenosUno) {
     const grupo = def.alMenosUno.map((id) => def.tablas.find((t) => t.id === id));
-    const hay = grupo.some((t) => (tablas[t.id] || []).some((f) => f[t.principal] && conDatos(def, t, f)));
+    // BA-13: si no hubo asuntos, basta con dejarlo escrito en las observaciones
+    const hay = grupo.some((t) => (tablas[t.id] || []).some((f) => f[t.principal] && conDatos(def, t, f))) || !!(def.oFinal && final.trim());
     total += 1;
     if (hay) hechas += 1;
-    else bloqueos.push({ grupo: grupo[0].titulo, texto: "Registre al menos un renglón en «" + grupo.map((t) => t.titulo).join("» o en «") + "».", destino: { tabla: grupo[0].id, n: 1 } });
+    else bloqueos.push({ grupo: grupo[0].titulo, texto: def.oFinal || "Registre al menos un renglón en «" + grupo.map((t) => t.titulo).join("» o en «") + "».", destino: { tabla: grupo[0].id, n: 1 } });
   }
   return { bloqueos, avisos, total, hechas, renglones };
 }

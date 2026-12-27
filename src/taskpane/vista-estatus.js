@@ -32,9 +32,9 @@ export function resumen() {
     roles.forEach((r) => f.pasos[r] && fila[r]++);
     if (f.vencido) fila.vencidos++;
   };
-  CATALOGO.forEach((c) => contar(c.seccion, enFlujo.get(c.codigo)));
+  CATALOGO.forEach((c) => contar(c.seccion, enFlujo.get(c.id || c.codigo)));
   enFlujo.forEach((f, id) => {
-    if (!CATALOGO.some((c) => c.codigo === id)) contar("Pre-Planificación", f);
+    if (!CATALOGO.some((c) => (c.id || c.codigo) === id)) contar("Pre-Planificación", f);
   });
   const total = filas.reduce((a, f) => a + f.total, 0);
   const aprobados = filas.reduce((a, f) => a + f.aprueba, 0);

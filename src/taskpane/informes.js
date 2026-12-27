@@ -140,9 +140,9 @@ export function datosEstatus() {
   const rolesRev = flujo.rolesActivos();
   const celda = (x) => (x && x.persona !== undefined ? (x.persona ? x.persona.nombre + " " + fmtF(x.fecha) : "") : x ? x.nombre + " " + fmtF(x.fecha) : "");
   const filaPapel = (c) => {
-    const usado = enFlujo.has(c.codigo);
+    const usado = enFlujo.has(c.id || c.codigo);
     if (!usado) return [c.nombre, "", "", "", "", "", "", ""];
-    const q = flujo.quienYComo(c.codigo);
+    const q = flujo.quienYComo(c.id || c.codigo);
     const rev = (rolNombre) => q.reviso.find((x) => x.rol === rolNombre);
     const nomRev = (rolId) => (rolesRev.find((x) => x.id === rolId) || {}).nombre;
     return [

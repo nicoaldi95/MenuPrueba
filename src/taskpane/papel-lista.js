@@ -66,7 +66,7 @@ export function evaluar(def, d) {
     if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
   }
   if (def.tablas) {
-    const r = revisarTablas(def, d.tablas);
+    const r = revisarTablas(def, d.tablas, d.final);
     bloqueos.push(...r.bloqueos);
     avisos.push(...r.avisos);
   }
@@ -125,7 +125,7 @@ export function resumen(def, d) {
     return { total: 1, hechas: d.final.trim() ? 1 : 0, por: { cuadros: g.length, llenos: g.filter((x) => x.texto).length, riesgos: 0 } };
   }
   if (def.tablas) {
-    const r = revisarTablas(def, d.tablas);
+    const r = revisarTablas(def, d.tablas, d.final);
     return { total: r.total, hechas: r.hechas, por: { renglones: r.renglones, riesgos: d.riesgos.length } };
   }
   const n = d.docs.length + d.riesgos.length;
@@ -645,6 +645,7 @@ export const DIFERIDOS = {
   "BA-09": { hoja: "BA-09 Resumen de Estatutos", contenido: () => import(/* webpackChunkName: "papel-ba-09" */ "./papel-ba09-def.js") },
   "BA-10": { hoja: "BA-10 Uso Trabajo de Terceros", contenido: () => import(/* webpackChunkName: "papel-ba-10" */ "./papel-ba10-def.js") },
   "BA-12": { hoja: "BA-13 Checklist Control Interno", contenido: () => import(/* webpackChunkName: "papel-ba-12" */ "./papel-ba12-def.js") },
+  "BA-13": { hoja: "BA-16 Asuntos Años Anteriores", contenido: () => import(/* webpackChunkName: "papel-ba-13" */ "./papel-ba13-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
