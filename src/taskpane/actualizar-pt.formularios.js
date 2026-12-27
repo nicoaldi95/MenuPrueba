@@ -59,4 +59,5 @@ export const FORMULARIOS = {
   "BA-02-1 Alcance de Auditoría": deLista("BA-02-1"),
   "BA-02-2 Análisis Modelo Negocio": deLista("BA-02-2", "A1:M598"), // hoja larga
   "BA-02-3 Industria y Ambiente": deLista("BA-02-3", "A1:I128"),
+  "BA-02-4 Políticas Contables": deLista("BA-02-4", "A1:I264"),
 };

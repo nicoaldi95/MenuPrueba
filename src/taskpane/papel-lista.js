@@ -580,6 +580,7 @@ export const DIFERIDOS = {
   "BA-02-1": { hoja: "BA-02-1 Alcance de Auditoría", contenido: () => import(/* webpackChunkName: "papel-ba-02-1" */ "./papel-ba021-def.js") },
   "BA-02-2": { hoja: "BA-02-2 Análisis Modelo Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-2" */ "./papel-ba022-def.js") },
   "BA-02-3": { hoja: "BA-02-3 Industria y Ambiente", contenido: () => import(/* webpackChunkName: "papel-ba-02-3" */ "./papel-ba023-def.js") },
+  "BA-02-4": { hoja: "BA-02-4 Políticas Contables", contenido: () => import(/* webpackChunkName: "papel-ba-02-4" */ "./papel-ba024-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
