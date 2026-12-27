@@ -892,7 +892,7 @@ function plantillaFormulario(h, def) {
     if (c.tipo === "sino") lista(h, celda, "SI,NO");
     if (c.tipo === "riesgo") lista(h, celda, NIVELES_LISTA);
     if (c.tipo === "opciones") lista(h, celda, c.opciones.join(","));
-    if (c.tipo === "sino" || c.tipo === "riesgo" || esNota(c)) g.format.horizontalAlignment = "Center";
+    if (c.tipo === "sino" || c.tipo === "riesgo" || c.centro || esNota(c)) g.format.horizontalAlignment = "Center";
   });
   // totales, porcentajes, resultados y textos que la hoja calcula sola
   (dz.formulas || []).forEach((x) => {
@@ -948,7 +948,7 @@ function plantillaFormulario(h, def) {
   unir(h, dz.final);
   h.getRange(dz.final).format.wrapText = true;
   h.getRange(dz.final).format.verticalAlignment = def.compuestos ? "Center" : "Top";
-  if (def.compuestos) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
+  if (def.compuestos || dz.finalCentro) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
   dz.cuadros.forEach((rango) => bordes(h, rango));
   // Panel de la derecha
   const panel = (rango, valor, extra = {}) => {

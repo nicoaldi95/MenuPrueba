@@ -58,6 +58,7 @@ const etiquetaDe = (t, k) => t.campos.find((c) => c.k === k).etiqueta;
 /* Lo que falta para firmar, y cuántos datos obligatorios hay en total (para la barra de avance). */
 export function revisarTablas(def, tablas) {
   const bloqueos = [];
+  const avisos = [];
   let total = 0;
   let hechas = 0;
   let renglones = 0;
@@ -66,6 +67,12 @@ export function revisarTablas(def, tablas) {
     const llenas = filas.filter((f) => conDatos(def, t, f));
     if (!t.fija) renglones += llenas.length;
     const falta = (texto, n) => bloqueos.push({ grupo: t.titulo, texto, destino: { tabla: t.id, n } });
+    if (t.justificar) {
+      // respuestas que la hoja original pide explicar (BA-02-6: nulo o N/A); avisa, no impide firmar
+      const { campo, valores, en } = t.justificar;
+      const sin = filas.filter((f) => valores.includes(f[campo]) && !String(f[en] || "").trim());
+      if (sin.length) avisos.push(sin.length + " respuestas " + valores.map((x) => "«" + x + "»").join(" o ") + " no tienen comentario que las justifique (" + (sin.length === 1 ? "requerimiento " : "requerimientos ") + sin.slice(0, 6).map((f) => f.n).join(", ") + (sin.length > 6 ? "…" : "") + ").");
+    }
     if (t.minimo) {
       total += t.minimo;
       hechas += Math.min(t.minimo, llenas.filter((f) => f[t.principal]).length);
@@ -85,7 +92,7 @@ export function revisarTablas(def, tablas) {
       });
     }
   });
-  return { bloqueos, total, hechas, renglones };
+  return { bloqueos, avisos, total, hechas, renglones };
 }
 
 /* Alto (en puntos) para que el texto de un renglón se lea completo: las celdas combinadas no se ajustan solas. */

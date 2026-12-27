@@ -61,4 +61,5 @@ export const FORMULARIOS = {
   "BA-02-3 Industria y Ambiente": deLista("BA-02-3", "A1:I128"),
   "BA-02-4 Políticas Contables": deLista("BA-02-4", "A1:I264"),
   "BA-02-5 Modelo de Negocio": deLista("BA-02-5", "A1:N56"),
+  "BA-02-6 Checklist Entorno Trib": deLista("BA-02-6", "A1:G84"),
 };

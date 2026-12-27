@@ -63,7 +63,11 @@ export function evaluar(def, d) {
     const nos = d.filas.filter((f) => negativas.includes(f.respuesta));
     if (nos.length) avisos.push("Hay " + nos.length + " requerimiento(s) con respuesta " + negativas.map((x) => "«" + x + "»").join(" o ") + ": " + (def.avisoNegativas || "el socio debe evaluarlos antes de aceptar o continuar el encargo."));
   }
-  if (def.tablas) bloqueos.push(...revisarTablas(def, d.tablas).bloqueos);
+  if (def.tablas) {
+    const r = revisarTablas(def, d.tablas);
+    bloqueos.push(...r.bloqueos);
+    avisos.push(...r.avisos);
+  }
   if (def.finalObligatorio && !d.final.trim()) bloqueos.push({ grupo: def.etiquetaFinal, texto: "Escriba la " + def.etiquetaFinal.toLowerCase() + ".", destino: { campo: "final" } });
   if (def.compuestos) {
     // qué cuadros del diagrama siguen vacíos y en qué papel se llenan
@@ -629,6 +633,7 @@ export const DIFERIDOS = {
   "BA-02-3": { hoja: "BA-02-3 Industria y Ambiente", contenido: () => import(/* webpackChunkName: "papel-ba-02-3" */ "./papel-ba023-def.js") },
   "BA-02-4": { hoja: "BA-02-4 Políticas Contables", contenido: () => import(/* webpackChunkName: "papel-ba-02-4" */ "./papel-ba024-def.js") },
   "BA-02-5": { hoja: "BA-02-5 Modelo de Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-5" */ "./papel-ba025-def.js") },
+  "BA-02-6": { hoja: "BA-02-6 Checklist Entorno Trib", contenido: () => import(/* webpackChunkName: "papel-ba-02-6" */ "./papel-ba026-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
