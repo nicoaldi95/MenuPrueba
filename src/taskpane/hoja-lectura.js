@@ -7,6 +7,7 @@
  */
 
 import { DISENO_HOJAS } from "./papel-lista-hojas.js";
+import { filasDe, aNumero, CIFRAS } from "./papel-tablas.js";
 import { FILAS as F1 } from "./aa01-hoja.js";
 import { FILAS as F2 } from "./aa02-hoja.js";
 import { FILAS as F3 } from "./aa03-hoja.js";
@@ -229,8 +230,19 @@ function leerFormulario(def, v, avisos) {
       const fila = { n: i + 1 };
       const donde = () => "«" + tabla.titulo + "», fila " + f;
       tabla.campos.forEach((c) => {
-        const bruto = t(v, f, c.col);
-        if (c.tipo === "sino") {
+        const [enFila] = filasDe(tabla, c, f);
+        const bruto = t(v, enFila, c.col);
+        if (CIFRAS.includes(c.tipo)) {
+          // Excel entrega la cifra ya calculada (12 % llega como 0,12); si alguien la escribió como texto, se interpreta
+          const x = celda(v, enFila, c.col);
+          const n = typeof x === "number" && c.tipo === "porcentaje" ? +(x * 100).toFixed(10) : aNumero(typeof x === "number" ? x : bruto);
+          if (n === null) avisos.push(donde() + ": «" + c.etiqueta + "» no es una cifra (dice «" + bruto + "»).");
+          fila[c.k] = n === null ? "" : n;
+        } else if (c.tipo === "opciones") {
+          const r = coincide(bruto, c.opciones);
+          if (bruto && !r) avisos.push(donde() + ": «" + bruto + "» no está en la lista de «" + c.etiqueta + "».");
+          fila[c.k] = r;
+        } else if (c.tipo === "sino") {
           const r = bruto ? respuestaSN(bruto, ["SI", "NO"]) : "";
           if (bruto && !r) avisos.push(donde() + ": escriba SI o NO (dice «" + bruto + "»).");
           fila[c.k] = r;

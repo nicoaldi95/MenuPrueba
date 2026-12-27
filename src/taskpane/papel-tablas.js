@@ -5,6 +5,39 @@
  */
 
 export const SINO = ["SI", "NO"];
+export const CIFRAS = ["numero", "porcentaje"];
+
+/* Lo que se escribe en una casilla de cifras: "" si está vacía, el número, o null si no se entiende.
+ * Acepta «1.500.000,50», «1,500,000.50», «$ 1.500» y «12,5 %» (la coma sola es el decimal, como en Colombia). */
+export function aNumero(valor) {
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+  let s = String(valor == null ? "" : valor).replace(/COP|\$|%|\s/gi, "");
+  if (!s) return "";
+  const punto = s.lastIndexOf(".");
+  const coma = s.lastIndexOf(",");
+  if (punto >= 0 && coma >= 0) s = punto > coma ? s.replace(/,/g, "") : s.replace(/\./g, "").replace(",", ".");
+  else if (coma >= 0) s = s.indexOf(",") !== coma ? s.replace(/,/g, "") : s.replace(",", ".");
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) && Number.isFinite(+s) ? +s : null;
+}
+export const verNumero = (n) => (typeof n === "number" ? n.toLocaleString("es-CO", { maximumFractionDigits: 10 }) : n || "");
+
+/* Casillas de un campo en la hoja: la mayoría es una; algunas ocupan varias columnas o filas. */
+export const filasDe = (t, c, fila) => {
+  const ini = fila + (c.desfase || 0);
+  return [ini, ini + ((!c.solo && t.span && t.span[fila]) || 1) - 1];
+};
+export const tituloRenglon = (t, i) => (t.fija ? t.etiquetas[i] : t.nombres ? t.nombres[i] : (t.renglon || "Renglón") + " " + (i + 1));
+/* Texto de ayuda que aparece según lo respondido (en la hoja es una fórmula). */
+export const pistaDe = (t, fila) => {
+  if (t.formula) {
+    const v = fila[t.formula.campo];
+    return v === "SI" ? t.formula.si : v === "NO" ? t.formula.no : "";
+  }
+  if (!t.pista) return "";
+  const v = fila[t.pista.campo];
+  return !v ? "" : v === (t.pista.siValor || "SI") ? t.pista.si[fila.n - 1] : t.pista.no[fila.n - 1];
+};
 
 export const filaBase = (def, t, i) =>
   t.campos.reduce((o, c) => Object.assign(o, { [c.k]: c.tipo === "riesgo" ? def.riesgoPorDefecto || "MEDIO" : c.porFila ? c.porFila[i] : "" }), { n: i + 1 });
@@ -58,7 +91,7 @@ export function revisarTablas(def, tablas) {
 /* Alto (en puntos) para que el texto de un renglón se lea completo: las celdas combinadas no se ajustan solas. */
 export function altoDeRenglon(def, t, fila, base) {
   const ancho = Object.fromEntries(def.diseno.columnas);
-  const letras = "ABCDEFGH";
+  const letras = "ABCDEFGHIJKLM";
   let lineas = 1;
   const medir = (texto, desde, hasta = desde) => {
     let w = 0;
@@ -67,8 +100,9 @@ export function altoDeRenglon(def, t, fila, base) {
     const n = String(texto || "").split("\n").reduce((s, p) => s + Math.max(1, Math.ceil(p.length / porLinea)), 0);
     lineas = Math.max(lineas, n);
   };
-  t.campos.forEach((c) => c.tipo !== "riesgo" && medir(fila[c.k], c.col, c.hasta));
+  t.campos.forEach((c) => c.tipo !== "riesgo" && !CIFRAS.includes(c.tipo) && !c.desfase && medir(fila[c.k], c.col, c.hasta));
+  lineas = Math.ceil(lineas / ((t.span && t.span[t.filas[fila.n - 1]]) || 1));
   if (t.formula && fila[t.formula.campo]) medir(fila[t.formula.campo] === "SI" ? t.formula.si : t.formula.no, t.formula.col, t.formula.hasta);
-  if (t.etiquetas) medir(t.etiquetas[fila.n - 1], "A", "B");
+  if (t.etiquetas && !def.diseno.sinAltoEtiqueta) medir(t.etiquetas[fila.n - 1], "A", "B"); // en las hojas largas los rótulos ya traen su alto
   return Math.min(300, Math.max(base, lineas * 14.5 + 6));
 }

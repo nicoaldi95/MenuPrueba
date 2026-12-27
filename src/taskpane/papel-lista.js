@@ -16,7 +16,7 @@ import proyecto from "./proyecto.js";
 import { DEFS } from "./papeles-lista-defs.js";
 import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
 import { ANIOS, temasDelPlan, filaPlan, planInicial, resumenPlan } from "./plan-capacitacion.js";
-import { SINO, tablasVacias, tocadas, revisarTablas } from "./papel-tablas.js";
+import { SINO, tablasVacias, tocadas, revisarTablas, CIFRAS, aNumero } from "./papel-tablas.js";
 
 /* global document, window */
 
@@ -216,6 +216,8 @@ function crearPapel(def) {
   const campoTabla = (c, valor) => {
     if (c.tipo === "riesgo") return NIVELES.includes(valor) ? valor : null;
     if (c.tipo === "sino") return valor === "" || SINO.includes(valor) ? valor : null;
+    if (c.tipo === "opciones") return valor === "" || c.opciones.includes(valor) ? valor : null;
+    if (CIFRAS.includes(c.tipo)) return aNumero(valor);
     return txt(valor, c.tipo === "area" ? LARGOS.comentario : LARGOS.texto);
   };
   async function guardarCelda(tabla, n, campos, { por } = {}) {
@@ -228,7 +230,7 @@ function crearPapel(def) {
     for (const [k, valor] of Object.entries(campos || {})) {
       const c = t.campos.find((x) => x.k === k);
       const v = c ? campoTabla(c, valor) : null;
-      if (v === null) return { ok: false, error: c && c.tipo === "riesgo" ? "Elija un nivel de riesgo de la lista." : "Ese dato no se puede guardar." };
+      if (v === null) return { ok: false, error: c && c.tipo === "riesgo" ? "Elija un nivel de riesgo de la lista." : c && CIFRAS.includes(c.tipo) ? "Escriba solo la cifra (por ejemplo 1.500.000,50)." : "Ese dato no se puede guardar." };
       nuevo[k] = v;
     }
     Object.assign(f, nuevo);
@@ -576,6 +578,7 @@ export const PAPELES = Object.fromEntries(Object.values(DEFS).map((d) => [d.id, 
 export const DIFERIDOS = {
   "BA-01": { hoja: "BA-01 Actividades Preliminares", contenido: () => import(/* webpackChunkName: "papel-ba-01" */ "./papel-ba01-def.js") },
   "BA-02-1": { hoja: "BA-02-1 Alcance de Auditoría", contenido: () => import(/* webpackChunkName: "papel-ba-02-1" */ "./papel-ba021-def.js") },
+  "BA-02-2": { hoja: "BA-02-2 Análisis Modelo Negocio", contenido: () => import(/* webpackChunkName: "papel-ba-02-2" */ "./papel-ba022-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

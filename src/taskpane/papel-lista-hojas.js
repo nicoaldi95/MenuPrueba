@@ -9,7 +9,7 @@
 import { vestirHoja } from "./logo.js";
 import { temasDelPlan, resumenPlan } from "./plan-capacitacion.js";
 import { hojaSegura } from "./texto-seguro.js";
-import { altoDeRenglon } from "./papel-tablas.js";
+import { altoDeRenglon, filasDe, CIFRAS } from "./papel-tablas.js";
 
 /* global Excel */
 
@@ -826,12 +826,19 @@ function plantillaPlanificacion(h, def) {
 /* ---------------------------------------------------------------- formularios con tablas (BA-02-1) */
 
 const cadaCampo = (def, hacer) => def.tablas.forEach((t) => t.filas.forEach((fila, i) => t.campos.forEach((c) => hacer(t, c, fila, i))));
-const rangoDe = (c, fila) => c.col + fila + (c.hasta ? ":" + c.hasta + fila : "");
+/* Primera casilla de un campo y el área que ocupa (algunas van combinadas a lo ancho o a lo alto). */
+const casillaDe = (t, c, fila) => {
+  const [ini, fin] = filasDe(t, c, fila);
+  const hasta = c.hasta || c.col;
+  return { celda: c.col + ini, rango: c.col + ini + (hasta !== c.col || fin !== ini ? ":" + hasta + fin : "") };
+};
+const PANEL_DERECHO = { descripcion: ["I1:I2", "I3:I10"], instrucciones: ["I11", ["I12:I22", "I23:I30"]], preguntas: "I31:I32", respuesta: "I33:I39" };
 
 function plantillaFormulario(h, def) {
   const dz = def.diseno;
   const ultima = +dz.final.split(":")[1].replace(/\D/g, "");
-  h.getRange("A1:I" + ultima).format.font.name = "Arial"; // la letra de las hojas originales
+  const ancha = dz.columnas[dz.columnas.length - 1][0];
+  h.getRange("A1:" + ancha + ultima).format.font.name = "Arial"; // la letra de las hojas originales
   dz.columnas.forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
   Object.entries(dz.altos).forEach(([f, alto]) => (h.getRange("A" + f).format.rowHeight = alto));
   encabezadoPapel(h, def.id, def.tituloHoja, "A1:G4");
@@ -839,13 +846,14 @@ function plantillaFormulario(h, def) {
   h.getRange("G5:G7").format.horizontalAlignment = "Center";
   h.getRange("G6").format.font.color = "#FF0000";
   h.getRange("G6").format.font.size = 14;
-  const cuerpo = h.getRange("A9:H" + ultima);
+  const cuerpo = h.getRange("A9:" + (ancha > "I" ? "H" : ancha) + ultima);
   cuerpo.format.verticalAlignment = "Center";
   // bandas, textos y encabezados de cada tabla, con los colores del original
   dz.celdas.forEach(([rango, valor, e]) => {
-    h.getRange(rango.split(":")[0]).values = [[valor]];
+    if (valor !== null) h.getRange(rango.split(":")[0]).values = [[valor]];
     if (rango.includes(":")) unir(h, rango);
     const g = h.getRange(rango);
+    if (e.i) g.format.font.italic = true;
     if (e.f) g.format.fill.color = e.f;
     if (e.c) g.format.font.color = e.c;
     g.format.font.bold = !!e.b;
@@ -853,21 +861,50 @@ function plantillaFormulario(h, def) {
     if (e.h) g.format.horizontalAlignment = e.h;
     if (e.w) g.format.wrapText = true;
   });
+  (dz.uniones || []).forEach((r) => unir(h, r));
   // casillas donde se escribe
-  cadaCampo(def, (t, c, fila) => {
-    const rango = rangoDe(c, fila);
-    // formato de texto ANTES de combinar: teléfonos, años y valores quedan como se escriben
-    if (c.tipo !== "sino" && c.tipo !== "riesgo") h.getRange(c.col + fila).numberFormat = [["@"]];
-    if (c.hasta) unir(h, rango);
+  cadaCampo(def, (t, c, fila, i) => {
+    const { celda, rango } = casillaDe(t, c, fila);
+    if (rango.includes(":")) unir(h, rango);
+    // el formato del número va DESPUÉS de combinar (al combinar, Excel lo pierde); en los textos, «@» deja teléfonos y años como se escriben
+    if (CIFRAS.includes(c.tipo)) h.getRange(celda).numberFormat = [[c.porFormato ? c.porFormato[i] : c.formato]];
+    else if (c.tipo !== "sino" && c.tipo !== "riesgo") h.getRange(celda).numberFormat = [["@"]];
     const g = h.getRange(rango);
     // Excel real devolvía las casillas combinadas a la letra y alineación por defecto: se fijan sobre toda el área
     g.format.font.name = "Arial";
     g.format.font.size = 11;
     g.format.verticalAlignment = "Center";
     g.format.wrapText = true;
-    if (c.tipo === "sino") lista(h, c.col + fila, "SI,NO");
-    if (c.tipo === "riesgo") lista(h, c.col + fila, NIVELES_LISTA);
+    if (c.tipo === "sino") lista(h, celda, "SI,NO");
+    if (c.tipo === "riesgo") lista(h, celda, NIVELES_LISTA);
+    if (c.tipo === "opciones") lista(h, celda, c.opciones.join(","));
     if (c.tipo === "sino" || c.tipo === "riesgo") g.format.horizontalAlignment = "Center";
+  });
+  // totales, porcentajes, resultados y textos que la hoja calcula sola
+  (dz.formulas || []).forEach((x) => {
+    const [, col, fila] = x.a.match(/^([A-Z]+)(\d+)$/);
+    const fin = +fila + (x.filas || 1) - 1;
+    const rango = x.a + (x.hasta || fin > +fila ? ":" + (x.hasta || col) + fin : "");
+    if (rango.includes(":")) unir(h, rango);
+    if (x.fmt) h.getRange(x.a).numberFormat = [[x.fmt]];
+    h.getRange(x.a).formulas = [[x.f]];
+    const g = h.getRange(rango);
+    g.format.font.name = x.grafica ? "Segoe UI Symbol" : "Arial";
+    g.format.font.size = x.grafica ? 16 : 11;
+    g.format.verticalAlignment = "Center";
+    if (x.texto) g.format.wrapText = true;
+    if (x.grafica) g.format.font.color = COLOR;
+    if (x.grafica || x.centro) g.format.horizontalAlignment = "Center";
+    const e = x.e || {};
+    if (e.f) g.format.fill.color = e.f;
+    if (e.c) g.format.font.color = e.c;
+    if (e.b) g.format.font.bold = true;
+    if (e.h) g.format.horizontalAlignment = e.h;
+  });
+  (dz.enlaces || []).forEach(([a, texto, url]) => {
+    h.getRange(a).hyperlink = { address: url, textToDisplay: texto };
+    h.getRange(a).format.font.color = "#0563C1";
+    h.getRange(a).format.font.underline = "Single";
   });
   def.tablas.forEach((t) =>
     t.filas.forEach((fila, i) => {
@@ -904,19 +941,21 @@ function plantillaFormulario(h, def) {
     g.format.font.color = "#FFFFFF";
     Object.entries(extra).forEach(([k, v]) => (k === "negrita" ? (g.format.font.bold = v) : k === "tam" ? (g.format.font.size = v) : (g.format[k] = v)));
   };
-  panel("I1:I2", "DESCRIPCIÓN", { negrita: true, tam: 14, horizontalAlignment: "Center", verticalAlignment: "Center" });
-  panel("I3:I10", def.descripcion);
-  panel("I11", "INSTRUCCIONES DE USO", { negrita: true, tam: 14 });
-  panel("I12:I22", def.instrucciones[0]);
-  panel("I23:I30", def.instrucciones[1]);
-  panel("I31:I32", "PREGUNTAS", { negrita: true, horizontalAlignment: "Center", verticalAlignment: "Center" });
+  const zona = dz.panel || PANEL_DERECHO;
+  const [rotuloInstr, textos] = zona.instrucciones;
+  panel(zona.descripcion[0], "DESCRIPCIÓN", { negrita: true, tam: 14, horizontalAlignment: "Center", verticalAlignment: "Center" });
+  panel(zona.descripcion[1], def.descripcion);
+  panel(rotuloInstr, "INSTRUCCIONES DE USO", { negrita: true, tam: 14 });
+  textos.forEach((r, i) => panel(r, def.instrucciones[i]));
+  const celdaPregunta = zona.preguntas.split(":")[0];
+  panel(zona.preguntas, "PREGUNTAS", { negrita: true, horizontalAlignment: "Center", verticalAlignment: "Center" });
   const nq = def.preguntas.length + 1;
-  lista(h, "I31", "=$BG$1:$BG$" + nq);
+  lista(h, celdaPregunta, "=$BG$1:$BG$" + nq);
   h.getRange("BG1:BH1").values = [["PREGUNTAS", "Seleccione en la lista desplegable dando clic en el botón ubicado en el lateral del texto PREGUNTAS"]];
   def.preguntas.forEach((p, i) => (h.getRange("BG" + (2 + i) + ":BH" + (2 + i)).values = [[p.q, p.a]]));
-  h.getRange("I33").formulas = [["=+VLOOKUP(I31,$BG$1:$BH$" + nq + ",2,FALSE)"]];
-  unir(h, "I33:I39");
-  const r = h.getRange("I33:I39");
+  h.getRange(zona.respuesta.split(":")[0]).formulas = [["=+VLOOKUP(" + celdaPregunta + ",$BG$1:$BH$" + nq + ",2,FALSE)"]];
+  unir(h, zona.respuesta);
+  const r = h.getRange(zona.respuesta);
   r.format.wrapText = true;
   r.format.verticalAlignment = "Center";
   r.format.horizontalAlignment = "Center";
@@ -924,11 +963,52 @@ function plantillaFormulario(h, def) {
   r.format.font.color = "#FFFFFF";
 }
 
+/* Organigrama del original: cuadros y líneas que se pueden mover y editar en la hoja. */
+async function dibujarOrganigrama(ctx, h, o) {
+  try {
+    const base = h.getRange("A" + o.fila);
+    base.load("top,left");
+    await ctx.sync();
+    const x0 = base.left || 0;
+    const y0 = base.top || 0;
+    o.lineas.forEach(([a, b, c, d]) => {
+      const l = h.shapes.addLine(x0 + a, y0 + b, x0 + c, y0 + d, "Straight");
+      l.lineFormat.color = "#595959";
+    });
+    o.cajas.forEach((c, i) => {
+      const g = h.shapes.addGeometricShape(c.r ? "RoundRectangle" : "Rectangle");
+      g.name = "AuditX Organigrama " + (i + 1);
+      g.left = x0 + c.x;
+      g.top = y0 + c.y;
+      g.width = c.w;
+      g.height = c.h;
+      g.fill.setSolidColor(c.r ? "#DCEAF7" : "#FFFFFF");
+      g.lineFormat.color = "#156082";
+      g.textFrame.textRange.text = c.t;
+      g.textFrame.textRange.font.size = 9;
+      g.textFrame.textRange.font.name = "Arial";
+      g.textFrame.textRange.font.color = "#000000";
+      g.textFrame.textRange.font.bold = !!c.r;
+      g.textFrame.horizontalAlignment = "Center";
+      g.textFrame.verticalAlignment = "Middle";
+    });
+    await ctx.sync();
+  } catch (e) {
+    console.warn("AuditX: no se pudo dibujar el organigrama; se deja como lista", e);
+    const celda = h.getRange("A" + o.fila);
+    celda.values = [[o.cajas.map((c) => c.t).join(" · ")]];
+    celda.format.wrapText = true;
+    await ctx.sync();
+  }
+}
+
 function llenarFormulario(h, datos, def) {
   cadaCampo(def, (t, c, fila, i) => {
-    h.getRange(c.col + fila).values = [[datos.tablas[t.id][i][c.k]]];
+    const v = datos.tablas[t.id][i][c.k];
+    h.getRange(casillaDe(t, c, fila).celda).values = [[c.tipo === "porcentaje" && v !== "" ? v / 100 : v]];
   });
-  def.tablas.forEach((t) => t.filas.forEach((fila, i) => (h.getRange("A" + fila).format.rowHeight = altoDeRenglon(def, t, datos.tablas[t.id][i], def.diseno.altos[fila] || 27))));
+  const base = (fila) => def.diseno.altos[fila] || def.diseno.altoBase || 27;
+  def.tablas.forEach((t) => t.filas.forEach((fila, i) => (h.getRange("A" + fila).format.rowHeight = altoDeRenglon(def, t, datos.tablas[t.id][i], base(fila)))));
   llenarRiesgos(h, datos.riesgos, def.diseno.riesgos);
   h.getRange(def.diseno.final.split(":")[0]).values = [[datos.final]];
 }
@@ -953,6 +1033,7 @@ export async function escribirHoja(def, datos, { encabezado = {}, activar = true
         h = hojaSegura(ctx.workbook.worksheets.add(def.hoja));
         creada = true;
         k.plantilla(h, def);
+        if (def.diseno && def.diseno.organigrama) await dibujarOrganigrama(ctx, h, def.diseno.organigrama);
       }
       h.visibility = "Visible";
       datosEncargo(h, encabezado);

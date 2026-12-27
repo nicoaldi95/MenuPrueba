@@ -9,7 +9,7 @@ import proyecto from "./proyecto.js";
 import { montarFicha } from "./flujo-ficha.js";
 import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, escalaDe, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
-import { SINO, conDatos } from "./papel-tablas.js";
+import { SINO, conDatos, CIFRAS, verNumero, tituloRenglon, pistaDe } from "./papel-tablas.js";
 
 /* global document */
 
@@ -24,7 +24,7 @@ export const montarLista = (id) => (c) => {
   const abajo = el("div", "pl");
   c.append(arriba, abajo);
   const ficha = montarFicha(arriba, id, { simularContenido: false });
-  const f = { aviso: null, editRiesgo: null, editDoc: null, pregunta: "", ver: {} };
+  const f = { aviso: null, editRiesgo: null, editDoc: null, pregunta: "", ver: {}, abiertos: new Set() };
   const yo = () => flujo.usuarioActual();
   const por = () => (yo() ? yo().id : "");
 
@@ -176,18 +176,18 @@ export const montarLista = (id) => (c) => {
     const caja = el("div", "pl-req pl-renglon");
     caja.dataset.tabla = t.id;
     caja.dataset.fila = fila.n;
-    caja.append(el("p", "pl-req-t", t.fija ? t.etiquetas[i] : (t.renglon || "Renglón") + " " + fila.n));
+    caja.append(el("p", "pl-req-t", tituloRenglon(t, i)));
+    if (t.ayudas && t.ayudas[i]) caja.append(el("p", "fm-ayuda pl-req-ctx", t.ayudas[i]));
     const pista = el("p", "fm-ayuda");
     pista.dataset.zona = "pista";
-    const poniendoPista = (x) => {
-      if (!t.formula) return;
-      const v = x[t.formula.campo];
-      pista.textContent = v === "SI" ? t.formula.si : v === "NO" ? t.formula.no : "";
-    };
+    const poniendoPista = (x) => (pista.textContent = pistaDe(t, x));
     t.campos.forEach((c) => {
-      const opciones = c.tipo === "sino" ? ["", ...SINO] : c.tipo === "riesgo" ? NIVELES : null;
-      const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: fila[c.k] });
+      const opciones = c.tipo === "sino" ? ["", ...SINO] : c.tipo === "riesgo" ? NIVELES : c.tipo === "opciones" ? ["", ...c.opciones] : null;
+      const cifra = CIFRAS.includes(c.tipo);
+      const ver = (v) => (cifra ? verNumero(v) : v);
+      const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.tipo === "porcentaje" ? c.etiqueta + " (%)" : c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: ver(fila[c.k]) });
       if (!opciones) x.ctrl.maxLength = c.tipo === "area" ? LARGOS.comentario : LARGOS.texto;
+      if (cifra) x.ctrl.inputMode = "decimal";
       x.ctrl.addEventListener("change", async () => {
         const r = await papel.guardarCelda(t.id, fila.n, { [c.k]: x.valor() }, { por: por() });
         if (!r.ok) {
@@ -195,20 +195,28 @@ export const montarLista = (id) => (c) => {
           return pintar();
         }
         f.aviso = null;
+        if (cifra) x.ctrl.value = ver(r.fila[c.k]);
         poniendoPista(r.fila);
         repintarResumen();
+        const n = abajo.querySelector("[data-cuenta='" + t.grupo + "']");
+        if (n) n.textContent = cuentaDe(t.grupo);
       });
       caja.append(x.nodo);
     });
     poniendoPista(fila);
-    if (t.formula) caja.append(pista);
+    if (t.formula || t.pista) caja.append(pista);
     return caja;
+  };
+  /* En los papeles largos cada sección va plegada; la cuenta dice cuánto lleva escrito. */
+  const cuentaDe = (grupo) => {
+    const d = papel.obtener();
+    const n = def.tablas.filter((t) => t.grupo === grupo).reduce((s, t) => s + d.tablas[t.id].filter((x) => conDatos(def, t, x)).length, 0);
+    return n ? " · " + n + " renglón(es) con datos" : " · sin datos";
   };
   const tablasBloques = () => {
     const d = papel.obtener();
     const grupos = [...new Set(def.tablas.map((t) => t.grupo))];
-    return grupos.map((g) => {
-      const s = sec(g, "tabla-" + def.tablas.find((t) => t.grupo === g).id);
+    const llenar = (s, g) =>
       def.tablas
         .filter((t) => t.grupo === g)
         .forEach((t) => {
@@ -229,7 +237,45 @@ export const montarLista = (id) => (c) => {
             s.append(b);
           } else if (!t.fija) s.append(el("p", "fm-ayuda", "Son los " + filas.length + " renglones de la hoja original."));
           if (t.nota) s.append(el("p", "fm-ayuda pl-req-ctx", t.nota));
+          (t.enlaces || []).forEach((x) => {
+            const a = el("a", "fm-enlace", x.texto);
+            a.href = x.url;
+            a.target = "_blank";
+            a.rel = "noopener";
+            s.append(a);
+          });
         });
+    return grupos.map((g) => {
+      const nombre = "tabla-" + def.tablas.find((t) => t.grupo === g).id;
+      if (!def.plegable) {
+        const s = sec(g, nombre);
+        llenar(s, g);
+        return s;
+      }
+      const s = el("details", "fm-tarjeta pl-grupo");
+      s.dataset.seccion = nombre;
+      const titulo = el("summary", "fm-tarjeta-t", g);
+      const cuenta = el("span", "fm-ayuda", cuentaDe(g));
+      cuenta.dataset.cuenta = g;
+      titulo.append(cuenta);
+      s.append(titulo);
+      // el contenido se arma al abrir: así el panel no carga cientos de casillas de una vez
+      const abrir = () => {
+        if (s.dataset.lleno) return;
+        s.dataset.lleno = "1";
+        llenar(s, g);
+      };
+      if (f.abiertos.has(g)) {
+        s.open = true;
+        abrir();
+      }
+      s.addEventListener("toggle", () => {
+        if (!s.isConnected) return;
+        if (s.open) {
+          f.abiertos.add(g);
+          abrir();
+        } else f.abiertos.delete(g);
+      });
       return s;
     });
   };

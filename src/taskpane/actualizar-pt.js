@@ -131,7 +131,7 @@ export async function actualizar({ archivo, etapasElegidas }, { por, alAvanzar =
             r.sinHojaAntes.push(nombre);
           } else if (FORMULARIOS[nombre]) {
             try {
-              const rg = t.getRange(RANGO_LECTURA);
+              const rg = t.getRange(FORMULARIOS[nombre].rango || RANGO_LECTURA);
               rg.load("values");
               await ctx.sync();
               lecturas.push({ nombre, etapa: etapa.id, valores: rg.values });

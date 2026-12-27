@@ -18,8 +18,9 @@ import { leerPapelLista, leerAA01, leerAA02, leerAA03 } from "./hoja-lectura.js"
 /* Rango que se lee de la hoja anterior: cubre hasta la última fila y columna que usa cualquiera de estos papeles. */
 export const RANGO_LECTURA = "A1:M260";
 
-const deLista = (id) => ({
+const deLista = (id, rango) => ({
   id,
+  rango,
   async traer(valores, { por }) {
     const p = await cargarPapel(id);
     const { datos, avisos } = leerPapelLista(p.def, valores);
@@ -56,4 +57,5 @@ export const FORMULARIOS = {
   "AA-09 Otros Requerimientos": deLista("AA-09"),
   "BA-01 Actividades Preliminares": deLista("BA-01"),
   "BA-02-1 Alcance de Auditoría": deLista("BA-02-1"),
+  "BA-02-2 Análisis Modelo Negocio": deLista("BA-02-2", "A1:M598"), // hoja larga
 };
