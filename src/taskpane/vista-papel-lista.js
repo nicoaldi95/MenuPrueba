@@ -430,7 +430,7 @@ export const montarLista = (id) => (c) => {
     abajo.append(hojaBloque());
   };
 
-  const h = enCambios(abajo, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:proyecto-cambio", "auditx:flujo-cambio"]);
+  const h = enCambios(abajo, pintar, ["auditx:flujo-usuario", "auditx:flujo-config", "auditx:proyecto-cambio", "auditx:flujo-cambio", "auditx:papel-lista-traido"]);
   papel.cargar().then(pintar);
   return { destruir: () => (ficha.destruir && ficha.destruir(), h.destruir()) };
 };

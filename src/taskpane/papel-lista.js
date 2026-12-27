@@ -470,6 +470,8 @@ function crearPapel(def) {
       datos.planTocado = true;
     }
     await cambio(por, deHoja ? "Se trajeron los cambios escritos en la hoja." : "Se trajo la información de la hoja del archivo anterior.");
+    // si el papel ya estaba en elaboración el flujo no avisa nada: la pantalla abierta se repinta con este aviso
+    document.dispatchEvent(new CustomEvent("auditx:papel-lista-traido", { detail: { id: def.id } }));
     return { ok: true, descartados };
   }
 

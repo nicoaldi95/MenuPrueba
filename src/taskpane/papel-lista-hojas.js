@@ -856,13 +856,18 @@ function plantillaFormulario(h, def) {
   // casillas donde se escribe
   cadaCampo(def, (t, c, fila) => {
     const rango = rangoDe(c, fila);
+    // formato de texto ANTES de combinar: teléfonos, años y valores quedan como se escriben
+    if (c.tipo !== "sino" && c.tipo !== "riesgo") h.getRange(c.col + fila).numberFormat = [["@"]];
     if (c.hasta) unir(h, rango);
     const g = h.getRange(rango);
+    // Excel real devolvía las casillas combinadas a la letra y alineación por defecto: se fijan sobre toda el área
+    g.format.font.name = "Arial";
+    g.format.font.size = 11;
+    g.format.verticalAlignment = "Center";
     g.format.wrapText = true;
     if (c.tipo === "sino") lista(h, c.col + fila, "SI,NO");
     if (c.tipo === "riesgo") lista(h, c.col + fila, NIVELES_LISTA);
     if (c.tipo === "sino" || c.tipo === "riesgo") g.format.horizontalAlignment = "Center";
-    else h.getRange(c.col + fila).numberFormat = [["@"]]; // teléfonos, años y valores quedan como se escriben
   });
   def.tablas.forEach((t) =>
     t.filas.forEach((fila, i) => {
