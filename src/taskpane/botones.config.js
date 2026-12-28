@@ -257,8 +257,8 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-expertos", etiqueta: "Evaluación de Auditores Expertos Externos",
         hijos: [
-          { tipo: "boton", id: "BG-01", etiqueta: "BG-01 Utilización del trabajo de un auditor experto (NIA 620)", accion: "pendiente", ayuda: "Documente la utilización del trabajo de un auditor experto en el encargo" },
-          { tipo: "boton", id: "BG-02", etiqueta: "BG-02 Evaluación de auditores expertos externos", accion: "pendiente", ayuda: "Evalúe a los auditores expertos externos a través de este documento" },
+          { tipo: "boton", id: "BG-01", etiqueta: "BG-01 Utilización del trabajo de un auditor experto (NIA 620)", accion: "flujo", hoja: "BG-01 Uso Auditor Experto", codigo: "BG-01", enFlujo: true, ayuda: "Documente la utilización del trabajo de un auditor experto en el encargo" },
+          { tipo: "boton", id: "BG-02", etiqueta: "BG-02 Evaluación de auditores expertos externos", accion: "flujo", hoja: "BG-02 Evaluacion Auditores Exp.", codigo: "BG-02", enFlujo: true, ayuda: "Evalúe a los auditores expertos externos a través de este documento" },
         ],
       },
       {
