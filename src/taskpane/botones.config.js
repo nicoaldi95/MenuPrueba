@@ -225,8 +225,8 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-fraude", etiqueta: "Eval. del Riesgo de Fraude",
         hijos: [
-          { tipo: "boton", id: "BA-11-2", etiqueta: "BA-11-2 Lista de chequeo fraude", accion: "pendiente", ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
-          { tipo: "boton", id: "BA-11-3", etiqueta: "BA-11-3 Respuesta a los riesgos de fraude identificados", accion: "pendiente", ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
+          { tipo: "boton", id: "BA-11-2", etiqueta: "BA-11-2 Lista de chequeo fraude", accion: "flujo", hoja: "BA-11-2 Checklst Fraude", codigo: "BA-11-2", enFlujo: true, ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
+          { tipo: "boton", id: "BA-11-3", etiqueta: "BA-11-3 Respuesta a los riesgos de fraude identificados", accion: "flujo", hoja: "BA-11-3 Resp. Riesgos de Fraude", codigo: "BA-11-3", enFlujo: true, ayuda: "Documentar las respuestas a los riesgos significativos de fraude identificados que puedan tener efecto en la preparación y emisión de reportes" },
         ],
       },
       { tipo: "boton", id: "BA-15", etiqueta: "BA-15 Modelo de estrategia", accion: "pendiente", ayuda: "Documente las decisiones de estrategia y planificación para la ejecución de la auditoría" },

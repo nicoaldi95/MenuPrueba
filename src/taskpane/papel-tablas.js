@@ -111,6 +111,13 @@ export function revisarTablas(def, tablas, final = "") {
       if (!llenas.length || (t.fija && !llenas.some((f) => f[t.principal]))) falta("Registre al menos un renglón en «" + t.titulo + "» (" + t.grupo.replace(/^[a-z]\. /, "") + ").", 1);
     }
     if (t.fija) {
+      // BA-11-2: cada punto se califica (probabilidad e impacto) o se explica por qué no aplica
+      if (t.exigeAlguno) {
+        total += filas.length;
+        const sin = filas.filter((f) => !t.exigeAlguno.some((g) => g.every((k) => String(f[k] || "").trim())));
+        hechas += filas.length - sin.length;
+        if (sin.length) falta("Falta calificar " + sin.length + " de " + filas.length + " en «" + t.titulo + "» (probabilidad e impacto, o una observación que explique por qué no aplica).", sin[0].n);
+      }
       (t.exige || []).forEach((k) => {
         total += filas.length;
         const sin = filas.filter((f) => !f[k]);

@@ -18,3 +18,8 @@ export function evaluar(prob, impacto) {
   const i = indiceEscala(impacto);
   return p && i ? ESCALA[TABLA[i - 1][p - 1] - 1] : "";
 }
+
+/* La misma matriz escrita como fórmula, para que la hoja calcule sola el nivel (p: casilla de probabilidad, i: de impacto). */
+export const LISTA_ESCALA = "{" + ESCALA.map((x) => '"' + x + '"').join(",") + "}";
+const MATRIZ = "{" + TABLA.map((fila) => fila.join(",")).join(";") + "}";
+export const fNivel = (p, i) => "=IFERROR(INDEX(" + LISTA_ESCALA + ",INDEX(" + MATRIZ + ",MATCH(" + i + "," + LISTA_ESCALA + ",0),MATCH(" + p + "," + LISTA_ESCALA + ',0))),"")';
