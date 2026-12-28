@@ -1116,7 +1116,8 @@ async function dibujarOrganigrama(ctx, h, o) {
 function llenarFormulario(h, datos, def) {
   cadaCampo(def, (t, c, fila, i) => {
     const r = datos.tablas[t.id][i];
-    const v = r[c.k] || (c.marcador ? c.marcador[i] : r[c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
+    // BS-01: el rótulo («Control 1:») y lo escrito van en la misma casilla
+    const v = c.prefijo ? (c.prefijo[i] + " " + r[c.k]).trim() : r[c.k] || (c.marcador ? c.marcador[i] : r[c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
     const { celda, rango } = casillaDe(t, c, fila);
     // BA-15: en el cronograma del original la fase de cada actividad es una casilla verde
     if (c.color) {

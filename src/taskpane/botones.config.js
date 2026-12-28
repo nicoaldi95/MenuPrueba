@@ -264,8 +264,8 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-ti", etiqueta: "Evaluación de T.I.",
         hijos: [
-          { tipo: "boton", id: "BS-01", etiqueta: "BS-01 Evaluación de T.I.", accion: "pendiente", ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
-          { tipo: "boton", id: "BS-02", etiqueta: "BS-02 Comprensión general del ambiente informático", accion: "pendiente", ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
+          { tipo: "boton", id: "BS-01", etiqueta: "BS-01 Evaluación de T.I.", accion: "flujo", hoja: "BS-01 Evaluación T.I.", codigo: "BS-01", enFlujo: true, ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
+          { tipo: "boton", id: "BS-02", etiqueta: "BS-02 Comprensión general del ambiente informático", accion: "flujo", hoja: "BS-02 Comprension Ambiente Inf", codigo: "BS-02", enFlujo: true, ayuda: "Evaluación del entorno de Tecnologías de Información en la empresa" },
         ],
       },
       {

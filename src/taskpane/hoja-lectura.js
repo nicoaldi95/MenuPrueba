@@ -240,7 +240,7 @@ function leerFormulario(def, v, avisos) {
           fila[c.k] = n === null ? "" : n;
         } else if (c.tipo === "opciones") {
           const r = coincide(bruto, c.opciones);
-          if (bruto && !r) avisos.push(donde() + ": «" + bruto + "» no está en la lista de «" + c.etiqueta + "».");
+          if (bruto && !r && !(c.marcador && bruto === c.marcador[i])) avisos.push(donde() + ": «" + bruto + "» no está en la lista de «" + c.etiqueta + "».");
           fila[c.k] = r;
         } else if (c.tipo === "casilla") {
           fila[c.k] = bruto ? "X" : ""; // cualquier marca vale
@@ -258,7 +258,8 @@ function leerFormulario(def, v, avisos) {
           const r = coincide(bruto, NIVELES);
           if (bruto && !r) avisos.push(donde() + ": el nivel de riesgo «" + bruto + "» no está en la lista.");
           fila[c.k] = r || def.riesgoPorDefecto || "MEDIO";
-        } else fila[c.k] = c.marcador && bruto === c.marcador[i] ? "" : bruto;
+        } else if (c.prefijo) fila[c.k] = bruto.startsWith(c.prefijo[i]) ? bruto.slice(c.prefijo[i].length).trim() : bruto;
+        else fila[c.k] = c.marcador && bruto === c.marcador[i] ? "" : bruto;
       });
       return fila;
     });
