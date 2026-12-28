@@ -149,6 +149,14 @@ export function revisarTablas(def, tablas, final = "") {
     if (hay) hechas += 1;
     else bloqueos.push({ grupo: grupo[0].titulo, texto: def.oFinal || "Registre al menos un renglón en «" + grupo.map((t) => t.titulo).join("» o en «") + "».", destino: { tabla: grupo[0].id, n: 1 } });
   }
+  // BB-1/BB-2: comprobaciones propias del papel (cifras que faltan, balance que no cuadra, partidas atípicas)
+  if (def.revisarExtra) {
+    const x = def.revisarExtra({ tablas, final });
+    bloqueos.push(...x.bloqueos);
+    avisos.push(...x.avisos);
+    total += x.total || 0;
+    hechas += x.hechas || 0;
+  }
   return { bloqueos, avisos, total, hechas, renglones };
 }
 

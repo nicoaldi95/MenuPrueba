@@ -233,9 +233,9 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-analitica", etiqueta: "Analítica",
         hijos: [
-          { tipo: "boton", id: "BB", etiqueta: "BB Revisión Analítica Inicial", accion: "pendiente", ayuda: "El propósito de este papel de trabajo es documentar las variaciones significativas en los estados financieros preliminares, con el fin de identificar riesgos adicionales a los ya identificados" },
-          { tipo: "boton", id: "BB-1", etiqueta: "BB-1 Revisión Analítica", accion: "pendiente", ayuda: "Acá podrá ingresar la información financiera para realizar los análisis horizontal y vertical" },
-          { tipo: "boton", id: "BB-2", etiqueta: "BB-2 Indicadores Financieros - Analítica Inicial", accion: "pendiente", ayuda: "Encuentre un documento con los indicadores financieros y un dashboard sobre la analítica inicial" },
+          { tipo: "boton", id: "BB", etiqueta: "BB Revisión Analítica Inicial", accion: "flujo", hoja: "BB Revisión Analitica Inicial", codigo: "BB", enFlujo: true, ayuda: "El propósito de este papel de trabajo es documentar las variaciones significativas en los estados financieros preliminares, con el fin de identificar riesgos adicionales a los ya identificados" },
+          { tipo: "boton", id: "BB-1", etiqueta: "BB-1 Revisión Analítica", accion: "flujo", hoja: "BB-1 Revisión Analítica Inicial", codigo: "BB-1", enFlujo: true, ayuda: "Acá podrá ingresar la información financiera para realizar los análisis horizontal y vertical" },
+          { tipo: "boton", id: "BB-2", etiqueta: "BB-2 Indicadores Financieros - Analítica Inicial", accion: "flujo", hoja: "BB-2 Ind. Fros. Analítica ini.", codigo: "BB-2", enFlujo: true, ayuda: "Encuentre un documento con los indicadores financieros y un dashboard sobre la analítica inicial" },
         ],
       },
       {

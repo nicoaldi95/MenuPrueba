@@ -968,3 +968,15 @@ html[data-tema="oscuro"] .ti-cambios strong { color: #e9c46a; }
 /* papeles largos: secciones plegables */
 .pl-grupo > summary { cursor: pointer; list-style-position: inside; }
 .pl-grupo > summary .fm-ayuda { font-weight: 400; }
+
+/* Revisión analítica (BB-1 / BB-2) */
+.pl-analisis { font-weight: 600; margin: 6px 0 0; }
+.pl-analisis:empty { display: none; }
+.pl-conjunto { margin: 8px 0; }
+.pl-conjunto .fm-check { margin-top: 4px; }
+.pl-tabla-calc { width: 100%; border-collapse: collapse; font-size: 11px; margin: 6px 0; }
+.pl-tabla-calc th, .pl-tabla-calc td { border-bottom: 1px solid #d9d9d9; padding: 3px 4px; text-align: right; overflow-wrap: anywhere; }
+.pl-tabla-calc th:first-child, .pl-tabla-calc td:first-child { text-align: left; }
+.pl-matriz { display: grid; grid-template-columns: 58px repeat(5, 1fr); gap: 2px; font-size: 9px; margin: 6px 0; }
+.pl-matriz > div { min-height: 26px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; border-radius: 2px; overflow-wrap: anywhere; }
+.pl-tabla-calc th:not(:first-child), .pl-tabla-calc td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }

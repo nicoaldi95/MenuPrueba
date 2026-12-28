@@ -232,31 +232,147 @@ export const montarLista = (id) => (c) => {
     const pista = el("p", "fm-ayuda");
     pista.dataset.zona = "pista";
     const poniendoPista = (x) => (pista.textContent = pistaDe(t, x));
-    t.campos.forEach((c) => {
+    const analisis = def.analisis ? el("p", "fm-ayuda pl-analisis") : null;
+    if (analisis) {
+      analisis.dataset.zona = "analisis";
+      analisis.textContent = def.analisis(t, fila, papel.obtener());
+    }
+    const despues = () => {
+      const r = papel.obtener().tablas[t.id].find((x) => x.n === fila.n);
+      poniendoPista(r);
+      repintarResumen();
+      repintarAnalisis();
+      const n = abajo.querySelector("[data-cuenta='" + t.grupo + "']");
+      if (n) n.textContent = cuentaDe(t.grupo);
+    };
+    const guardar = async (campos, al) => {
+      const r = await papel.guardarCelda(t.id, fila.n, campos, { por: por() });
+      if (!r.ok) {
+        poner(r);
+        return pintar();
+      }
+      f.aviso = null;
+      if (al) al(r);
+      despues();
+    };
+    /* BB-1: proceso, aseveraciones y riesgo de cada cuenta van plegados y se arman al abrirlos. */
+    const casilla = (c, x) => {
+      const l = el("label", "fm-check");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = x[c.k] === "X";
+      cb.dataset.campo = "pl-" + t.id + "-" + fila.n + "-" + c.k;
+      cb.addEventListener("change", () => guardar({ [c.k]: cb.checked ? "X" : "" }));
+      l.append(cb, el("span", null, c.etiqueta));
+      return l;
+    };
+    const poner1 = (destino, c, valores) => {
+      if (c.tipo === "casilla") return destino.append(casilla(c, valores));
       const opciones = c.tipo === "sino" ? ["", ...SINO] : c.tipo === "riesgo" ? NIVELES : c.tipo === "opciones" ? ["", ...c.opciones] : null;
       const cifra = CIFRAS.includes(c.tipo);
       const ver = (v) => (cifra ? verNumero(v) : v);
-      const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.tipo === "porcentaje" ? c.etiqueta + " (%)" : c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: ver(fila[c.k]) });
+      const x = campo({ id: "pl-" + t.id + "-" + fila.n + "-" + c.k, etiqueta: c.tipo === "porcentaje" ? c.etiqueta + " (%)" : c.etiqueta, tipo: opciones ? "select" : c.tipo === "area" ? "textarea" : "text", ...(opciones ? { opciones } : {}), valor: ver(valores[c.k]) });
       if (!opciones) x.ctrl.maxLength = c.largo || (c.tipo === "area" ? LARGOS.comentario : LARGOS.texto);
       if (cifra) x.ctrl.inputMode = "decimal";
-      x.ctrl.addEventListener("change", async () => {
-        const r = await papel.guardarCelda(t.id, fila.n, { [c.k]: x.valor() }, { por: por() });
-        if (!r.ok) {
-          poner(r);
-          return pintar();
-        }
-        f.aviso = null;
-        if (cifra) x.ctrl.value = ver(r.fila[c.k]);
-        poniendoPista(r.fila);
-        repintarResumen();
-        const n = abajo.querySelector("[data-cuenta='" + t.grupo + "']");
-        if (n) n.textContent = cuentaDe(t.grupo);
-      });
-      caja.append(x.nodo);
-    });
+      x.ctrl.addEventListener("change", () => guardar({ [c.k]: x.valor() }, (r) => cifra && (x.ctrl.value = ver(r.fila[c.k]))));
+      destino.append(x.nodo);
+    };
+    t.campos.filter((c) => !c.mas).forEach((c) => poner1(caja, c, fila));
+    if (analisis) caja.append(analisis);
     poniendoPista(fila);
-    if (t.formula || t.pista || t.nivel) caja.append(pista);
+    const mas = t.campos.filter((c) => c.mas);
+    if (mas.length) {
+      const d = el("details", "pl-det pl-mas");
+      const clave = "mas:" + t.id + ":" + fila.n;
+      d.append(el("summary", null, def.tituloMas || "Más datos"));
+      if (t.nivel) d.append(pista);
+      const abrir = () => {
+        if (d.dataset.lleno) return;
+        d.dataset.lleno = "1";
+        const actual = papel.obtener().tablas[t.id].find((x) => x.n === fila.n);
+        let conjunto = null;
+        mas.forEach((c) => {
+          if (!c.conjunto) return poner1(d, c, actual);
+          if (!conjunto || conjunto.dataset.nombre !== c.conjunto) {
+            conjunto = el("div", "pl-conjunto");
+            conjunto.dataset.nombre = c.conjunto;
+            conjunto.append(el("span", "fm-etiqueta", c.conjunto));
+            d.append(conjunto);
+          }
+          poner1(conjunto, c, actual);
+        });
+      };
+      if (f.abiertos.has(clave)) {
+        d.open = true;
+        abrir();
+      }
+      d.addEventListener("toggle", () => {
+        if (!d.isConnected) return;
+        if (d.open) {
+          f.abiertos.add(clave);
+          abrir();
+        } else f.abiertos.delete(clave);
+      });
+      caja.append(d);
+    } else if (t.formula || t.pista || t.nivel) caja.append(pista);
     return caja;
+  };
+  /* Lo que se calcula con varias casillas (variaciones, participación, totales) se refresca tras cada cambio. */
+  const repintarAnalisis = () => {
+    if (def.analisis) {
+      const d = papel.obtener();
+      abajo.querySelectorAll(".pl-renglon").forEach((caja) => {
+        const z = caja.querySelector("[data-zona=analisis]");
+        const t = def.tablas.find((x) => x.id === caja.dataset.tabla);
+        if (z && t) z.textContent = def.analisis(t, d.tablas[t.id].find((x) => String(x.n) === caja.dataset.fila), d);
+      });
+    }
+    const z = abajo.querySelector("[data-seccion=calculos]");
+    if (z) z.replaceWith(calculosBloque());
+  };
+  const calculosBloque = () => {
+    const s = el("details", "fm-tarjeta pl-grupo");
+    s.dataset.seccion = "calculos";
+    s.open = !f.abiertos.has("calculos-cerrado");
+    s.addEventListener("toggle", () => {
+      if (!s.isConnected) return;
+      if (s.open) f.abiertos.delete("calculos-cerrado");
+      else f.abiertos.add("calculos-cerrado");
+    });
+    const bloques = def.resumenVista(papel.obtener());
+    s.append(el("summary", "fm-tarjeta-t", bloques.map((b) => b.titulo).join(" y ")));
+    bloques.forEach((b) => {
+      if (bloques.length > 1) s.append(el("h4", "pl-req-sec", b.titulo));
+      if (b.matriz) return s.append(...matrizNodo(b.matriz));
+      const tabla = el("table", "pl-tabla-calc");
+      const cab = el("tr");
+      b.columnas.forEach((c) => cab.append(el("th", null, c)));
+      tabla.append(cab);
+      b.filas.forEach((fila) => {
+        const tr = el("tr");
+        fila.forEach((c) => tr.append(el("td", null, c)));
+        tabla.append(tr);
+      });
+      s.append(tabla);
+    });
+    return s;
+  };
+  const matrizNodo = (m) => {
+    const g = el("div", "pl-matriz");
+    g.dataset.zona = "matriz";
+    m.filas.forEach((fi) => {
+      g.append(el("div", null, fi));
+      m.columnas.forEach((co) => {
+        const c = m.celda(fi, co);
+        const d = el("div", null, c.texto);
+        d.style.background = c.color;
+        d.title = "Impacto " + fi + ", probabilidad " + co;
+        g.append(d);
+      });
+    });
+    g.append(el("div"));
+    m.columnas.forEach((co) => g.append(el("div", null, co)));
+    return [g, el("p", "fm-ayuda", m.pie)];
   };
   /* En los papeles largos cada sección va plegada; la cuenta dice cuánto lleva escrito. */
   const cuentaDe = (grupo) => {
@@ -552,7 +668,7 @@ export const montarLista = (id) => (c) => {
     abajo.append(resumenBloque(), encargoBloque());
     if (f.aviso) abajo.append(mensaje(f.aviso.texto, f.aviso.tipo));
     if (def.requerimientos) abajo.append(guiaBloque(), ...(def.plegable ? [...requerimientosPlegados(), el("p", "fm-ayuda", def.notaFinal)] : [requerimientosBloque()]));
-    if (def.tablas) abajo.append(guiaBloque(), ...tablasBloques());
+    if (def.tablas) abajo.append(guiaBloque(), ...(def.resumenVista ? [calculosBloque()] : []), ...tablasBloques());
     if (def.compuestos) abajo.append(...cuadrosBloques());
     if (def.clasificacion) abajo.append(conclusionBloque());
     if (def.maxDocs) abajo.append(documentosBloque());

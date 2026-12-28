@@ -900,6 +900,7 @@ function celdasFijas(h, celdas) {
     if (e.s) g.format.font.size = e.s;
     if (e.h) g.format.horizontalAlignment = e.h;
     if (e.w) g.format.wrapText = true;
+    if (e.r) g.format.textOrientation = e.r; // aseveraciones en vertical (BB-1)
   });
 }
 
@@ -986,9 +987,10 @@ function plantillaFormulario(h, def) {
       lista(h, celda, "X");
       lista(h, casillaNo(t, c, fila), "X");
     } else if (c.tipo === "sino") lista(h, celda, "SI,NO");
+    if (c.tipo === "casilla") lista(h, celda, "X");
     if (c.tipo === "riesgo") lista(h, celda, NIVELES_LISTA);
     if (c.tipo === "opciones") lista(h, celda, c.opciones.join(","));
-    if (c.tipo === "sino" || c.tipo === "riesgo" || c.centro || esNota(c)) g.format.horizontalAlignment = "Center";
+    if (c.tipo === "sino" || c.tipo === "riesgo" || c.tipo === "casilla" || c.centro || esNota(c)) g.format.horizontalAlignment = "Center";
   });
   // totales, porcentajes, resultados y textos que la hoja calcula sola
   (dz.formulas || []).forEach((x) => {
@@ -1048,7 +1050,28 @@ function plantillaFormulario(h, def) {
     if (def.compuestos || dz.finalCentro) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
   }
   dz.cuadros.forEach((rango) => bordes(h, rango));
-  panelAyuda(h, def);
+  (dz.ocultas || []).forEach((c) => (h.getRange(c + ":" + c).columnHidden = true)); // columnas auxiliares ocultas en el original
+  (dz.condiciones || []).forEach((x) =>
+    x.rangos.forEach((rango) => {
+      const formatos = h.getRange(rango).conditionalFormats;
+      if (!formatos) return; // Excel antiguo: la hoja queda sin colores, pero se escribe completa
+      formatos.clearAll();
+      x.reglas.forEach(([texto, color]) => {
+        const f = formatos.add("ContainsText").textComparison;
+        f.format.font.color = color;
+        f.rule = { operator: "Contains", text: texto };
+      });
+    })
+  );
+  (dz.listas || []).forEach(([celda, origen]) => lista(h, celda, origen));
+  // BB-2: gráfica comparativa del indicador elegido (si la versión de Excel no la admite, la hoja queda sin ella)
+  if (dz.grafica && h.charts && h.charts.add) {
+    const g = h.charts.add("ColumnClustered", h.getRange(dz.grafica.datos), "Columns");
+    g.title.text = dz.grafica.titulo;
+    g.legend.visible = false;
+    g.setPosition(dz.grafica.desde, dz.grafica.hasta);
+  }
+  if (!dz.sinPanel) panelAyuda(h, def);
 }
 
 /* Organigrama del original: cuadros y líneas que se pueden mover y editar en la hoja. */
@@ -1239,6 +1262,17 @@ export async function escribirHoja(def, datos, { encabezado = {}, activar = true
     console.error("AuditX: no se pudo escribir la hoja «" + def.hoja + "»", e);
     return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
   }
+}
+
+export async function hayHoja(nombre) {
+  if (sinExcel()) return false;
+  let hallada = false;
+  await Excel.run(async (ctx) => {
+    const h = ctx.workbook.worksheets.getItemOrNullObject(nombre);
+    await ctx.sync();
+    hallada = !h.isNullObject;
+  });
+  return hallada;
 }
 
 export async function abrirHoja(def) {

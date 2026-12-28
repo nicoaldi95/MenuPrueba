@@ -57,6 +57,8 @@ export const ETAPAS = [
     "BA-11-3 Resp. Riesgos de Fraude",
     "BA-15 Modelo de Estrategia",
     "BB Revisión Analitica Inicial",
+    "BB-1 Revisión Analítica Inicial",
+    "BB-2 Ind. Fros. Analítica ini.",
     "BE-03 Eval. organizaciones Serv",
     "BE-06 Identif Riesgos Inc. Mat",
     "BE-07 Auditorías de grupos",

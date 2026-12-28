@@ -242,6 +242,8 @@ function leerFormulario(def, v, avisos) {
           const r = coincide(bruto, c.opciones);
           if (bruto && !r) avisos.push(donde() + ": «" + bruto + "» no está en la lista de «" + c.etiqueta + "».");
           fila[c.k] = r;
+        } else if (c.tipo === "casilla") {
+          fila[c.k] = bruto ? "X" : ""; // cualquier marca vale
         } else if (c.noCol) {
           // «SI» y «NO» son dos columnas: vale cualquier marca; si escribieron la palabra, manda la palabra
           const no = t(v, enFila, c.noCol);

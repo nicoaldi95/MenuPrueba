@@ -14,7 +14,7 @@ import { crearAlmacen } from "./almacen.js";
 import flujo, { ESTADO, hoyISO } from "./flujo.js";
 import proyecto from "./proyecto.js";
 import { DEFS } from "./papeles-lista-defs.js";
-import { escribirHoja, abrirHoja } from "./papel-lista-hojas.js";
+import { escribirHoja, abrirHoja, hayHoja } from "./papel-lista-hojas.js";
 import { ANIOS, temasDelPlan, filaPlan, planInicial, resumenPlan } from "./plan-capacitacion.js";
 import { SINO, tablasVacias, tocadas, revisarTablas, CIFRAS, aNumero } from "./papel-tablas.js";
 import { componer, fuentesDe, porRotulo } from "./papel-compuesto.js";
@@ -140,6 +140,7 @@ function crearPapel(def) {
     docs: [],
     ...(def.tablas ? { tablas: tablasVacias(def) } : {}),
     ...(def.compuestos ? { compuesto: {} } : {}),
+    ...(def.origen ? { origen: null } : {}), // BB-2: las cifras de la BB-1 con las que se calculó
     sinOtros: false,
     riesgos: [],
     plan: def.plan ? planInicial(def) : null,
@@ -169,7 +170,7 @@ function crearPapel(def) {
   };
 
   /* ---- firma: el sello cubre todo el contenido; si algo cambia después, deja de coincidir ---- */
-  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}), ...(def.tablas ? { tablas: datos.tablas } : {}), ...(def.compuestos ? { compuesto: datos.compuesto } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
+  const contenido = () => JSON.stringify({ filas: datos.filas, docs: datos.docs, sinOtros: datos.sinOtros, riesgos: datos.riesgos, final: datos.final, clasificacion: datos.clasificacion, decl: datos.decl, ...(def.plan ? { plan: datos.plan, refOrganigrama: datos.refOrganigrama } : {}), ...(def.tablas ? { tablas: datos.tablas } : {}), ...(def.compuestos ? { compuesto: datos.compuesto } : {}), ...(def.origen ? { origen: datos.origen } : {}) }); // el plan solo entra al sello de los papeles que lo llevan (no cambia las firmas ya hechas)
   async function hash(t) {
     const c = typeof window !== "undefined" && window.crypto && window.crypto.subtle;
     if (c && typeof TextEncoder !== "undefined") {
@@ -239,6 +240,7 @@ function crearPapel(def) {
     if (c.tipo === "riesgo") return NIVELES.includes(valor) ? valor : null;
     if (c.tipo === "sino") return valor === "" || SINO.includes(valor) ? valor : null;
     if (c.tipo === "opciones") return valor === "" || c.opciones.includes(valor) ? valor : null;
+    if (c.tipo === "casilla") return valor === true || valor === "X" ? "X" : valor === false || valor === "" ? "" : null;
     if (CIFRAS.includes(c.tipo)) return aNumero(valor);
     return txt(valor, c.largo || (c.tipo === "area" ? LARGOS.comentario : LARGOS.texto));
   };
@@ -526,7 +528,40 @@ function crearPapel(def) {
 
   // pasa por el motor de sincronización para no pisar lo que se haya escrito a mano en la hoja
   const escribirPapel = (opciones) => sincronia.escribirProtegido(def.id, () => escribirHoja(def, copia(datos), { encabezado: proyecto.encabezado(), responsables: responsables(), ...opciones }), opciones);
-  const llevarAHoja = def.compuestos ? async (opciones) => (await recomponer(), escribirPapel(opciones)) : escribirPapel;
+
+  /* ---- BB-2: los indicadores salen de las cifras de la BB-1 ---- */
+  async function mirarOrigen() {
+    const p = await cargarPapel(def.origen);
+    def.leerOrigen = () => p.obtener();
+    const nuevo = def.instantanea(p.obtener());
+    if (JSON.stringify(nuevo) === JSON.stringify(datos.origen)) return;
+    const habia = !!datos.origen;
+    datos.origen = nuevo;
+    await persistir();
+    const u = flujo.usuarioActual();
+    const enviado = [ESTADO.REVISION, ESTADO.REVISADO, ESTADO.FIRMADO].includes(flujo.ficha(def.id).estado);
+    if (habia && u && (enviado || datos.firma)) await cambio(u.id, "Cambiaron las cifras de " + def.origen + ".");
+    else {
+      await verificar();
+      avisar();
+    }
+  }
+  const actualizarOrigen = () => (componiendo = componiendo.then(mirarOrigen).catch((e) => console.warn("AuditX: no se pudieron leer las cifras de " + def.origen, e)));
+  // las fórmulas apuntan a la hoja de origen: si no existe todavía, se crea primero
+  async function escribirConOrigen(opciones) {
+    await actualizarOrigen();
+    try {
+      const p = await cargarPapel(def.origen);
+      if (!(await hayHoja(p.def.hoja))) {
+        const r = await p.llevarAHoja({ activar: false, silencioso: true });
+        if (r && r.ok === false) return r;
+      }
+    } catch (e) {
+      return { ok: false, motivo: "error", error: String(e && e.message ? e.message : e) };
+    }
+    return escribirPapel(opciones);
+  }
+  const llevarAHoja = def.compuestos ? async (opciones) => (await recomponer(), escribirPapel(opciones)) : def.origen ? escribirConOrigen : escribirPapel;
   function responsables() {
     const f = flujo.ficha(def.id);
     const nom = (id) => {
@@ -577,6 +612,7 @@ function crearPapel(def) {
       datos.firma = g.firma || null;
       datos.actualizado = g.actualizado || "";
       if (def.compuestos && g.compuesto && typeof g.compuesto === "object") datos.compuesto = { ...g.compuesto };
+      if (def.origen && g.origen) datos.origen = g.origen;
     }
     await verificar();
     cargado = true;
@@ -591,6 +627,10 @@ function crearPapel(def) {
       const origen = fuentesDe(def);
       document.addEventListener("auditx:papel-lista-cambio", (e) => origen.includes((e.detail || {}).id) && recomponer());
       await recomponer();
+    }
+    if (def.origen) {
+      document.addEventListener("auditx:papel-lista-cambio", (e) => (e.detail || {}).id === def.origen && actualizarOrigen());
+      await actualizarOrigen();
     }
   }
 
@@ -666,6 +706,9 @@ export const DIFERIDOS = {
   "BA-11-2": { hoja: "BA-11-2 Checklst Fraude", contenido: () => import(/* webpackChunkName: "papel-ba-11-2" */ "./papel-ba112-def.js") },
   "BA-11-3": { hoja: "BA-11-3 Resp. Riesgos de Fraude", contenido: () => import(/* webpackChunkName: "papel-ba-11-3" */ "./papel-ba113-def.js") },
   "BA-15": { hoja: "BA-15 Modelo de Estrategia", contenido: () => import(/* webpackChunkName: "papel-ba-15" */ "./papel-ba15-def.js") },
+  "BB": { hoja: "BB Revisión Analitica Inicial", contenido: () => import(/* webpackChunkName: "papel-bb" */ "./papel-bb-def.js") },
+  "BB-1": { hoja: "BB-1 Revisión Analítica Inicial", contenido: () => import(/* webpackChunkName: "papel-bb-1" */ "./papel-bb1-def.js") },
+  "BB-2": { hoja: "BB-2 Ind. Fros. Analítica ini.", contenido: () => import(/* webpackChunkName: "papel-bb-2" */ "./papel-bb2-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {
