@@ -1094,7 +1094,14 @@ function llenarFormulario(h, datos, def) {
   cadaCampo(def, (t, c, fila, i) => {
     const r = datos.tablas[t.id][i];
     const v = r[c.k] || (c.marcador ? c.marcador[i] : r[c.k]); // casillas que el original trae con un nombre por reemplazar («Cliente 1»)
-    const { celda } = casillaDe(t, c, fila);
+    const { celda, rango } = casillaDe(t, c, fila);
+    // BA-15: en el cronograma del original la fase de cada actividad es una casilla verde
+    if (c.color) {
+      const g = h.getRange(rango);
+      if (v) g.format.fill.color = c.color;
+      else g.format.fill.clear();
+      g.format.font.color = v ? c.color : "#000000";
+    }
     if (c.noCol) {
       h.getRange(celda).values = [[v === "SI" ? "X" : ""]];
       h.getRange(casillaNo(t, c, fila)).values = [[v === "NO" ? "X" : ""]];

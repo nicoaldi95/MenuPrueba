@@ -90,4 +90,5 @@ export const FORMULARIOS = {
   "BA-08-16 Cuestionario Comite": deLista("BA-08-16", "A1:G117"),
   "BA-11-2 Checklst Fraude": deLista("BA-11-2", "A1:H155"),
   "BA-11-3 Resp. Riesgos de Fraude": deLista("BA-11-3", "A1:G54"),
+  "BA-15 Modelo de Estrategia": deLista("BA-15", "A1:G207"),
 };

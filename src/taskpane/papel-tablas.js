@@ -134,6 +134,12 @@ export function revisarTablas(def, tablas, final = "") {
   // cuestionarios: avisa (no impide firmar) las preguntas respondidas que quedaron sin calificar
   const sinNivel = def.tablas.reduce((s, t) => s + (t.nivel ? (tablas[t.id] || []).filter((f) => f.respuesta && !nivelesDe(t, f).some((x) => x.nivel)).length : 0), 0);
   if (sinNivel) avisos.push(sinNivel + " respuesta(s) sin probabilidad e impacto: no entran en la valoración del proceso.");
+  // BA-15: los textos base traen espacios para completar («202X», «[ventas…]», «____»); avisa, no impide firmar
+  if (def.porCompletar) {
+    const marca = new RegExp(def.porCompletar);
+    const quedan = def.tablas.reduce((s, t) => s + (tablas[t.id] || []).filter((f) => t.campos.some((c) => c.tipo === "area" && marca.test(f[c.k]))).length, 0);
+    if (quedan) avisos.push(quedan + " texto(s) todavía tienen espacios por completar (como «202X», «[ ]» o «____»).");
+  }
   // tablas alternativas (BA-05: según el tipo de sociedad se usa una u otra): basta con que una tenga información
   if (def.alMenosUno) {
     const grupo = def.alMenosUno.map((id) => def.tablas.find((t) => t.id === id));

@@ -261,7 +261,10 @@ export const montarLista = (id) => (c) => {
   /* En los papeles largos cada sección va plegada; la cuenta dice cuánto lleva escrito. */
   const cuentaDe = (grupo) => {
     const d = papel.obtener();
-    const n = def.tablas.filter((t) => t.grupo === grupo).reduce((s, t) => s + d.tablas[t.id].filter((x) => conDatos(def, t, x)).length, 0);
+    const tablas = def.tablas.filter((t) => t.grupo === grupo);
+    const n = tablas.reduce((s, t) => s + d.tablas[t.id].filter((x) => conDatos(def, t, x)).length, 0);
+    // en los apartados de texto (BA-15) el original ya viene escrito: se dice cuántos se han cambiado
+    if (tablas.some((t) => t.textos)) return n ? " · " + n + " cambio(s)" : " · con el texto original";
     return n ? " · " + n + " renglón(es) con datos" : " · sin datos";
   };
   const tablasBloques = () => {
