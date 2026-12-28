@@ -61,6 +61,7 @@ export const ETAPAS = [
     "BB-2 Ind. Fros. Analítica ini.",
     "BE-03 Eval. organizaciones Serv",
     "BE-06 Identif Riesgos Inc. Mat",
+    "BE-02 Riesgos Incorr. Material",
     "BE-07 Auditorías de grupos",
     "BD-01 Auditores Internos",
     "BD-02 Checklist Aud Interna",

@@ -446,7 +446,7 @@ export const CATALOGO = [
 "nombre": "BE-02 Identificación y valoración de los riesgos de incorrección material (NIA 315)",
 "seccion": "Planificación",
 "ruta": "Botón Programas Especiales",
-"hoja": ""
+"hoja": "BE-02 Riesgos Incorr. Material"
 },
 {
 "codigo": "BE-03",

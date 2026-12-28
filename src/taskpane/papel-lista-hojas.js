@@ -950,7 +950,7 @@ function plantillaFormulario(h, def) {
   h.getRange("G5:G7").format.horizontalAlignment = "Center";
   h.getRange("G6").format.font.color = "#FF0000";
   h.getRange("G6").format.font.size = 14;
-  const cuerpo = h.getRange("A9:" + (def.compuestos ? "N" : ancha > "I" ? "H" : ancha) + ultima); // el diagrama ocupa hasta la N
+  const cuerpo = h.getRange("A9:" + (dz.cuerpo || (def.compuestos ? "N" : ancha > "I" ? "H" : ancha)) + ultima); // el diagrama ocupa hasta la N
   cuerpo.format.verticalAlignment = "Center";
   celdasFijas(h, dz.celdas);
   (dz.uniones || []).forEach((r) => unir(h, r));

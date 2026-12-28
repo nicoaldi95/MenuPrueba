@@ -242,16 +242,16 @@ export const PAQUETES = [
         tipo: "menu", id: "planif-especiales", etiqueta: "Programas Especiales",
         hijos: [
           { tipo: "boton", id: "BE-01", etiqueta: "BE-01 Evaluación de Organizaciones que prestan servicios a la entidad Auditada (NIA 402)", accion: "flujo", hoja: "BE-03 Eval. organizaciones Serv", codigo: "BE-01", enFlujo: true, ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la evaluación de las organizaciones que prestan servicios a la entidad auditada" },
-          { tipo: "boton", id: "BE-02", etiqueta: "BE-02 Identificación y valoración de los riesgos de incorrección material (NIA 315)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la identificación y valoración de los riesgos de incorrección material" },
+          { tipo: "boton", id: "BE-02", etiqueta: "BE-02 Identificación y valoración de los riesgos de incorrección material (NIA 315)", accion: "flujo", hoja: "BE-02 Riesgos Incorr. Material", codigo: "BE-02", enFlujo: true, ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la identificación y valoración de los riesgos de incorrección material" },
           { tipo: "boton", id: "BE-03", etiqueta: "BE-03 Consideraciones especiales - Auditorías de EEFF de grupos (NIA 600)", accion: "flujo", hoja: "BE-07 Auditorías de grupos", codigo: "BE-03", enFlujo: true, ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre las consideraciones especiales (Auditorías de EEFF de grupos)" },
         ],
       },
       {
         tipo: "menu", id: "planif-auditores-internos", etiqueta: "Evaluación de Auditores Internos",
         hijos: [
-          { tipo: "boton", id: "BD-01", etiqueta: "BD-01 Utilización del trabajo de los Auditores Internos (NIA 610)", accion: "pendiente", ayuda: "Documente la utilización del trabajo de auditores internos en el encargo" },
-          { tipo: "boton", id: "BD-02", etiqueta: "BD-02 Checklist para conocer la función de auditoría interna de la entidad", accion: "pendiente", ayuda: "Complete este checklist para determinar el conocimiento de la función de auditoría interna de la entidad" },
-          { tipo: "boton", id: "BD-03", etiqueta: "BD-03 Evaluación de auditores internos", accion: "pendiente", ayuda: "Evalúe a los auditores internos a través de este documento" },
+          { tipo: "boton", id: "BD-01", etiqueta: "BD-01 Utilización del trabajo de los Auditores Internos (NIA 610)", accion: "flujo", hoja: "BD-01 Auditores Internos", codigo: "BD-01", enFlujo: true, ayuda: "Documente la utilización del trabajo de auditores internos en el encargo" },
+          { tipo: "boton", id: "BD-02", etiqueta: "BD-02 Checklist para conocer la función de auditoría interna de la entidad", accion: "flujo", hoja: "BD-02 Checklist Aud Interna", codigo: "BD-02", enFlujo: true, ayuda: "Complete este checklist para determinar el conocimiento de la función de auditoría interna de la entidad" },
+          { tipo: "boton", id: "BD-03", etiqueta: "BD-03 Evaluación de auditores internos", accion: "flujo", hoja: "BD-03 Evaluacion Aud Internos", codigo: "BD-03", enFlujo: true, ayuda: "Evalúe a los auditores internos a través de este documento" },
         ],
       },
       {
