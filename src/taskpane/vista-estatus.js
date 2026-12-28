@@ -18,7 +18,7 @@ import { el, selectorUsuario, enCambios, fmtFecha, campo } from "./ui.js";
 /* global window, document */
 
 const abrirPapel = (id) => window.AuditX.panel.abrirPapel(id);
-const seccionDe = (id) => (CATALOGO.find((c) => c.codigo === id) || { seccion: "Pre-Planificación" }).seccion;
+const seccionDe = (id) => (CATALOGO.find((c) => (c.id || c.codigo) === id) || { seccion: "Pre-Planificación" }).seccion;
 
 export function resumen() {
   const roles = flujo.rolesActivos().map((r) => r.id);

@@ -11,6 +11,7 @@ export const CATALOGO = [
 "hoja": "TI - Tiempo Invertido"
 },
 {
+"id": "TE-BE-01",
 "codigo": "BE-01",
 "nombre": "BE-01 Estimaciones contables (NIA 540)",
 "seccion": "Temas Específicos",
@@ -18,6 +19,7 @@ export const CATALOGO = [
 "hoja": "BE-01 Estimaciones Contables"
 },
 {
+"id": "TE-BE-02",
 "codigo": "BE-02",
 "nombre": "BE-02 Disposiciones legales y reglamentarias (NIA 250)",
 "seccion": "Temas Específicos",
@@ -25,6 +27,7 @@ export const CATALOGO = [
 "hoja": ""
 },
 {
+"id": "TE-BE-03",
 "codigo": "BE-03",
 "nombre": "BE-03 Partes vinculadas (NIA 550)",
 "seccion": "Temas Específicos",
@@ -436,7 +439,7 @@ export const CATALOGO = [
 "nombre": "BE-01 Evaluación de Organizaciones que prestan servicios a la entidad Auditada (NIA 402)",
 "seccion": "Planificación",
 "ruta": "Botón Programas Especiales",
-"hoja": ""
+"hoja": "BE-03 Eval. organizaciones Serv"
 },
 {
 "codigo": "BE-02",
@@ -450,7 +453,7 @@ export const CATALOGO = [
 "nombre": "BE-03 Consideraciones especiales - Auditorías de EEFF de grupos (NIA 600)",
 "seccion": "Planificación",
 "ruta": "Botón Programas Especiales",
-"hoja": ""
+"hoja": "BE-07 Auditorías de grupos"
 },
 {
 "codigo": "BD-01",

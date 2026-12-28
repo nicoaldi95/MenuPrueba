@@ -91,6 +91,8 @@ export const FORMULARIOS = {
   "BA-11-2 Checklst Fraude": deLista("BA-11-2", "A1:H155"),
   "BA-11-3 Resp. Riesgos de Fraude": deLista("BA-11-3", "A1:G54"),
   "BA-15 Modelo de Estrategia": deLista("BA-15", "A1:G207"),
+  "BE-03 Eval. organizaciones Serv": deLista("BE-01", "A1:G72"),
+  "BE-07 Auditorías de grupos": deLista("BE-03", "A1:G194"),
   "BB Revisión Analitica Inicial": deLista("BB"),
   "BB-1 Revisión Analítica Inicial": deLista("BB-1", "A1:Y162"),
   "BB-2 Ind. Fros. Analítica ini.": deLista("BB-2"),

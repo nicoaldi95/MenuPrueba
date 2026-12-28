@@ -241,9 +241,9 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-especiales", etiqueta: "Programas Especiales",
         hijos: [
-          { tipo: "boton", id: "BE-01", etiqueta: "BE-01 Evaluación de Organizaciones que prestan servicios a la entidad Auditada (NIA 402)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la evaluación de las organizaciones que prestan servicios a la entidad auditada" },
+          { tipo: "boton", id: "BE-01", etiqueta: "BE-01 Evaluación de Organizaciones que prestan servicios a la entidad Auditada (NIA 402)", accion: "flujo", hoja: "BE-03 Eval. organizaciones Serv", codigo: "BE-01", enFlujo: true, ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la evaluación de las organizaciones que prestan servicios a la entidad auditada" },
           { tipo: "boton", id: "BE-02", etiqueta: "BE-02 Identificación y valoración de los riesgos de incorrección material (NIA 315)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre la identificación y valoración de los riesgos de incorrección material" },
-          { tipo: "boton", id: "BE-03", etiqueta: "BE-03 Consideraciones especiales - Auditorías de EEFF de grupos (NIA 600)", accion: "pendiente", ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre las consideraciones especiales (Auditorías de EEFF de grupos)" },
+          { tipo: "boton", id: "BE-03", etiqueta: "BE-03 Consideraciones especiales - Auditorías de EEFF de grupos (NIA 600)", accion: "flujo", hoja: "BE-07 Auditorías de grupos", codigo: "BE-03", enFlujo: true, ayuda: "Este papel de trabajo permite obtener evidencia de auditoría suficiente y adecuada sobre las consideraciones especiales (Auditorías de EEFF de grupos)" },
         ],
       },
       {

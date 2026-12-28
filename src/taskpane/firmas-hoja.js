@@ -33,7 +33,7 @@ export function hojaDelPapel(id) {
     });
   PAQUETES.forEach((p) => rec(p.entradas));
   if (hoja) return hoja;
-  const c = CATALOGO.find((x) => x.codigo === id);
+  const c = CATALOGO.find((x) => (x.id || x.codigo) === id);
   return c && c.hoja ? c.hoja : "";
 }
 

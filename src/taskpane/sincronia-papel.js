@@ -405,7 +405,7 @@ export const DEFINICIONES = [
   propio("AA-01", aa01, HOJA_AA01, (v) => leerAA01(aa01.secciones, v), llevarAHojaAA01, ["meta", "r", "eeff", "registro", "conclusion"]),
   propio("AA-02", aa02, HOJA_AA02, (v) => leerAA02(aa02.secciones, v), llevarAHojaAA02, ["previo", "r", "eeff", "registro", "conclusion"]),
   propio("AA-03", aa03, HOJA_AA03, (v) => leerAA03(v), llevarAHojaAA03, ["equipo", "registro", "final"]),
-  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2", "BA-02-3", "BA-02-4", "BA-02-5", "BA-02-6", "BA-03-1", "BA-03-2", "BA-05", "BA-06", "BA-07", "BA-08-1", "BA-08-2", "BA-08-3", "BA-08-4", "BA-08-5", "BA-08-6", "BA-08-7", "BA-08-8", "BA-08-9", "BA-08-10", "BA-08-11", "BA-08-12", "BA-08-13", "BA-08-14", "BA-08-15", "BA-08-16", "BA-09", "BA-10", "BA-11-2", "BA-11-3", "BA-15", "BB", "BB-1", "BB-2", "BA-12", "BA-13", "BA-13-OR"].map(deLista),
+  ...["AA-04", "AA-05-1", "AA-05-2", "AA-06", "AA-07", "AA-08", "AA-09", "BA-01", "BA-02-1", "BA-02-2", "BA-02-3", "BA-02-4", "BA-02-5", "BA-02-6", "BA-03-1", "BA-03-2", "BA-05", "BA-06", "BA-07", "BA-08-1", "BA-08-2", "BA-08-3", "BA-08-4", "BA-08-5", "BA-08-6", "BA-08-7", "BA-08-8", "BA-08-9", "BA-08-10", "BA-08-11", "BA-08-12", "BA-08-13", "BA-08-14", "BA-08-15", "BA-08-16", "BA-09", "BA-10", "BA-11-2", "BA-11-3", "BA-15", "BB", "BB-1", "BB-2", "BE-01", "BE-03", "BA-12", "BA-13", "BA-13-OR"].map(deLista),
   ...ETAPAS.map(deHallazgos),
   ...RIESGOS,
   ...SUMARIAS.map(deSumaria),
