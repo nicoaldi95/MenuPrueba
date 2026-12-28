@@ -17,6 +17,7 @@ import sumarias, { SUMARIAS } from "./sumarias.js";
 import proyecto from "./proyecto.js";
 import sincronia from "./sincronia.js";
 import { hojaSegura } from "./texto-seguro.js";
+import { ESCALA, indiceEscala, evaluar } from "./nivel-riesgo.js";
 
 /* global document, Excel */
 
@@ -61,7 +62,6 @@ export function claseDeCuenta(cuenta, nombreSumaria) {
 export const Almacen = crearAlmacen({ namespace: "http://auditool.org/auditx/riesgos/v1", claveLocal: "auditx.riesgos.v1", raiz: "riesgos" });
 
 /* ---------- listas del formulario (las mismas del original) ---------- */
-export const ESCALA = ["MÍNIMO", "BAJO", "MEDIO", "ALTO", "CRÍTICO"]; // «Hoja Control» J351:L355
 export const EVALUACIONES = ["Normal", "Significativo"];
 export const PROCEDIMIENTOS = ["Indagaciones ante la dirección y otras personas", "Procedimientos analíticos", "Observación e inspección"];
 export const ORIGENES = ["Fraude o error", "Relaciones y transacciones de partes vinculadas", "Dudas sobre la capacidad de la empresa de seguir operando"];
@@ -75,20 +75,7 @@ export const FASES = ["Pre Planificación", "Planificación", "Controles", "Sust
 export const SI_NO = ["SI", "NO"];
 export const LARGOS = { texto: 1500, refPT: 150, riesgo: 200 };
 
-/* Tabla de evaluación (Módulo3 «EvaluarValor»): fila = impacto, columna = probabilidad; el número es la posición en ESCALA (1–5). */
-const TABLA = [
-  [1, 1, 2, 2, 3], // impacto MÍNIMO
-  [2, 2, 3, 3, 3], // BAJO
-  [3, 3, 3, 4, 4], // MEDIO
-  [3, 3, 4, 4, 5], // ALTO
-  [3, 4, 4, 5, 5], // CRÍTICO
-];
-export const indiceEscala = (v) => ESCALA.indexOf(v) + 1; // 0 si no es válido
-export function evaluar(prob, impacto) {
-  const p = indiceEscala(prob);
-  const i = indiceEscala(impacto);
-  return p && i ? ESCALA[TABLA[i - 1][p - 1] - 1] : "";
-}
+export { ESCALA, indiceEscala, evaluar }; // viven en nivel-riesgo.js: los usan también los cuestionarios
 /* Sugerencia (no estaba en el original, que lo dejaba a criterio del auditor): ALTO y CRÍTICO se proponen como «Significativo». */
 export const sugerirEvaluacion = (resultado) => (indiceEscala(resultado) >= 4 ? "Significativo" : "Normal");
 

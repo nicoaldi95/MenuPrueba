@@ -4,6 +4,8 @@
  * Cada tabla trae: campos (con su columna en la hoja), los renglones de la hoja original y, si son preguntas fijas, sus etiquetas.
  */
 
+import { ESCALA, indiceEscala, evaluar } from "./nivel-riesgo.js";
+
 export const SINO = ["SI", "NO"];
 export const CIFRAS = ["numero", "porcentaje"];
 
@@ -28,8 +30,26 @@ export const filasDe = (t, c, fila) => {
   return [ini, ini + ((!c.solo && t.span && t.span[fila]) || 1) - 1];
 };
 export const tituloRenglon = (t, i) => (t.fija ? t.etiquetas[i] : t.nombres ? t.nombres[i] : (t.renglon || "Renglón") + " " + (i + 1));
+/* Cuestionarios: el nivel de riesgo de una pregunta sale de su probabilidad y su impacto. */
+export const nivelDe = (t, fila) => (t.nivel ? evaluar(fila[t.nivel.prob], fila[t.nivel.imp]) : "");
+/* Valoración del proceso, como en la hoja original: el promedio de los niveles calificados, redondeado hacia arriba. */
+export function valoracion(def, tablas) {
+  let n = 0;
+  let suma = 0;
+  def.tablas.forEach((t) =>
+    (tablas[t.id] || []).forEach((f) => {
+      const i = indiceEscala(nivelDe(t, f));
+      if (i) {
+        n++;
+        suma += i;
+      }
+    })
+  );
+  return { n, nivel: n ? ESCALA[Math.ceil(suma / n) - 1] : "" };
+}
 /* Texto de ayuda que aparece según lo respondido (en la hoja es una fórmula). */
 export const pistaDe = (t, fila) => {
+  if (t.nivel) return "Nivel de riesgo: " + (nivelDe(t, fila) || "se calcula con la probabilidad y el impacto");
   if (t.formula) {
     const v = fila[t.formula.campo];
     return v === "SI" ? t.formula.si : v === "NO" ? t.formula.no : "";
@@ -97,6 +117,9 @@ export function revisarTablas(def, tablas, final = "") {
       });
     }
   });
+  // cuestionarios: avisa (no impide firmar) las preguntas respondidas que quedaron sin calificar
+  const sinNivel = def.tablas.reduce((s, t) => s + (t.nivel ? (tablas[t.id] || []).filter((f) => f.respuesta && !nivelDe(t, f)).length : 0), 0);
+  if (sinNivel) avisos.push(sinNivel + " respuesta(s) sin probabilidad e impacto: no entran en la valoración del proceso.");
   // tablas alternativas (BA-05: según el tipo de sociedad se usa una u otra): basta con que una tenga información
   if (def.alMenosUno) {
     const grupo = def.alMenosUno.map((id) => def.tablas.find((t) => t.id === id));

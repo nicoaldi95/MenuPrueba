@@ -647,6 +647,7 @@ export const DIFERIDOS = {
   "BA-12": { hoja: "BA-13 Checklist Control Interno", contenido: () => import(/* webpackChunkName: "papel-ba-12" */ "./papel-ba12-def.js") },
   "BA-13": { hoja: "BA-16 Asuntos Años Anteriores", contenido: () => import(/* webpackChunkName: "papel-ba-13" */ "./papel-ba13-def.js") },
   "BA-13-OR": { hoja: "BA-17 Otros Requerimientos", etiqueta: "BA-13 Otros Requerimientos", contenido: () => import(/* webpackChunkName: "papel-ba-13-or" */ "./papel-ba13or-def.js") },
+  "BA-08-1": { hoja: "BA-08-1 Cuestionario RRHH", contenido: () => import(/* webpackChunkName: "papel-ba-08-1" */ "./papel-ba081-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

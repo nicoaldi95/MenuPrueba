@@ -558,4 +558,5 @@ export const VISTAS = {
   "BA-12": alAbrir(() => cargarPapel("BA-12"), montarLista("BA-12")),
   "BA-13": alAbrir(() => cargarPapel("BA-13"), montarLista("BA-13")),
   "BA-13-OR": alAbrir(() => cargarPapel("BA-13-OR"), montarLista("BA-13-OR")),
+  "BA-08-1": alAbrir(() => cargarPapel("BA-08-1"), montarLista("BA-08-1")),
 };

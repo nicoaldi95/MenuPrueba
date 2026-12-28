@@ -72,4 +72,5 @@ export const FORMULARIOS = {
   "BA-13 Checklist Control Interno": deLista("BA-12", "A1:G143"),
   "BA-16 Asuntos Años Anteriores": deLista("BA-13", "A1:G41"),
   "BA-17 Otros Requerimientos": deLista("BA-13-OR", "A1:G33"),
+  "BA-08-1 Cuestionario RRHH": deLista("BA-08-1", "A1:G162"),
 };

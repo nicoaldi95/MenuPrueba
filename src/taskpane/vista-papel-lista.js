@@ -9,7 +9,7 @@ import proyecto from "./proyecto.js";
 import { montarFicha } from "./flujo-ficha.js";
 import PAPELES, { NIVELES, TIPOS_RIESGO, FRECUENCIAS, escalaDe, MAX_RIESGOS, LARGOS } from "./papel-lista.js";
 import { el, campo, mensaje, selectorUsuario, enCambios } from "./ui.js";
-import { SINO, conDatos, CIFRAS, verNumero, tituloRenglon, pistaDe } from "./papel-tablas.js";
+import { SINO, conDatos, CIFRAS, verNumero, tituloRenglon, pistaDe, valoracion } from "./papel-tablas.js";
 import { porRotulo, fuentesDe } from "./papel-compuesto.js";
 
 /* global document */
@@ -71,6 +71,13 @@ export const montarLista = (id) => (c) => {
     else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas" + (def.sinRiesgos ? "" : " · " + r.por.riesgos + " riesgo(s)");
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
+    if (def.valoracion) {
+      const v = valoracion(def, papel.obtener().tablas);
+      const p = el("p", "pl-req-t", def.valoracion + ": " + (v.nivel || "sin calificar"));
+      p.dataset.zona = "valoracion";
+      s.append(p);
+      if (v.n) s.append(el("p", "fm-ayuda", "Promedio de " + v.n + " pregunta(s) calificada(s)."));
+    }
     const ev = papel.evaluar();
     if (ev.bloqueos.length) {
       const d = el("details", "pl-det");
@@ -248,7 +255,7 @@ export const montarLista = (id) => (c) => {
       caja.append(x.nodo);
     });
     poniendoPista(fila);
-    if (t.formula || t.pista) caja.append(pista);
+    if (t.formula || t.pista || t.nivel) caja.append(pista);
     return caja;
   };
   /* En los papeles largos cada sección va plegada; la cuenta dice cuánto lleva escrito. */
