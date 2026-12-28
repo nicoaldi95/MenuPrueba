@@ -939,7 +939,7 @@ function panelAyuda(h, def) {
 
 function plantillaFormulario(h, def) {
   const dz = def.diseno;
-  const ultima = +dz.final.split(":")[1].replace(/\D/g, "");
+  const ultima = dz.ultima || +dz.final.split(":")[1].replace(/\D/g, ""); // BA-08-13 no tiene una sola conclusión
   const ancha = dz.columnas[dz.columnas.length - 1][0];
   h.getRange("A1:" + ancha + ultima).format.font.name = "Arial"; // la letra de las hojas originales
   dz.columnas.forEach(([c, w]) => (h.getRange(c + ":" + c).format.columnWidth = w));
@@ -1041,10 +1041,12 @@ function plantillaFormulario(h, def) {
     cab.format.horizontalAlignment = "Center";
     cab.format.verticalAlignment = "Center";
   }
-  unir(h, dz.final);
-  h.getRange(dz.final).format.wrapText = true;
-  h.getRange(dz.final).format.verticalAlignment = def.compuestos ? "Center" : "Top";
-  if (def.compuestos || dz.finalCentro) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
+  if (dz.final) {
+    unir(h, dz.final);
+    h.getRange(dz.final).format.wrapText = true;
+    h.getRange(dz.final).format.verticalAlignment = def.compuestos ? "Center" : "Top";
+    if (def.compuestos || dz.finalCentro) h.getRange(dz.final).format.horizontalAlignment = "Center"; // como en el original
+  }
   dz.cuadros.forEach((rango) => bordes(h, rango));
   panelAyuda(h, def);
 }
@@ -1108,7 +1110,7 @@ function llenarFormulario(h, datos, def) {
   def.tablas.forEach((t) => t.filas.forEach((fila, i) => (altos[fila] = Math.max(altos[fila] || 0, altoDeRenglon(def, t, datos.tablas[t.id][i], base(fila))))));
   Object.entries(altos).forEach(([fila, alto]) => (h.getRange("A" + fila).format.rowHeight = alto));
   if (def.diseno.riesgos) llenarRiesgos(h, datos.riesgos, def.diseno.riesgos);
-  h.getRange(def.diseno.final.split(":")[0]).values = [[datos.final]];
+  if (def.diseno.final) h.getRange(def.diseno.final.split(":")[0]).values = [[datos.final]];
   if (def.compuestos) llenarCuadros(h, datos, def);
 }
 

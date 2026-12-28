@@ -71,13 +71,13 @@ export const montarLista = (id) => (c) => {
     else if (def.tablas) linea.textContent = r.hechas + " de " + r.total + " datos obligatorios (" + pct + " %) · " + r.por.renglones + " renglón(es) en las tablas" + (def.sinRiesgos ? "" : " · " + r.por.riesgos + " riesgo(s)");
     else linea.textContent = r.por.documentos + " documento(s) · " + r.por.riesgos + " riesgo(s) identificado(s)";
     s.append(chip, barra, linea);
-    if (def.valoracion) {
-      const v = valoracion(def, papel.obtener().tablas);
-      const p = el("p", "pl-req-t", def.valoracion + ": " + (v.nivel || "sin calificar"));
+    [].concat(def.valoracion || []).forEach((rotulo, k) => {
+      const v = valoracion(def, papel.obtener().tablas, k);
+      const p = el("p", "pl-req-t", rotulo + ": " + (v.nivel || "sin calificar"));
       p.dataset.zona = "valoracion";
       s.append(p);
       if (v.n) s.append(el("p", "fm-ayuda", "Promedio de " + v.n + " pregunta(s) calificada(s)."));
-    }
+    });
     const ev = papel.evaluar();
     if (ev.bloqueos.length) {
       const d = el("details", "pl-det");

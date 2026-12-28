@@ -262,7 +262,7 @@ function leerFormulario(def, v, avisos) {
     });
   });
   const dz = def.diseno;
-  return { tablas, riesgos: dz.riesgos ? leerRiesgos(v, dz.riesgos, avisos) : [], final: t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") };
+  return { tablas, riesgos: dz.riesgos ? leerRiesgos(v, dz.riesgos, avisos) : [], final: dz.final ? t(v, +dz.final.split(":")[0].replace(/\D/g, ""), "A") : "" };
 }
 
 /* BA-12: cumplimiento en D, hecho por en E, referencia en F y comentarios en G; sin nivel de riesgo. */

@@ -648,6 +648,21 @@ export const DIFERIDOS = {
   "BA-13": { hoja: "BA-16 Asuntos Años Anteriores", contenido: () => import(/* webpackChunkName: "papel-ba-13" */ "./papel-ba13-def.js") },
   "BA-13-OR": { hoja: "BA-17 Otros Requerimientos", etiqueta: "BA-13 Otros Requerimientos", contenido: () => import(/* webpackChunkName: "papel-ba-13-or" */ "./papel-ba13or-def.js") },
   "BA-08-1": { hoja: "BA-08-1 Cuestionario RRHH", contenido: () => import(/* webpackChunkName: "papel-ba-08-1" */ "./papel-ba081-def.js") },
+  "BA-08-2": { hoja: "BA-08-2 Cuestionario Compras", contenido: () => import(/* webpackChunkName: "papel-ba-08-2" */ "./papel-ba082-def.js") },
+  "BA-08-3": { hoja: "BA-08-3 Cuestionario Inv-Log ", contenido: () => import(/* webpackChunkName: "papel-ba-08-3" */ "./papel-ba083-def.js") },
+  "BA-08-4": { hoja: "BA-08-4 Cuestionario Producc.", contenido: () => import(/* webpackChunkName: "papel-ba-08-4" */ "./papel-ba084-def.js") },
+  "BA-08-5": { hoja: "BA-08-5 Cuestionario Tesorería", contenido: () => import(/* webpackChunkName: "papel-ba-08-5" */ "./papel-ba085-def.js") },
+  "BA-08-6": { hoja: "BA-08-6 Cuestionario Contable", contenido: () => import(/* webpackChunkName: "papel-ba-08-6" */ "./papel-ba086-def.js") },
+  "BA-08-7": { hoja: "BA-08-7 Cuestionario Comercial", contenido: () => import(/* webpackChunkName: "papel-ba-08-7" */ "./papel-ba087-def.js") },
+  "BA-08-8": { hoja: "BA-08-8 Cuestionario Cartera", contenido: () => import(/* webpackChunkName: "papel-ba-08-8" */ "./papel-ba088-def.js") },
+  "BA-08-9": { hoja: "BA-08-9 Cuestionario Tecnolog", contenido: () => import(/* webpackChunkName: "papel-ba-08-9" */ "./papel-ba089-def.js") },
+  "BA-08-10": { hoja: "BA-08-10 Cuestionario Legal", contenido: () => import(/* webpackChunkName: "papel-ba-08-10" */ "./papel-ba0810-def.js") },
+  "BA-08-11": { hoja: "BA-08-11 Cuest. G. Proyectos", contenido: () => import(/* webpackChunkName: "papel-ba-08-11" */ "./papel-ba0811-def.js") },
+  "BA-08-12": { hoja: "BA-08-12 Cuest. Publicidad", contenido: () => import(/* webpackChunkName: "papel-ba-08-12" */ "./papel-ba0812-def.js") },
+  "BA-08-13": { hoja: "BA-08-13 Cuestionario S. Linea", contenido: () => import(/* webpackChunkName: "papel-ba-08-13" */ "./papel-ba0813-def.js") },
+  "BA-08-14": { hoja: "BA-08-14 Cuestionario J. Direc", contenido: () => import(/* webpackChunkName: "papel-ba-08-14" */ "./papel-ba0814-def.js") },
+  "BA-08-15": { hoja: "BA-08-15 Cuestionario G.General", contenido: () => import(/* webpackChunkName: "papel-ba-08-15" */ "./papel-ba0815-def.js") },
+  "BA-08-16": { hoja: "BA-08-16 Cuestionario Comite", contenido: () => import(/* webpackChunkName: "papel-ba-08-16" */ "./papel-ba0816-def.js") },
 };
 const enCarga = {};
 export function cargarPapel(id) {

@@ -30,15 +30,18 @@ export const filasDe = (t, c, fila) => {
   return [ini, ini + ((!c.solo && t.span && t.span[fila]) || 1) - 1];
 };
 export const tituloRenglon = (t, i) => (t.fija ? t.etiquetas[i] : t.nombres ? t.nombres[i] : (t.renglon || "Renglón") + " " + (i + 1));
-/* Cuestionarios: el nivel de riesgo de una pregunta sale de su probabilidad y su impacto. */
-export const nivelDe = (t, fila) => (t.nivel ? evaluar(fila[t.nivel.prob], fila[t.nivel.imp]) : "");
-/* Valoración del proceso, como en la hoja original: el promedio de los niveles calificados, redondeado hacia arriba. */
-export function valoracion(def, tablas) {
+/* Cuestionarios: el nivel de riesgo de una pregunta sale de su probabilidad y su impacto.
+ * La Segunda Línea califica cada pregunta desde varias funciones: «nivel» es entonces una lista. */
+export const nivelesDe = (t, fila) => (t.nivel ? [].concat(t.nivel).map((n) => ({ nombre: n.nombre || "", nivel: evaluar(fila[n.prob], fila[n.imp]) })) : []);
+/* Valoración del proceso, como en la hoja original: el promedio de los niveles calificados, redondeado hacia arriba.
+ * «k» es la función que califica (solo cambia en la Segunda Línea; el interrogante general no existe allí). */
+export function valoracion(def, tablas, k = 0) {
   let n = 0;
   let suma = 0;
   def.tablas.forEach((t) =>
     (tablas[t.id] || []).forEach((f) => {
-      const i = indiceEscala(nivelDe(t, f));
+      const x = nivelesDe(t, f)[k];
+      const i = indiceEscala(x ? x.nivel : "");
       if (i) {
         n++;
         suma += i;
@@ -49,7 +52,11 @@ export function valoracion(def, tablas) {
 }
 /* Texto de ayuda que aparece según lo respondido (en la hoja es una fórmula). */
 export const pistaDe = (t, fila) => {
-  if (t.nivel) return "Nivel de riesgo: " + (nivelDe(t, fila) || "se calcula con la probabilidad y el impacto");
+  if (t.nivel) {
+    const hay = nivelesDe(t, fila).filter((x) => x.nivel);
+    if (!hay.length) return "Nivel de riesgo: se calcula con la probabilidad y el impacto";
+    return hay.map((x) => (x.nombre ? x.nombre + ": " : "Nivel de riesgo: ") + x.nivel).join(" · ");
+  }
   if (t.formula) {
     const v = fila[t.formula.campo];
     return v === "SI" ? t.formula.si : v === "NO" ? t.formula.no : "";
@@ -118,7 +125,7 @@ export function revisarTablas(def, tablas, final = "") {
     }
   });
   // cuestionarios: avisa (no impide firmar) las preguntas respondidas que quedaron sin calificar
-  const sinNivel = def.tablas.reduce((s, t) => s + (t.nivel ? (tablas[t.id] || []).filter((f) => f.respuesta && !nivelDe(t, f)).length : 0), 0);
+  const sinNivel = def.tablas.reduce((s, t) => s + (t.nivel ? (tablas[t.id] || []).filter((f) => f.respuesta && !nivelesDe(t, f).some((x) => x.nivel)).length : 0), 0);
   if (sinNivel) avisos.push(sinNivel + " respuesta(s) sin probabilidad e impacto: no entran en la valoración del proceso.");
   // tablas alternativas (BA-05: según el tipo de sociedad se usa una u otra): basta con que una tenga información
   if (def.alMenosUno) {
@@ -135,7 +142,7 @@ export function revisarTablas(def, tablas, final = "") {
 /* Alto (en puntos) para que el texto de un renglón se lea completo: las celdas combinadas no se ajustan solas. */
 export function altoDeRenglon(def, t, fila, base) {
   const ancho = Object.fromEntries(def.diseno.columnas);
-  const letras = "ABCDEFGHIJKLM";
+  const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   let lineas = 1;
   const medir = (texto, desde, hasta = desde) => {
     let w = 0;
