@@ -98,6 +98,7 @@ export const FORMULARIOS = {
   "BG-02 Evaluacion Auditores Exp.": deLista("BG-02", "A1:G71"),
   "BS-01 Evaluación T.I.": deLista("BS-01", "A1:G427"),
   "BS-02 Comprension Ambiente Inf": deLista("BS-02", "A1:H102"),
+  "B-FRI Checklist Riesgos Inheren": deLista("B-FRI", "A1:H131"),
   "BE-03 Eval. organizaciones Serv": deLista("BE-01", "A1:G72"),
   "BE-02 Riesgos Incorr. Material": deLista("BE-02", "A1:N91"),
   "BE-07 Auditorías de grupos": deLista("BE-03", "A1:G194"),

@@ -271,7 +271,7 @@ export const PAQUETES = [
       {
         tipo: "menu", id: "planif-enfoque", etiqueta: "Enfoque de Auditoría Planeado",
         hijos: [
-          { tipo: "boton", id: "B-FRI", etiqueta: "B-FRI Checklist factores de riesgos inherentes", accion: "pendiente", grupo: "Matrices de planificación", ayuda: "Determine los factores de riesgos inherentes para determinar las incorrecciones materiales en los estados financiero" },
+          { tipo: "boton", id: "B-FRI", etiqueta: "B-FRI Checklist factores de riesgos inherentes", accion: "flujo", hoja: "B-FRI Checklist Riesgos Inheren", codigo: "B-FRI", enFlujo: true, grupo: "Matrices de planificación", ayuda: "Determine los factores de riesgos inherentes para determinar las incorrecciones materiales en los estados financiero" },
           { tipo: "boton", id: "MR-RN", etiqueta: "MR-RN Matriz de riesgos de negocio", accion: "pendiente", ayuda: "Encuentre la matriz de riesgos de negocio y/o de fraude. Recuerde que este PT se completa a través del botón 'Agregar Riesgo' ubicado en 'Accesos'" },
           { tipo: "boton", id: "MR-TS", etiqueta: "MR-TS M. de Transacciones significativas", accion: "pendiente", ayuda: "Encuentre la matriz de transacciones significativas. Recuerde que este PT se completa a través del botón 'Agregar Riesgo' ubicado en 'Accesos'" },
           { tipo: "boton", id: "MC-TS", etiqueta: "MC-TS Mapa de calor - Transacciones significativas", accion: "pendiente", ayuda: "Visualice el mapa de calor de las transacciones significativas según lo ingresado en la matriz de transacciones significativas" },

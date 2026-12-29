@@ -686,6 +686,7 @@ export const DIFERIDOS = {
   "BG-02": { hoja: "BG-02 Evaluacion Auditores Exp.", contenido: () => import(/* webpackChunkName: "papel-bg-02" */ "./papel-bg02-def.js") },
   "BS-01": { hoja: "BS-01 Evaluación T.I.", contenido: () => import(/* webpackChunkName: "papel-bs-01" */ "./papel-bs01-def.js") },
   "BS-02": { hoja: "BS-02 Comprension Ambiente Inf", contenido: () => import(/* webpackChunkName: "papel-bs-02" */ "./papel-bs02-def.js") },
+  "B-FRI": { hoja: "B-FRI Checklist Riesgos Inheren", contenido: () => import(/* webpackChunkName: "papel-b-fri" */ "./papel-bfri-def.js") },
   "BE-01": { hoja: "BE-03 Eval. organizaciones Serv", contenido: () => import(/* webpackChunkName: "papel-be-01" */ "./papel-be01-def.js") },
   "BE-02": { hoja: "BE-02 Riesgos Incorr. Material", contenido: () => import(/* webpackChunkName: "papel-be-02" */ "./papel-be02-def.js") },
   "BE-03": { hoja: "BE-07 Auditorías de grupos", contenido: () => import(/* webpackChunkName: "papel-be-03" */ "./papel-be03-def.js") },
