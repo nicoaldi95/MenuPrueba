@@ -355,7 +355,7 @@ export function filaTransaccion(r) {
 export const filaConclusiones = (r) => [r.difNoAjustadas || "", r.recomendaciones || "", r.salvedades || "", r.notas || ""]; // MR-TS, AO–AR
 
 const COLOR = "#0F1A2C";
-function encabezadoEntidad(h, ref) {
+export function encabezadoEntidad(h, ref) {
   const e = proyecto.encabezado();
   h.getRange("A5:G5").values = [["Entidad (o cliente):", e.entidad || "", e.nit ? "ID. " + e.nit : "", e.desde ? "Período de auditoría de: " + e.desde : "", e.hasta ? "Hasta: " + e.hasta : "", "", "Referencia"]];
   h.getRange("A6:G6").values = [["Preparado por:", "", "", "Revisado por:", "", "", ref]];

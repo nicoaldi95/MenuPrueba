@@ -979,4 +979,7 @@ html[data-tema="oscuro"] .ti-cambios strong { color: #e9c46a; }
 .pl-tabla-calc th:first-child, .pl-tabla-calc td:first-child { text-align: left; }
 .pl-matriz { display: grid; grid-template-columns: 58px repeat(5, 1fr); gap: 2px; font-size: 9px; margin: 6px 0; }
 .pl-matriz > div { min-height: 26px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; border-radius: 2px; overflow-wrap: anywhere; }
+.pl-matriz > [data-casilla] { color: #0f1a2c; }
+.pl-matriz > .mc-casilla { min-height: 26px; display: flex; align-items: center; justify-content: center; padding: 2px; border: 1px solid #0f1a2c; border-radius: 2px; font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.pl-matriz > .mc-casilla[aria-pressed="true"] { outline: 2px solid #0c447c; outline-offset: 1px; }
 .pl-tabla-calc th:not(:first-child), .pl-tabla-calc td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
