@@ -191,13 +191,13 @@ const propio = (id, modulo, hoja, leer, llevar, secciones) => ({
 });
 
 /* Hojas de registros (un renglón = un registro): hallazgos y matrices de riesgos. */
-const deRegistros = ({ id, hoja, rango, leerHojaDe, actual, planearDe, importar, escribir }) => {
+const deRegistros = ({ id, hoja, rango, leerHojaDe, actual, planearDe, importar, escribir, seFirma = false }) => {
   const referencia = () => (marca(id).base ? JSON.parse(marca(id).base) : null);
   return {
     id,
     hoja,
     rango,
-    sinFirma: true,
+    sinFirma: !seFirma,
     cargar: async () => {},
     leer: (v) => {
       const datos = leerHojaDe(v);
@@ -230,6 +230,7 @@ const RIESGOS = [
       for (const o of ops) exigir(await riesgos.guardarNegocio(o.campos, { por, id: o.id, numero: o.n }));
     },
     escribir: (op) => riesgos.llevarANegocio(op),
+    seFirma: true,
   }),
   deRegistros({
     id: "MR-TS",
@@ -242,6 +243,7 @@ const RIESGOS = [
       for (const o of ops) exigir(await riesgos.guardarTransaccion(o.campos, { por }));
     },
     escribir: (op) => riesgos.llevarATransacciones(op),
+    seFirma: true,
   }),
 ];
 

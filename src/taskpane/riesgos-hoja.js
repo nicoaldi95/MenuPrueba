@@ -1,16 +1,16 @@
 /*
  * AuditX — Riesgos: lectura de las matrices «MR-RN» y «MR-TS» y qué hay que traer (funciones puras, sin Excel)
- *   MR-RN: filas 14–93, el renglón manda el número del riesgo. Columnas A–AA (la AB «Conclusión» es solo de la hoja).
- *   MR-TS: desde la fila 16, un renglón por cuenta (columna A). Columnas H–Z y AC–AN (AA y AB son solo de la hoja).
+ *   MR-RN: filas 14–93, el renglón manda el número del riesgo. Columnas A–AA (la AB es la conclusión).
+ *   MR-TS: desde la fila 16, un renglón por cuenta (columna A). Columnas H–AN y AO–AR (conclusiones).
  */
 
 import {
-  ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO, LARGOS,
+  ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO, DESPUES, LARGOS,
   MAX_NEGOCIO, FILA_RN_1, FILA_TS_1, FILA_TS_N, evaluar, revisarNegocio, revisarTransaccion,
 } from "./riesgos.js";
 
 export const RANGO_RN = "A1:AD93";
-export const RANGO_TS = "A1:AN" + FILA_TS_N;
+export const RANGO_TS = "A1:AR" + FILA_TS_N;
 
 const limpio = (v) => String(v == null ? "" : v).trim();
 const llano = (s) => limpio(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").toLowerCase();
@@ -18,6 +18,8 @@ const llano = (s) => limpio(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 const texto = (k, col, rotulo, max = LARGOS.texto) => ({ k, col, rotulo, tipo: "texto", max });
 const lista = (k, col, rotulo, opciones) => ({ k, col, rotulo, tipo: "lista", opciones });
 const marcas = (grupo, col, nombres) => nombres.map((item, i) => ({ k: grupo + ":" + item, col: col + i, rotulo: item, tipo: "x", grupo, item }));
+/* Lo que concluye el auditor: por sí solo no crea un registro, y si está vacío no se guarda (los libros anteriores siguen al día). */
+const propia = (c) => ({ ...c, propia: true });
 const calculado = (k, col, rotulo) => ({ k, col, rotulo, tipo: "calculado" });
 
 export const COLUMNAS_RN = [
@@ -40,6 +42,7 @@ export const COLUMNAS_RN = [
   lista("enfoque", 24, "Enfoque basado en controles", SI_NO),
   lista("proceso", 25, "Proceso", PROCESOS),
   lista("fase", 26, "Fase de auditoría", FASES),
+  propia(texto("conclusion", 27, "Conclusión")),
 ];
 
 export const COLUMNAS_TS = [
@@ -58,6 +61,12 @@ export const COLUMNAS_TS = [
   ...marcas("factores", 32, FACTORES),
   texto("consideraciones", 38, "Consideraciones"),
   lista("fase", 39, "Etapa de auditoría", FASES),
+  propia(texto("refControles", 26, "Referencia a PT de controles", LARGOS.refPT)),
+  propia(lista("riesgoDespues", 27, "Riesgo después de probar controles", DESPUES)),
+  propia(texto("difNoAjustadas", 40, "Diferencias no ajustadas")),
+  propia(texto("recomendaciones", 41, "Recomendaciones")),
+  propia(texto("salvedades", 42, "Salvedades o notas en la opinión")),
+  propia(texto("notas", 43, "Notas del auditor")),
 ];
 
 function valor(c, v) {
@@ -69,10 +78,13 @@ function valor(c, v) {
 }
 const renglon = (columnas, f, n) => {
   const d = { n };
-  columnas.forEach((c) => (d[c.k] = valor(c, f[c.col])));
+  columnas.forEach((c) => {
+    const v = valor(c, f[c.col]);
+    if (v || !c.propia) d[c.k] = v;
+  });
   return d;
 };
-const conAlgo = (columnas, d) => columnas.some((c) => d[c.k] !== "");
+const conAlgo = (columnas, d) => columnas.some((c) => !c.propia && d[c.k] !== "");
 
 export function leerRN(valores) {
   const filas = [];
@@ -98,7 +110,9 @@ export function leerTS(valores) {
 function datosDe(columnas, x, n) {
   const d = { n };
   columnas.forEach((c) => {
-    if (c.tipo !== "x") d[c.k] = limpio(x[c.k]);
+    if (c.propia) {
+      if (limpio(x[c.k])) d[c.k] = limpio(x[c.k]);
+    } else if (c.tipo !== "x") d[c.k] = limpio(x[c.k]);
     else if (c.grupo === "pruebas") d[c.k] = x.pruebas === c.item ? "X" : "";
     else d[c.k] = (x[c.grupo] || []).includes(c.item) ? "X" : "";
   });
@@ -117,8 +131,9 @@ function planear({ columnas, items, clave, base, hoja, quitados, renglonNuevoEsO
     const x = base && !b && renglonNuevoEsOtro ? undefined : actual.get(f.n);
     const ref = x ? datosDe(columnas, x, f.n) : null;
     const cambiados = columnas.filter((c) => {
-      if (b) return f[c.k] !== b[c.k];
-      return ref ? f[c.k] !== "" && f[c.k] !== ref[c.k] : f[c.k] !== "";
+      const v = f[c.k] || "";
+      if (b) return v !== (b[c.k] || "");
+      return ref ? v !== "" && v !== (ref[c.k] || "") : v !== "";
     });
     if (!cambiados.length) return;
     const aqui = donde(f);
@@ -130,7 +145,7 @@ function planear({ columnas, items, clave, base, hoja, quitados, renglonNuevoEsO
     if (x && escritos.length < cambiados.length) res.notas.push(aqui + ": el nombre de la cuenta y el resultado se calculan solos; no se cambian desde la hoja.");
     if (!escritos.length) return;
     const v = ref ? { ...ref } : Object.fromEntries(columnas.map((c) => [c.k, ""]));
-    escritos.forEach((c) => (v[c.k] = f[c.k]));
+    escritos.forEach((c) => (v[c.k] = f[c.k] || ""));
 
     const malos = columnas.filter((c) => c.tipo === "lista" && v[c.k] && !c.opciones.includes(v[c.k])).map((c) => aqui + ", " + c.rotulo + ": «" + v[c.k] + "» no es válido (use " + c.opciones.join(", ") + ").");
     const marcadas = columnas.filter((c) => c.grupo === "pruebas" && v[c.k]);
@@ -143,7 +158,7 @@ function planear({ columnas, items, clave, base, hoja, quitados, renglonNuevoEsO
     const campos = { ...(x || {}), [clave]: f.n };
     const grupos = new Set(columnas.filter((c) => c.grupo && c.grupo !== "pruebas").map((c) => c.grupo));
     columnas.forEach((c) => {
-      if (c.tipo === "texto" || c.tipo === "lista") campos[c.k] = v[c.k];
+      if (c.tipo === "texto" || c.tipo === "lista") campos[c.k] = v[c.k] || "";
     });
     grupos.forEach((g) => (campos[g] = columnas.filter((c) => c.grupo === g && v[c.k]).map((c) => c.item)));
     if (columnas.some((c) => c.grupo === "pruebas")) campos.pruebas = marcadas.length ? marcadas[0].item : "";

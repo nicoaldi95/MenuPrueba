@@ -36,6 +36,7 @@ import { montarActualizarPT } from "./vista-actualizar-pt.js";
 import { montarDemo } from "./vista-demo.js";
 import { montarBiblioteca } from "./vista-biblioteca.js";
 import { montarRiesgos } from "./vista-riesgos.js";
+import { montarMatriz } from "./vista-matriz.js";
 import biblioteca from "./biblioteca.js";
 import { montarHallazgo, montarPlanes } from "./vista-hallazgos.js";
 import { montarMarcas } from "./vista-marcas.js";
@@ -586,6 +587,8 @@ export const VISTAS = {
   "BS-01": alAbrir(() => cargarPapel("BS-01"), montarLista("BS-01")),
   "BS-02": alAbrir(() => cargarPapel("BS-02"), montarLista("BS-02")),
   "B-FRI": alAbrir(() => cargarPapel("B-FRI"), montarLista("B-FRI")),
+  "MR-RN": montarMatriz("MR-RN"),
+  "MR-TS": montarMatriz("MR-TS"),
   "BE-01": alAbrir(() => cargarPapel("BE-01"), montarLista("BE-01")),
   "BE-02": alAbrir(() => cargarPapel("BE-02"), montarLista("BE-02")),
   "BE-03": alAbrir(() => cargarPapel("BE-03"), montarLista("BE-03")),

@@ -30,6 +30,19 @@ export function montarRiesgos(c) {
   const matrices = [avisoMatriz("MR-RN"), avisoMatriz("MR-TS")]; // avisos «La hoja tiene cambios»
   let ocupado = false;
 
+  // desde las matrices «MR-RN» y «MR-TS»: abrir una pestaña o un registro para cambiarlo
+  const pedido = riesgos.tomarFormulario();
+  if (pedido) {
+    f.pestana = pedido.pestana;
+    const r = pedido.id && (pedido.pestana === "negocio" ? riesgos.obtenerNegocio(pedido.id) : riesgos.obtenerTransaccion(pedido.id));
+    if (r) {
+      f.editando = r.id;
+      f.tocoEval = true;
+      if (pedido.pestana === "negocio") f.b = { ...vacioNegocio(), ...r };
+      else f.t = { ...vacioTransaccion(), ...r };
+    }
+  }
+
   const dato = () => (f.pestana === "negocio" ? f.b : f.t);
   const yo = () => flujo.usuarioActual();
 

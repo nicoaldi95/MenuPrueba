@@ -35,6 +35,7 @@ import sumarias from "./sumarias.js";
 import adjuntos from "./adjuntos.js";
 import biblioteca from "./biblioteca.js";
 import riesgos from "./riesgos.js";
+import matrices from "./matriz-riesgos.js";
 import hallazgos from "./hallazgos.js";
 import marcas from "./marcas.js";
 import listas, { cargarListas } from "./papel-lista.js";
@@ -544,6 +545,7 @@ export async function iniciarPanel() {
     await adjuntos.iniciar();
     await biblioteca.iniciar();
     await riesgos.iniciar();
+    matrices.iniciar();
     await hallazgos.iniciar();
     await marcas.iniciar();
     firmasHoja.iniciar();

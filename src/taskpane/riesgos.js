@@ -73,6 +73,7 @@ export const PRUEBAS = ["Pruebas a los controles (Cumplimiento)", "Procedimiento
 export const PROCESOS = ["Ventas y Cuentas por Cobrar", "Compras y Cuentas por Pagar", "Nómina", "Inventarios y Costo de Ventas", "Tesorería", "Activos Fijos", "Otros Procesos"];
 export const FASES = ["Pre Planificación", "Planificación", "Controles", "Sustantivas", "Finalización"];
 export const SI_NO = ["SI", "NO"];
+export const DESPUES = ["Alto", "Medio", "Bajo"]; // riesgo después de probar controles (MR-TS)
 export const LARGOS = { texto: 1500, refPT: 150, riesgo: 200 };
 
 export { ESCALA, indiceEscala, evaluar }; // viven en nivel-riesgo.js: los usan también los cuestionarios
@@ -109,6 +110,8 @@ const quien = (pid) => {
   return x ? { id: x.id, nombre: x.nombre, cargo: x.cargo } : { id: pid, nombre: "Desconocido", cargo: "" };
 };
 const txt = (v, max = LARGOS.texto) => String(v == null ? "" : v).trim().slice(0, max);
+/* Campos que solo cambian si vienen: así quien guarda desde el formulario no borra las conclusiones. */
+const siVienen = (c, campos) => Object.fromEntries(Object.entries(campos).filter(([k]) => c[k] !== undefined).map(([k, f]) => [k, f(c[k])]));
 const enLista = (v, lista) => (lista.includes(v) ? v : "");
 const subconjunto = (v, lista) => (Array.isArray(v) ? lista.filter((x) => v.includes(x)) : []);
 
@@ -183,6 +186,7 @@ function validarNegocio(c) {
     controles: txt(c.controles),
     afecta: txt(c.afecta),
     bibliotecaId: txt(c.bibliotecaId, 20),
+    ...siVienen(c, { conclusion: (v) => txt(v) }),
   };
   const nombre = v.cuenta ? (buscarCuenta(v.cuenta) || {}).nombre || "" : "";
   v.cuentaNombre = nombre;
@@ -204,6 +208,7 @@ function validarTransaccion(c) {
     aseveraciones: subconjunto(c.aseveraciones, ASEVERACIONES_TS),
     marcas: subconjunto(c.marcas, MARCAS_TS),
     pruebas: enLista(c.pruebas, PRUEBAS),
+    ...siVienen(c, { refControles: (v) => txt(v, LARGOS.refPT), riesgoDespues: (v) => enLista(v, DESPUES), difNoAjustadas: (v) => txt(v), recomendaciones: (v) => txt(v), salvedades: (v) => txt(v), notas: (v) => txt(v) }),
   };
   if (!v.prob || !v.impacto) return { error: "Debe asignar una probabilidad de ocurrencia y de impacto para poder agregar el riesgo." };
   return { v };
@@ -294,7 +299,7 @@ export const porQuitarTS = () => (datos.limpiarTS || []).slice();
 const X = (b) => (b ? "X" : "");
 const sinExcel = () => typeof Excel === "undefined" || !Excel.run;
 
-/* Fila de la hoja «MR-RN» (columnas A–AA); AB «Conclusión» la escribe el auditor; AC–AD son los índices para el mapa de calor. */
+/* Fila de la hoja «MR-RN» (columnas A–AA); AB «Conclusión» va aparte; AC–AD son los índices para el mapa de calor. */
 export function filaNegocio(r) {
   return [
     r.numero,
@@ -334,8 +339,8 @@ export function filaTransaccion(r) {
     r.evaluacion, // X
     r.enfoque, // Y
     r.proceso, // Z
-    "", // AA referencia PT de controles (no la llenaba el formulario)
-    "", // AB riesgo después de probar controles (lo escribe el auditor)
+    r.refControles || "", // AA referencia PT de controles
+    r.riesgoDespues || "", // AB riesgo después de probar controles
     X(r.pruebas === PRUEBAS[0]), // AC
     X(r.pruebas === PRUEBAS[1]), // AD
     X(r.pruebas === PRUEBAS[2]), // AE
@@ -346,6 +351,9 @@ export function filaTransaccion(r) {
   ];
 }
 
+/* Lo que concluye el auditor (en el original se escribía directamente en la hoja; aquí también desde el panel). */
+export const filaConclusiones = (r) => [r.difNoAjustadas || "", r.recomendaciones || "", r.salvedades || "", r.notas || ""]; // MR-TS, AO–AR
+
 const COLOR = "#0F1A2C";
 function encabezadoEntidad(h, ref) {
   const e = proyecto.encabezado();
@@ -353,146 +361,171 @@ function encabezadoEntidad(h, ref) {
   h.getRange("A6:G6").values = [["Preparado por:", "", "", "Revisado por:", "", "", ref]];
   h.getRange("A7:D7").values = [["Supervisado por:", "", "", "Aprobado por:"]];
 }
-function cabecera(h, rango, filas, color = COLOR) {
+/* Encabezado de una columna o de un grupo, combinado y con el color del original. giro: texto vertical en columnas angostas. */
+function titulo(h, rango, texto, color = COLOR, giro = false) {
+  h.getRange(rango.split(":")[0]).values = [[texto]];
   const r = h.getRange(rango);
-  r.values = filas;
+  if (rango.includes(":") && r.merge) r.merge(false);
   r.format.fill.color = color;
+  r.format.font.name = "Arial";
+  r.format.font.size = 11;
   r.format.font.color = "#FFFFFF";
   r.format.font.bold = true;
   r.format.wrapText = true;
+  r.format.horizontalAlignment = "Center";
   r.format.verticalAlignment = "Center";
+  if (giro) r.format.textOrientation = 90;
 }
+function rejilla(h, rango) {
+  const b = h.getRange(rango).format.borders;
+  if (!b || !b.getItem) return;
+  ["EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight", "InsideHorizontal", "InsideVertical"].forEach((x) => {
+    const e = b.getItem(x);
+    e.style = "Continuous";
+    e.color = "#999999";
+  });
+}
+function cuerpo(h, rango) {
+  const f = h.getRange(rango).format;
+  f.font.name = "Arial";
+  f.font.size = 11;
+  f.wrapText = true;
+  f.verticalAlignment = "Top";
+  rejilla(h, rango);
+}
+/* Listas desplegables: ayudan a escribir en la hoja, pero no impiden escribir de otra forma (al traer se revisa). */
+function desplegable(h, rango, opciones) {
+  const v = h.getRange(rango).dataValidation;
+  if (!v) return;
+  v.rule = { list: { inCellDropDown: true, source: opciones.join(",") } };
+  v.errorAlert = { showAlert: false, style: "Information", title: "", message: "" };
+}
+const anchosDe = (h, lista) => lista.forEach(([cols, w]) => (h.getRange(cols).format.columnWidth = w));
+const altosDe = (h) => [[10, 48], [11, 16], [12, 17], [13, 104]].forEach(([f, a]) => (h.getRange("A" + f).format.rowHeight = a));
+const letra = (n) => (n > 26 ? String.fromCharCode(64 + Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
+const AZUL = "#2D7FCF";
 
 function plantillaRN(h) {
   h.getRange("B2").values = [["MATRIZ DE RIESGOS DE NEGOCIO"]];
-  h.getRange("B2").format.font.bold = true;
-  h.getRange("B2").format.font.size = 14;
   encabezadoEntidad(h, "MR-RN");
-  const t = new Array(30).fill("");
+  const fin = FILA_RN_1 + MAX_NEGOCIO - 1;
   [
-    "Riesgo No.",
-    "Procedimiento de identificación del riesgo",
-    "Origen del Riesgo",
-    "Cuenta",
-    "Nombre de la cuenta",
-    "Descripción del riesgo",
-    "Ciclo del negocio",
-    "Riesgo de negocio y/o fraude significativo",
-    "",
-    "",
-    "FACTORES DE RIESGO INHERENTE RELEVANTE",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "Consideraciones de los factores de riesgo inherente",
-    "Probabilidad de ocurrencia del riesgo de negocio",
-    "Impacto del riesgo de negocio",
-    "Resultado de la evaluación del riesgo",
-    "Evaluación del riesgo",
-    "Controles de la Gerencia",
-    "¿Cómo afecta en los Estados Financieros?",
-    "Evaluación de la respuesta - Referencia a PT",
-    "Enfoque basado en controles: SI/NO",
-    "Proceso que administra la transacción significativa y/o el riesgo de negocio",
-    "Fase de Auditoría",
-    "Conclusión",
-    "Probabilidad (índice)",
-    "Impacto (índice)",
-  ].forEach((x, i) => (t[i] = x));
-  cabecera(h, "A10:AD10", [t]);
-  cabecera(h, "H11:J11", [ASEVERACIONES_RN], "#1F3A5F");
-  cabecera(h, "K13:P13", [FACTORES], "#1F3A5F");
-  h.getRange("A:A").format.columnWidth = 70;
-  h.getRange("B:C").format.columnWidth = 170;
-  h.getRange("D:D").format.columnWidth = 80;
-  h.getRange("E:G").format.columnWidth = 190;
-  h.getRange("H:P").format.columnWidth = 62;
-  h.getRange("Q:Q").format.columnWidth = 220;
-  h.getRange("R:U").format.columnWidth = 95;
-  h.getRange("V:X").format.columnWidth = 190;
-  h.getRange("Y:AA").format.columnWidth = 130;
-  h.getRange("AB:AB").format.columnWidth = 220;
-  h.getRange("AC:AD").format.columnWidth = 80;
+    ["A", "Riesgo No."],
+    ["B", "Procedimiento de identificación del riesgo"],
+    ["C", "Origen del Riesgo"],
+    ["D", "Cuenta"],
+    ["E", "Nombre de la cuenta"],
+    ["F", "Descripción del riesgo"],
+    ["G", "Ciclo del negocio"],
+    ["Q", "Consideraciones de los factores de riesgo inherente"],
+    ["R", "Probabilidad de ocurrencia del riesgo de negocio"],
+    ["S", "Impacto del riesgo de negocio"],
+    ["T", "Resultado de la evaluación del riesgo"],
+    ["U", "Evaluación del riesgo"],
+    ["V", "Controles de la Gerencia"],
+    ["W", "¿Cómo afecta en los Estados Financieros?"],
+    ["X", "Evaluación de la respuesta - Referencia a PT"],
+    ["Y", "Enfoque basado en controles: SI/NO"],
+    ["Z", "Proceso que administra la transacción significativa y/o el riesgo de negocio"],
+    ["AA", "Fase de Auditoría"],
+    ["AB", "Conclusión"],
+  ].forEach(([c, t]) => titulo(h, c + "10:" + c + "13", t));
+  titulo(h, "H10:J10", "Riesgo de negocio y/o fraude significativo");
+  ASEVERACIONES_RN.forEach((a, i) => titulo(h, letra(8 + i) + "11:" + letra(8 + i) + "13", a, AZUL, true));
+  titulo(h, "K10:P12", "FACTORES DE RIESGO INHERENTE RELEVANTE");
+  FACTORES.forEach((f, i) => titulo(h, letra(11 + i) + "13", f, AZUL, true));
+  rejilla(h, "A10:AB13");
+  cuerpo(h, "A" + FILA_RN_1 + ":AB" + fin);
+  h.getRange("H" + FILA_RN_1 + ":P" + fin).format.horizontalAlignment = "Center";
+  h.getRange("R" + FILA_RN_1 + ":U" + fin).format.horizontalAlignment = "Center";
+  const col = (c) => c + FILA_RN_1 + ":" + c + fin;
+  [["B", PROCEDIMIENTOS], ["C", ORIGENES], ["R", ESCALA], ["S", ESCALA], ["U", EVALUACIONES], ["Y", SI_NO], ["Z", PROCESOS], ["AA", FASES]].forEach(([c, l]) => desplegable(h, col(c), l));
+  anchosDe(h, [["A:A", 113], ["B:D", 113], ["E:E", 150], ["F:F", 220], ["G:G", 140], ["H:J", 44], ["K:P", 30], ["Q:Q", 200], ["R:U", 98], ["V:X", 180], ["Y:Z", 115], ["AA:AA", 100], ["AB:AB", 220]]);
+  altosDe(h);
+  h.getRange("AC:AD").columnHidden = true; // probabilidad e impacto en número, para el mapa de calor
 }
 
 function plantillaTS(h) {
   h.getRange("A1").values = [["MATRIZ DE TRANSACCIONES SIGNIFICATIVAS"]];
-  h.getRange("A1").format.font.bold = true;
-  h.getRange("A1").format.font.size = 14;
   encabezadoEntidad(h, "MR-TS");
-  const t = new Array(42).fill("");
-  const poner = (col, v) => (t[col - 1] = v);
-  poner(1, "Cuenta");
-  poner(2, "Sumaria");
-  poner(3, "Nombre de la cuenta");
-  poner(4, "Período");
-  poner(8, "Aseveraciones en los estados financieros");
-  poner(16, "Procedimiento de identificación del riesgo");
-  poner(17, "Origen del riesgo");
-  poner(18, "EVALUACIÓN DE RIESGOS DE NEGOCIO Y FRAUDE");
-  poner(21, "EVALUACIÓN DEL RIESGO DE LA TRANSACCIÓN SIGNIFICATIVA");
-  poner(25, "EVALUACIÓN DE CONTROLES");
-  poner(29, "PROCEDIMIENTOS SUSTANTIVOS");
-  poner(33, "FACTORES DE RIESGO INHERENTE RELEVANTE");
-  poner(39, "Consideraciones de los factores de riesgo inherente");
-  poner(40, "Etapa de Auditoría");
-  poner(41, "CONCLUSIONES");
-  cabecera(h, "A10:AP10", [t]);
-  const s = new Array(42).fill("");
-  [
-    [18, "Riesgos de negocio"],
-    [19, "Uso de trabajo de terceros"],
-    [20, "Riesgo de fraude"],
-    [21, "Probabilidad"],
-    [22, "Impacto"],
-    [23, "Resultado"],
-    [24, "Resultado de la evaluación del riesgo"],
-    [25, "Enfoque basado en controles: SI/NO"],
-    [26, "Proceso que administra la transacción significativa y/o el riesgo de negocio"],
-    [27, "Referencia PTs (programas de evaluación de controles)"],
-    [28, "Riesgo de errores e irregularidades (Alto, Medio, Bajo) después de probar controles"],
-    [29, "Pruebas de controles (Cumplimiento)"],
-    [30, "Procedimientos analíticos (Sustantivos)"],
-    [31, "Pruebas de detalles (Doble propósito)"],
-    [32, "Referencia PTs (programas de procedimientos sustantivos)"],
-    [41, "Diferencias de auditoría no ajustadas"],
-    [42, "Recomendaciones"],
-  ].forEach(([c, x]) => (s[c - 1] = x));
-  cabecera(h, "A11:AP11", [s], "#1F3A5F");
-  const u = new Array(42).fill("");
-  ASEVERACIONES_TS.forEach((a, i) => (u[7 + i] = a));
-  FACTORES.forEach((f, i) => (u[32 + i] = f));
   const anio = (sumarias.fecha("apertura") || "").slice(0, 4);
-  ["Cierre (Valores en miles de pesos)", "Pre-Cierre (Valores en miles de pesos)", "Planificación (Valores en miles de pesos)", "31 de diciembre " + (anio || "20XX")].forEach((x, i) => (u[3 + i] = x));
-  cabecera(h, "A13:AP13", [u], "#1F3A5F");
-  // Materialidad (la escribe la opción de materialidad) y totales por clase de cuenta
+  const [VINO, GRIS, VERDE, VERDE2] = ["#104862", "#3A3A3A", "#3B7D23", "#13501B"];
+  [
+    ["A10:A13", "Cuenta"],
+    ["B10:B13", "Sumaria"],
+    ["C10:C13", "Nombre de la cuenta"],
+    ["D10:G12", "Período"],
+    ["H10:O12", "Aseveraciones en los estados financieros"],
+    ["P10:P13", "Procedimiento de identificación del riesgo"],
+    ["Q10:Q13", "Origen del riesgo"],
+    ["R10:T10", "EVALUACIÓN DE RIESGOS DE NEGOCIO Y FRAUDE"],
+    ["U10:X10", "EVALUACIÓN DEL RIESGO DE LA TRANSACCIÓN SIGNIFICATIVA"],
+    ["Y10:AB10", "EVALUACIÓN DE CONTROLES"],
+    ["AC10:AF10", "PROCEDIMIENTOS SUSTANTIVOS"],
+    ["AG10:AL12", "FACTORES DE RIESGO INHERENTE RELEVANTE"],
+    ["AM10:AM13", "Consideraciones de los factores de riesgo inherente"],
+    ["AN10:AN13", "Etapa de Auditoría"],
+    ["AO10:AR10", "CONCLUSIONES"],
+    ["R11:R13", "Riesgos de negocio", VINO, true],
+    ["S11:S13", "Uso de trabajo de terceros", VINO, true],
+    ["T11:T13", "Riesgo de fraude", VINO, true],
+    ["U11:U13", "Probabilidad", GRIS, true],
+    ["V11:V13", "Impacto", GRIS, true],
+    ["W11:W13", "Resultado", GRIS, true],
+    ["X11:X13", "Resultado de la evaluación del riesgo", GRIS],
+    ["Y11:Y13", "Enfoque basado en controles: SI/NO", VERDE],
+    ["Z11:Z13", "Proceso que administra la transacción significativa y/o el riesgo de negocio", VERDE],
+    ["AA11:AA13", "Referencia PTs (programas de evaluación de controles)", VERDE],
+    ["AB11:AB13", "Riesgo de errores e irregularidades (Alto, Medio, Bajo) después de probar controles", VERDE],
+    ["AC11:AC13", "Pruebas de controles (Cumplimiento)", VERDE2, true],
+    ["AD11:AD13", "Procedimientos analíticos (Sustantivos)", VERDE2, true],
+    ["AE11:AE13", "Pruebas de detalles (Doble propósito)", VERDE2, true],
+    ["AF11:AF13", "Referencia PTs (programas de procedimientos sustantivos)", VERDE2],
+    ["AO11:AO13", "Diferencias de auditoría no ajustadas"],
+    ["AP11:AP13", "Recomendaciones"],
+    ["AQ11:AQ13", "Salvedades o notas en la opinión"],
+    ["AR11:AR13", "NOTAS DEL AUDITOR"],
+    ["D13", "Cierre (Valores en miles de pesos)"],
+    ["E13", "Pre-Cierre (Valores en miles de pesos)"],
+    ["F13", "Planificación (Valores en miles de pesos)"],
+    ["G13", "31 de diciembre " + (anio || "20XX")],
+  ].forEach((x) => titulo(h, ...x));
+  ASEVERACIONES_TS.forEach((a, i) => titulo(h, letra(8 + i) + "13", a, AZUL, true));
+  FACTORES.forEach((f, i) => titulo(h, letra(33 + i) + "13", f, COLOR, true));
+  cuerpo(h, "A14:AR" + FILA_TS_N);
+  rejilla(h, "A10:AR13");
+  const franja = (fila, color) => {
+    const g = h.getRange("A" + fila + ":AR" + fila);
+    g.format.fill.color = color;
+    g.format.font.bold = true;
+  };
+  // Materialidad (la escribe el auditor) y totales por clase de cuenta
   h.getRange("C14").values = [["Materialidad General"]];
-  h.getRange("C14").format.font.bold = true;
+  franja(14, "#D9F2D0");
   SECCIONES_TS.forEach((x) => {
     h.getRange("C" + x.total).values = [[x.nombre]];
     h.getRange("D" + x.total + ":G" + x.total).formulas = [["D", "E", "F", "G"].map((c) => "=SUM(" + c + x.ini + ":" + c + x.fin + ")")];
-    const g = h.getRange("A" + x.total + ":G" + x.total);
-    g.format.font.bold = true;
-    g.format.fill.color = "#D9E1F2";
+    franja(x.total, "#8ED973");
+    h.getRange("H" + x.ini + ":O" + x.fin).format.horizontalAlignment = "Center";
+    h.getRange("R" + x.ini + ":Y" + x.fin).format.horizontalAlignment = "Center";
+    h.getRange("AB" + x.ini + ":AE" + x.fin).format.horizontalAlignment = "Center";
+    h.getRange("AG" + x.ini + ":AL" + x.fin).format.horizontalAlignment = "Center";
+    [["P", PROCEDIMIENTOS], ["Q", ORIGENES], ["U", ESCALA], ["V", ESCALA], ["X", EVALUACIONES], ["Y", SI_NO], ["Z", PROCESOS], ["AB", DESPUES], ["AN", FASES]].forEach(([c, l]) => desplegable(h, c + x.ini + ":" + c + x.fin, l));
+    // como en el original: en naranja, los saldos que alcanzan la materialidad de su corte
+    ["D", "E", "F"].forEach((c) => {
+      const cf = h.getRange(c + x.ini + ":" + c + x.fin).conditionalFormats;
+      if (!cf || !cf.add) return;
+      const k = cf.add("Custom").custom;
+      k.rule.formula = "=AND(ISNUMBER($" + c + "$14),$" + c + "$14>0,ISNUMBER(" + c + x.ini + "),ABS(" + c + x.ini + ")>=$" + c + "$14)";
+      k.format.fill.color = "#FFC000";
+    });
   });
   h.getRange("C" + FILA_RESULTADOS).values = [["Resultados"]];
   h.getRange("D" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).formulas = [["D", "E", "F", "G"].map((c) => "=" + c + "587+" + c + "688+" + c + "1169")];
-  h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.font.bold = true;
-  h.getRange("A" + FILA_RESULTADOS + ":G" + FILA_RESULTADOS).format.fill.color = "#D9E1F2";
+  franja(FILA_RESULTADOS, "#8ED973");
   h.getRange("D14:G" + FILA_TS_N).numberFormat = "#,##0.00;-#,##0.00";
-  h.getRange("A:A").format.columnWidth = 90;
-  h.getRange("B:C").format.columnWidth = 190;
-  h.getRange("D:G").format.columnWidth = 110;
-  h.getRange("H:O").format.columnWidth = 78;
-  h.getRange("P:Q").format.columnWidth = 190;
-  h.getRange("R:T").format.columnWidth = 80;
-  h.getRange("U:X").format.columnWidth = 95;
-  h.getRange("Y:AF").format.columnWidth = 120;
-  h.getRange("AG:AL").format.columnWidth = 80;
-  h.getRange("AM:AM").format.columnWidth = 230;
-  h.getRange("AN:AP").format.columnWidth = 140;
+  anchosDe(h, [["A:B", 92], ["C:C", 170], ["D:G", 120], ["H:O", 34], ["P:Q", 130], ["R:T", 50], ["U:W", 64], ["X:X", 92], ["Y:Y", 80], ["Z:Z", 110], ["AA:AB", 110], ["AC:AE", 40], ["AF:AF", 115], ["AG:AL", 32], ["AM:AM", 180], ["AN:AN", 85], ["AO:AQ", 120], ["AR:AR", 160]]);
+  altosDe(h);
 }
 
 /* Lleva los riesgos de negocio a «MR-RN»: crea la hoja con su plantilla si no existe; reescribe las filas de cada riesgo. */
@@ -514,12 +547,12 @@ async function escribirNegocio({ forzar = false, activar = true } = {}) {
         creada = true;
       }
       if (activar || creada) h.visibility = "Visible";
-      // «Dejar lo del complemento»: se borra lo escrito a mano (la columna AB «Conclusión» se respeta)
+      // «Dejar lo del complemento»: se borra lo escrito a mano (una conclusión en un renglón sin riesgo se respeta)
       if (forzar && !creada) ["A" + FILA_RN_1 + ":AA" + (FILA_RN_1 + MAX_NEGOCIO - 1), "AC" + FILA_RN_1 + ":AD" + (FILA_RN_1 + MAX_NEGOCIO - 1)].forEach((x) => h.getRange(x).clear("Contents"));
       datos.limpiarRN.forEach((n) => {
         const fila = FILA_RN_1 + n - 1;
         h.getRange("A" + fila + ":AA" + fila).clear("Contents");
-        h.getRange("AC" + fila + ":AD" + fila).clear("Contents");
+        h.getRange("AB" + fila + ":AD" + fila).clear("Contents"); // la conclusión era de ese riesgo
       });
       lista.forEach((r) => {
         const fila = FILA_RN_1 + r.numero - 1;
@@ -529,6 +562,10 @@ async function escribirNegocio({ forzar = false, activar = true } = {}) {
         a.format.wrapText = true;
         a.format.verticalAlignment = "Top";
         h.getRange("AC" + fila + ":AD" + fila).values = [indicesNegocio(r)];
+        const co = h.getRange("AB" + fila);
+        co.values = [[r.conclusion || ""]];
+        co.format.wrapText = true;
+        co.format.verticalAlignment = "Top";
       });
       await vestirHoja(ctx, h, HOJA_RN);
       if (activar) h.activate();
@@ -581,7 +618,7 @@ async function escribirTransacciones({ forzar = false, activar = true } = {}) {
         const escrito = v.slice(7, 40).some((x, j) => j !== 19 && j !== 20 && x !== "" && x != null);
         if (!quitadas.includes(cuenta) && !(forzar && escrito)) return;
         const fila = FILA_TS_1 + i;
-        ["H" + fila + ":Z" + fila, "AC" + fila + ":AN" + fila].forEach((x) => h.getRange(x).clear("Contents"));
+        (quitadas.includes(cuenta) ? ["H" + fila + ":AR" + fila] : ["H" + fila + ":Z" + fila, "AC" + fila + ":AN" + fila]).forEach((x) => h.getRange(x).clear("Contents"));
       });
       for (const r of lista) {
         const u = ubicarEnMatriz(vistas, claseDeCuenta(r.cuenta, r.sumaria), r.cuenta);
@@ -597,10 +634,11 @@ async function escribirTransacciones({ forzar = false, activar = true } = {}) {
           h.getRange("A" + fila + ":C" + fila).values = [[r.cuenta, r.sumaria, r.cuentaNombre]];
         } else actualizadas++;
         const f = filaTransaccion(r);
-        // AA y AB las escribe el auditor en la hoja: no se tocan
         [
           ["H" + fila + ":Z" + fila, f.slice(0, 19)],
+          ["AA" + fila + ":AB" + fila, f.slice(19, 21)],
           ["AC" + fila + ":AN" + fila, f.slice(21)],
+          ["AO" + fila + ":AR" + fila, filaConclusiones(r)],
         ].forEach(([rango, v]) => {
           const a = h.getRange(rango);
           a.values = [v];
@@ -712,11 +750,20 @@ export async function limpiarCorteMatriz(corteId) {
 }
 
 export function _reiniciar() {
-  datos = { negocio: [], transacciones: [], limpiarRN: [] };
+  datos = { negocio: [], transacciones: [], limpiarRN: [], limpiarTS: [] };
 }
 
+/* Desde las matrices: qué registro (o qué pestaña) debe abrir el formulario. */
+let porAbrir = null;
+export const prepararFormulario = (x) => (porAbrir = x);
+export const tomarFormulario = () => {
+  const x = porAbrir;
+  porAbrir = null;
+  return x;
+};
+
 export default {
-  HOJA_RN, HOJA_TS, ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO,
+  HOJA_RN, HOJA_TS, prepararFormulario, tomarFormulario, filaConclusiones, ESCALA, EVALUACIONES, PROCEDIMIENTOS, ORIGENES, FACTORES, ASEVERACIONES_RN, ASEVERACIONES_TS, MARCAS_TS, PRUEBAS, PROCESOS, FASES, SI_NO,
   iniciar, evaluar, sugerirEvaluacion, indiceEscala, negocio, obtenerNegocio, transacciones, obtenerTransaccion, numeroLibre, resumen, puedeQuitar, hayCuentas, buscarCuenta,
   sugerirCuentas, guardarNegocio, quitarNegocio, guardarTransaccion, quitarTransaccion, revisarNegocio, revisarTransaccion, porQuitarRN, porQuitarTS, filaNegocio, filaTransaccion, llevarANegocio, llevarATransacciones, subirBalanceAMatriz, limpiarCorteMatriz, ubicarEnMatriz, claseDeCuenta, SECCIONES_TS,
 };
